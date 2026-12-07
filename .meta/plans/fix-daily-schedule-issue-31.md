@@ -33,5 +33,3 @@ User set daily schedule to 23:30, but the run time still randomizes/drifts inste
 - Build/tests pass; add focused unit tests for fixed-time next-run calculation if test project exists, otherwise extract pure calculation and test it.
 - Update issue #31 with root cause and verification; do not close until on-device/alarm verification is recorded.
 
-## Cursor prompt
-Implement issue #31 following `.meta/plans/fix-daily-schedule-issue-31.md` on branch `meta`. Work from `main`, investigate first, explain root cause before product-code changes, then fix with the smallest change. Do not commit or push without Jonathan's explicit approval.
