@@ -11,6 +11,7 @@ public partial class ProfilePage : ContentPage
     private bool _suppressIntervalChanged = false;
     private bool _suppressRandomizeToggle = false;
     private bool _suppressChatPriorityChanged = false;
+    private bool _suppressScheduleUi = false;
 #if ANDROID
     private readonly UpdateService _updateService;
     private bool _isCheckingUpdates = false;
@@ -55,7 +56,6 @@ public partial class ProfilePage : ContentPage
 
         DisplayNameEntry.Text = _sessionService.GetDisplayName();
 
-        ScheduleSwitch.IsToggled = _settingsService.IsScheduled();
         SkipUnreachableSwitch.IsToggled = _settingsService.GetSkipUnreachableUsers();
         _suppressRandomizeToggle = true;
         try
@@ -77,13 +77,24 @@ public partial class ProfilePage : ContentPage
         };
         _suppressChatPriorityChanged = false;
 
-        FixedTimeSwitch.IsToggled = _settingsService.GetUseFixedTime();
-        ScheduleTimePicker.Time = new TimeSpan(
-            _settingsService.GetFixedTimeHour(),
-            _settingsService.GetFixedTimeMinute(), 0);
+        _suppressScheduleUi = true;
+        try
+        {
+            ScheduleSwitch.IsToggled = _settingsService.IsScheduled();
+            FixedTimeSwitch.IsToggled = _settingsService.GetUseFixedTime();
+            ScheduleTimePicker.Time = new TimeSpan(
+                _settingsService.GetFixedTimeHour(),
+                _settingsService.GetFixedTimeMinute(), 0);
+        }
+        finally
+        {
+            _suppressScheduleUi = false;
+        }
+
         ScheduleOptionsPanel.IsVisible = ScheduleSwitch.IsToggled;
         TimePickerRow.IsVisible = FixedTimeSwitch.IsToggled;
         IntervalPanel.IsVisible = !FixedTimeSwitch.IsToggled;
+        UpdateLateFixedTimeWarning();
 
         _suppressIntervalChanged = true;
         try
@@ -233,8 +244,12 @@ public partial class ProfilePage : ContentPage
 
     private void OnScheduleToggled(object? sender, ToggledEventArgs e)
     {
+        if (_suppressScheduleUi)
+            return;
+
         ScheduleOptionsPanel.IsVisible = e.Value;
         _settingsService.SetScheduled(e.Value);
+        UpdateLateFixedTimeWarning();
 #if ANDROID
         var context = Platform.CurrentActivity ?? Android.App.Application.Context;
         if (e.Value)
@@ -246,9 +261,13 @@ public partial class ProfilePage : ContentPage
 
     private void OnFixedTimeToggled(object? sender, ToggledEventArgs e)
     {
+        if (_suppressScheduleUi)
+            return;
+
         _settingsService.SetUseFixedTime(e.Value);
         TimePickerRow.IsVisible = e.Value;
         IntervalPanel.IsVisible = !e.Value;
+        UpdateLateFixedTimeWarning();
 #if ANDROID
         if (_settingsService.IsScheduled())
         {
@@ -261,9 +280,12 @@ public partial class ProfilePage : ContentPage
     private void OnTimePickerChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
         if (e.PropertyName != nameof(TimePicker.Time)) return;
+        if (_suppressScheduleUi) return;
+
         var time = ScheduleTimePicker.Time;
         _settingsService.SetFixedTimeHour(time.Hours);
         _settingsService.SetFixedTimeMinute(time.Minutes);
+        UpdateLateFixedTimeWarning();
 #if ANDROID
         if (_settingsService.IsScheduled() && _settingsService.GetUseFixedTime())
         {
@@ -271,6 +293,17 @@ public partial class ProfilePage : ContentPage
             TiktokStreakSaver.Platforms.Android.StreakScheduler.ScheduleNextRun(context);
         }
 #endif
+    }
+
+    private void UpdateLateFixedTimeWarning()
+    {
+        var show = ScheduleSwitch.IsToggled
+                   && FixedTimeSwitch.IsToggled
+                   && ScheduleTimeCalculator.NeedsLateFixedTimeWarning(
+                       ScheduleTimePicker.Time.Hours,
+                       ScheduleTimePicker.Time.Minutes,
+                       SettingsService.MaxRetriesPerDay);
+        LateFixedTimeWarningLabel.IsVisible = show;
     }
 
     private void OnIntervalHoursChanged(object? sender, ValueChangedEventArgs e)

@@ -24,40 +24,16 @@ public static class StreakScheduler
     public static void ScheduleNextRun(Context context)
     {
         var settingsService = new SettingsService();
-        DateTime nextRunTime;
+        var useFixedTime = settingsService.GetUseFixedTime();
+        var nextRunTime = ScheduleTimeCalculator.ComputeNextRun(
+            DateTime.Now,
+            useFixedTime,
+            settingsService.GetFixedTimeHour(),
+            settingsService.GetFixedTimeMinute(),
+            settingsService.GetIntervalHours(),
+            settingsService.GetLastRunTime());
 
-        if (settingsService.GetUseFixedTime())
-        {
-            // Fixed daily mode: today's target time, or tomorrow if it's already past.
-            var now = DateTime.Now;
-            var hour = settingsService.GetFixedTimeHour();
-            var minute = settingsService.GetFixedTimeMinute();
-            nextRunTime = now.Date.AddHours(hour).AddMinutes(minute);
-            if (nextRunTime <= now)
-                nextRunTime = nextRunTime.AddDays(1);
-        }
-        else
-        {
-            var intervalHours = settingsService.GetIntervalHours();
-            var lastRun = settingsService.GetLastRunTime();
-
-            if (lastRun.HasValue)
-            {
-                nextRunTime = lastRun.Value.AddHours(intervalHours);
-                // If the calculated time is in the past, schedule for now + small delay
-                if (nextRunTime < DateTime.Now)
-                {
-                    nextRunTime = DateTime.Now.AddMinutes(1);
-                }
-            }
-            else
-            {
-                // First run - schedule for interval from now
-                nextRunTime = DateTime.Now.AddHours(intervalHours);
-            }
-        }
-
-        ScheduleAt(context, nextRunTime);
+        ScheduleAt(context, nextRunTime, useFixedTime ? "fixed" : "interval");
         settingsService.SetScheduled(true);
     }
 
@@ -66,7 +42,7 @@ public static class StreakScheduler
     /// </summary>
     public static void ScheduleRetryInOneHour(Context context)
     {
-        ScheduleAt(context, DateTime.Now.AddHours(1));
+        ScheduleAt(context, DateTime.Now.AddHours(1), "retry");
         new SettingsService().SetScheduled(true);
     }
 
@@ -107,7 +83,7 @@ public static class StreakScheduler
     /// <summary>
     /// Schedule a run at a specific time
     /// </summary>
-    public static void ScheduleAt(Context context, DateTime triggerTime)
+    public static void ScheduleAt(Context context, DateTime triggerTime, string mode = "manual")
     {
         var alarmManager = (AlarmManager?)context.GetSystemService(Context.AlarmService);
         if (alarmManager == null) return;
@@ -126,33 +102,44 @@ public static class StreakScheduler
 
         // Convert to milliseconds since epoch
         var triggerAtMillis = new DateTimeOffset(triggerTime).ToUnixTimeMilliseconds();
+        var pathUsed = "inexact";
 
-        // Use exact alarm for precise timing. Some Android 12+ / HyperOS builds throw
-        // SecurityException from SetExact* even after CanScheduleExactAlarms() is true.
+        // Prefer SetAlarmClock (stronger on OEM skins), then exact, then inexact.
+        // Some Android 12+ / HyperOS builds throw SecurityException from SetExact*
+        // even after CanScheduleExactAlarms() is true.
         try
         {
-            if (Build.VERSION.SdkInt >= BuildVersionCodes.S)
+            if (TrySetAlarmClock(context, alarmManager, triggerAtMillis, pendingIntent))
+            {
+                pathUsed = "alarm_clock";
+            }
+            else if (Build.VERSION.SdkInt >= BuildVersionCodes.S)
             {
                 if (alarmManager.CanScheduleExactAlarms())
                 {
                     alarmManager.SetExactAndAllowWhileIdle(AlarmType.RtcWakeup, triggerAtMillis, pendingIntent);
+                    pathUsed = "exact";
                 }
                 else
                 {
                     alarmManager.SetAndAllowWhileIdle(AlarmType.RtcWakeup, triggerAtMillis, pendingIntent);
+                    pathUsed = "inexact";
                 }
             }
             else if (Build.VERSION.SdkInt >= BuildVersionCodes.M)
             {
                 alarmManager.SetExactAndAllowWhileIdle(AlarmType.RtcWakeup, triggerAtMillis, pendingIntent);
+                pathUsed = "exact";
             }
             else if (Build.VERSION.SdkInt >= BuildVersionCodes.Kitkat)
             {
                 alarmManager.SetExact(AlarmType.RtcWakeup, triggerAtMillis, pendingIntent);
+                pathUsed = "exact";
             }
             else
             {
                 alarmManager.Set(AlarmType.RtcWakeup, triggerAtMillis, pendingIntent);
+                pathUsed = "inexact";
             }
         }
         catch (Exception ex)
@@ -161,14 +148,54 @@ public static class StreakScheduler
             try
             {
                 alarmManager.SetAndAllowWhileIdle(AlarmType.RtcWakeup, triggerAtMillis, pendingIntent);
+                pathUsed = "inexact";
             }
             catch
             {
                 alarmManager.Set(AlarmType.RtcWakeup, triggerAtMillis, pendingIntent);
+                pathUsed = "inexact";
             }
         }
 
-        System.Diagnostics.Debug.WriteLine($"StreakScheduler: Scheduled next run at {triggerTime}");
+        new SettingsService().SetStoredNextScheduledRun(triggerTime);
+        System.Diagnostics.Debug.WriteLine(
+            $"StreakScheduler: Scheduled next run at {triggerTime:yyyy-MM-dd HH:mm:ss} mode={mode} path={pathUsed}");
+    }
+
+    private static bool TrySetAlarmClock(
+        Context context,
+        AlarmManager alarmManager,
+        long triggerAtMillis,
+        PendingIntent operation)
+    {
+        try
+        {
+            if (Build.VERSION.SdkInt < BuildVersionCodes.Lollipop)
+                return false;
+
+            if (Build.VERSION.SdkInt >= BuildVersionCodes.S && !alarmManager.CanScheduleExactAlarms())
+                return false;
+
+            var showIntent = new Intent(context, typeof(MainActivity));
+            showIntent.SetFlags(ActivityFlags.SingleTop | ActivityFlags.ClearTop);
+            var showPendingIntent = PendingIntent.GetActivity(
+                context,
+                AlarmRequestCode + 1,
+                showIntent,
+                PendingIntentFlags.UpdateCurrent | PendingIntentFlags.Immutable);
+
+            if (showPendingIntent == null)
+                return false;
+
+            var info = new AlarmManager.AlarmClockInfo(triggerAtMillis, showPendingIntent);
+            alarmManager.SetAlarmClock(info, operation);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"StreakScheduler SetAlarmClock failed: {ex.Message}");
+            return false;
+        }
     }
 
     /// <summary>
@@ -196,6 +223,7 @@ public static class StreakScheduler
 
         var settingsService = new SettingsService();
         settingsService.SetScheduled(false);
+        settingsService.ClearStoredNextScheduledRun();
 
         System.Diagnostics.Debug.WriteLine("StreakScheduler: Schedule cancelled");
     }

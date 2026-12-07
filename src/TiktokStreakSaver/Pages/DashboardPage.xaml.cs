@@ -338,7 +338,10 @@ public partial class DashboardPage : ContentPage
             NextRunTitleLabel.Text = "Automation";
             NextRunLabel.Text = "Shortcuts app";
 #else
-            NextRunLabel.Text = FormatNextRun(_settingsService.GetNextRunTime());
+            var nextLabel = FormatNextRun(_settingsService.GetNextRunTime());
+            NextRunLabel.Text = _settingsService.GetLastRunFailed()
+                ? $"Retry · {nextLabel}"
+                : nextLabel;
 #endif
         }
 #if IOS

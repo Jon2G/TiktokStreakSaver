@@ -233,16 +233,23 @@
                                         Toggled="OnFixedTimeToggled"/>
                             </Grid>
 
-                            <Grid x:Name="TimePickerRow" IsVisible="False"
-                                  ColumnDefinitions="*, Auto" ColumnSpacing="16">
-                                <Label Text="Run at" VerticalOptions="Center"
-                                       Style="{StaticResource ControlTitleLabel}"/>
-                                <TimePicker x:Name="ScheduleTimePicker"
-                                            Grid.Column="1"
-                                            Format="HH:mm"
-                                            VerticalOptions="Center"
-                                            PropertyChanged="OnTimePickerChanged"/>
-                            </Grid>
+                            <VerticalStackLayout x:Name="TimePickerRow" IsVisible="False" Spacing="8">
+                                <Grid ColumnDefinitions="*, Auto" ColumnSpacing="16">
+                                    <Label Text="Run at" VerticalOptions="Center"
+                                           Style="{StaticResource ControlTitleLabel}"/>
+                                    <TimePicker x:Name="ScheduleTimePicker"
+                                                Grid.Column="1"
+                                                Format="HH:mm"
+                                                VerticalOptions="Center"
+                                                PropertyChanged="OnTimePickerChanged"/>
+                                </Grid>
+                                <Label x:Name="LateFixedTimeWarningLabel"
+                                       IsVisible="False"
+                                       Text="This time leaves little or no room for same-day hourly retries if a send fails or you are offline. Prefer a time at least 3 hours before midnight."
+                                       Style="{StaticResource ControlSubLabel}"
+                                       TextColor="{AppThemeBinding Light={StaticResource Warning}, Dark={StaticResource WarningDark}}"
+                                       LineBreakMode="WordWrap"/>
+                            </VerticalStackLayout>
                         </VerticalStackLayout>
 
                         <!-- Interval (hours-only) — used when Daily Schedule is OFF -->

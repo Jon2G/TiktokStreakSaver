@@ -22,6 +22,7 @@ public class SettingsService
     private const string UseFixedTimeKey = "use_fixed_time";
     private const string FixedTimeHourKey = "fixed_time_hour";
     private const string FixedTimeMinuteKey = "fixed_time_minute";
+    private const string NextScheduledRunKey = "next_scheduled_run";
     private const string ChatPriorityKey = "chat_priority";
 
     // ── Resilience: retry tracking + event-driven recovery flags ──
@@ -506,22 +507,38 @@ public class SettingsService
         _storage.SetString(ChatPriorityKey, normalized);
     }
 
+    /// <summary>
+    /// Alarm actually armed by the scheduler (daily slot or hourly retry), if any.
+    /// </summary>
+    public DateTime? GetStoredNextScheduledRun()
+    {
+        var ticks = _storage.GetLong(NextScheduledRunKey, 0L);
+        return ticks > 0 ? new DateTime(ticks) : null;
+    }
+
+    public void SetStoredNextScheduledRun(DateTime time) =>
+        _storage.SetLong(NextScheduledRunKey, time.Ticks);
+
+    public void ClearStoredNextScheduledRun() =>
+        _storage.SetLong(NextScheduledRunKey, 0L);
+
+    /// <summary>
+    /// Next fire time for UI: prefers the stored alarm when present and not stale,
+    /// otherwise recomputes from fixed/interval settings.
+    /// </summary>
     public DateTime GetNextRunTime()
     {
-        if (GetUseFixedTime())
-        {
-            var now = DateTime.Now;
-            var today = now.Date.AddHours(GetFixedTimeHour()).AddMinutes(GetFixedTimeMinute());
-            return today > now ? today : today.AddDays(1);
-        }
+        var stored = GetStoredNextScheduledRun();
+        if (stored.HasValue && stored.Value > DateTime.Now.AddMinutes(-1))
+            return stored.Value;
 
-        var lastRun = GetLastRunTime();
-        var intervalHours = GetIntervalHours();
-
-        if (lastRun.HasValue)
-            return lastRun.Value.AddHours(intervalHours);
-
-        return DateTime.Now;
+        return ScheduleTimeCalculator.ComputeNextRun(
+            DateTime.Now,
+            GetUseFixedTime(),
+            GetFixedTimeHour(),
+            GetFixedTimeMinute(),
+            GetIntervalHours(),
+            GetLastRunTime());
     }
 
     /// <summary>

@@ -7,6 +7,17 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Added
+
+- Warning on Profile when Daily Schedule is set less than three hours before midnight, so same-day hourly retries may not fit.
+- Unit tests for next-run calculation and the late fixed-time warning helper.
+
+### Fixed
+
+- Daily Schedule next-run display now follows the alarm actually armed (including hourly retries) instead of a recomputed theoretical slot ([#31](https://github.com/Jon2G/TiktokStreakSaver/issues/31)).
+- Profile no longer rewrites Daily Schedule settings when the page appears.
+- Background alarms prefer `SetAlarmClock` for more reliable delivery on OEM Android builds, with exact/inexact fallbacks.
+
 ## [2.2.0] - 2026-10-17
 
 ### Added
