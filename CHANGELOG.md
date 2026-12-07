@@ -7,6 +7,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-07
+
 ### Added
 
 - Warning on Profile when Daily Schedule is set less than three hours before midnight, so same-day hourly retries may not fit.
@@ -39,4 +41,5 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Exact alarms fall back to inexact alarms when Android blocks exact scheduling.
 - A low-battery run starts only when an enabled chat still needs a message, and it is recorded only after the run actually starts.
 
+[2.3.0]: https://github.com/Jon2G/TiktokStreakSaver/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/Jon2G/TiktokStreakSaver/compare/v2.1.4...v2.2.0

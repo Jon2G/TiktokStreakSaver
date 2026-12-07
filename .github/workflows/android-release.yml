@@ -178,7 +178,8 @@ jobs:
       shell: pwsh
       run: |
         $text = Get-Content CHANGELOG.md -Raw
-        $match = [regex]::Match($text, '(?ms)^## \[(?!Unreleased\]).*')
+        # Capture only the newest released section (stop before the next ## [ heading).
+        $match = [regex]::Match($text, '(?ms)^## \[(?!Unreleased\])[^\]]+\][^\n]*\n.*?(?=^## \[|\z)')
         if (-not $match.Success) {
           Write-Error "CHANGELOG.md has no released version section."
           exit 1
