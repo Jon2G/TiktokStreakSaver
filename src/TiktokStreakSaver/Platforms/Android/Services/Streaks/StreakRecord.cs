@@ -5,7 +5,7 @@ namespace TiktokStreakSaver.Streaks;
 internal enum Flame { Unknown, None, Bright, Gray, Ended }
 
 internal sealed record StreakRecord(string Chat, int Days, long ActiveBefore, long EndAt,
-    long RestoreUntil, int Remaining)
+    long RestoreUntil, int? Remaining)
 {
     public Flame At(long now)
     {
@@ -17,7 +17,7 @@ internal sealed record StreakRecord(string Chat, int Days, long ActiveBefore, lo
     }
 
     public bool CanRestore(long now) =>
-        At(now) == Flame.Ended && Remaining > 0 && now < RestoreUntil;
+        At(now) == Flame.Ended && Remaining is > 0 && now < RestoreUntil;
 
     public string[]? Participants()
     {
@@ -91,7 +91,7 @@ internal static class StreakList
         }
         if (type != 1 || chat == null) return null;
         if (days > int.MaxValue || remaining > int.MaxValue) throw new InvalidDataException();
-        return new(chat, (int)days, active, end, until, (int)remaining);
+        return new(chat, (int)days, active, end, until, seen.Contains(6) ? (int)remaining : null);
     }
 
     private static long ReadInt(ref ReadOnlySpan<byte> bytes)

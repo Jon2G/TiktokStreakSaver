@@ -20,7 +20,7 @@ public class SettingsService
     private const string IntervalHoursKey = "interval_hours";
     private const string SkipUnreachableUsersKey = "skip_unreachable_users";
 #if ANDROID
-    public bool GetAutoRestore() => _storage.GetBool("auto_restore", false);
+    public bool GetAutoRestore() => _storage.GetBool("auto_restore", true);
     public void SetAutoRestore(bool enabled) => _storage.SetBool("auto_restore", enabled);
 
     internal bool TryAddStreakFriends(IEnumerable<Streaks.FriendStreak> selected, out int added, out int named, out string? error)

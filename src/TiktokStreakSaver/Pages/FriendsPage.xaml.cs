@@ -344,6 +344,13 @@ public partial class FriendsPage : ContentPage
         };
         if (badge?.IsSaved == true)
             text += $" · Last known {DateTimeOffset.FromUnixTimeSeconds(badge.CheckedAt).ToLocalTime():MMM d HH:mm}";
+        else if (kind is Flame.Bright or Flame.Gray or Flame.Ended)
+            text += badge!.Record!.Remaining switch
+            {
+                null => " · Restores unknown",
+                1 => " · 1 restore left",
+                var count => $" · {count} restores left"
+            };
         var label = new Label { Text = text, FontFamily = "InterSemiBold", FontSize = 12, VerticalOptions = LayoutOptions.Center };
         label.SetAppThemeColor(Label.TextColorProperty,
             Color.FromArgb(kind == Flame.Bright ? "#B6370B" : "#535D6B"),

@@ -10,12 +10,25 @@ public class StreakTests
     private const string Chat = "0:1:321:123";
     private static readonly StreakRecord Old = new(Chat, 40, 600, 1000, 4000, 2);
 
-    private static byte[] Row(string chat = Chat, int end = 1000, int remaining = 2, int days = 40)
+    private static byte[] Row(string chat = Chat, int end = 1000, int? remaining = 2, int days = 40)
     {
-        byte[] data = [24, (byte)days, 40, 160, 31, 48, (byte)remaining,
+        byte[] allowance = remaining is int count ? [48, (byte)count] : [];
+        byte[] data = [24, (byte)days, 40, 160, 31, .. allowance,
             88, 216, 4, 96, (byte)((end & 127) | 128), (byte)(end >> 7),
             160, 6, 1, 170, 6, (byte)chat.Length, .. Encoding.UTF8.GetBytes(chat)];
         return [10, (byte)data.Length, .. data];
+    }
+
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData(0, false)]
+    [InlineData(1, true)]
+    [InlineData(2, true)]
+    public void DistinguishesOmittedRestoreCountsFromZero(int? remaining, bool eligible)
+    {
+        var row = Assert.Single(StreakList.Decode(Row(remaining: remaining)));
+        Assert.Equal(remaining, row.Remaining);
+        Assert.Equal(eligible, row.CanRestore(1100));
     }
 
     [Theory]
