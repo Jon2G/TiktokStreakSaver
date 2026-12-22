@@ -57,6 +57,12 @@ public partial class ProfilePage : ContentPage
         DisplayNameEntry.Text = _sessionService.GetDisplayName();
 
         SkipUnreachableSwitch.IsToggled = _settingsService.GetSkipUnreachableUsers();
+#if ANDROID
+        AutoRestoreRow.IsVisible = true;
+        AutoRestoreSwitch.Toggled -= OnAutoRestoreToggled;
+        AutoRestoreSwitch.IsToggled = _settingsService.GetAutoRestore();
+        AutoRestoreSwitch.Toggled += OnAutoRestoreToggled;
+#endif
         _suppressRandomizeToggle = true;
         try
         {
@@ -330,6 +336,20 @@ public partial class ProfilePage : ContentPage
             : $"Every {hours} hours between automatic runs.";
     }
 
+#if ANDROID
+    private async void OnAutoRestoreToggled(object? sender, ToggledEventArgs e)
+    {
+        if (e.Value && !await DisplayAlert("Use TikTok restores?",
+            "Run Now and scheduled runs can spend your limited TikTok restores on enabled friends, even after today's message was sent. This uses your signed-in session with TikTok’s mobile service.",
+            "Enable", "Cancel"))
+        {
+            AutoRestoreSwitch.IsToggled = false;
+            return;
+        }
+        _settingsService.SetAutoRestore(e.Value);
+    }
+#endif
+
     private void OnSkipUnreachableToggled(object? sender, ToggledEventArgs e)
     {
         _settingsService.SetSkipUnreachableUsers(e.Value);
@@ -429,6 +449,9 @@ public partial class ProfilePage : ContentPage
         if (confirm)
         {
             _sessionService.ClearSession();
+#if ANDROID
+            AutoRestoreSwitch.IsToggled = false;
+#endif
             UpdateLoginButtonState(false);
         }
     }

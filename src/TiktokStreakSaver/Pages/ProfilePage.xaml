@@ -209,6 +209,15 @@
 
                         <!-- Android: in-app background scheduling -->
                         <VerticalStackLayout x:Name="AndroidSchedulingPanel" Spacing="16">
+                        <Grid x:Name="AutoRestoreRow" IsVisible="False" ColumnDefinitions="*, Auto" ColumnSpacing="16">
+                            <VerticalStackLayout VerticalOptions="Center" Spacing="4">
+                                <Label Text="Auto-restore streaks" Style="{StaticResource ControlTitleLabel}"/>
+                                <Label Text="Use limited restores for eligible friends before sending. Groups are excluded."
+                                       Style="{StaticResource DataLabel}" LineBreakMode="WordWrap"/>
+                            </VerticalStackLayout>
+                            <Switch x:Name="AutoRestoreSwitch" Grid.Column="1" VerticalOptions="Center"
+                                    SemanticProperties.Description="Auto-restore streaks"/>
+                        </Grid>
                         <Grid ColumnDefinitions="*, Auto" ColumnSpacing="16">
                             <VerticalStackLayout VerticalOptions="Center" Spacing="4">
                                 <Label x:Name="ScheduleTitleLabel" Text="Background Automation" Style="{StaticResource ControlTitleLabel}"/>

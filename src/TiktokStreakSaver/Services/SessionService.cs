@@ -130,6 +130,10 @@ public class SessionService
     /// </summary>
     public void ClearSession()
     {
+#if ANDROID
+        new SettingsService().SetAutoRestore(false);
+        Streaks.AndroidStreaks.ClearCache();
+#endif
         _storage.SetBool(SessionValidKey, false);
         _storage.Remove(SessionLastCheckKey);
 

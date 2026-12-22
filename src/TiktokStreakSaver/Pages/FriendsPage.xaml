@@ -143,13 +143,34 @@
 
                     <!-- ════ Friends Mode ════ -->
                     <VerticalStackLayout x:Name="FriendsModeContainer" IsVisible="True" Spacing="16">
+                        <Button x:Name="ImportTikTokButton" IsVisible="False"
+                                Text="Import from TikTok" HeightRequest="48" CornerRadius="16"
+                                FontFamily="InterSemiBold" FontSize="15"
+                                BackgroundColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"
+                                TextColor="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource PrimaryDarkText}}"/>
+                        <Border x:Name="FlameCard" IsVisible="False" Style="{StaticResource SectionCard}">
+                            <VerticalStackLayout Spacing="8">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <Label Text="TikTok streaks" Style="{StaticResource SectionLabel}" VerticalOptions="Center"/>
+                                    <Button Grid.Column="1" x:Name="RefreshFlames" Style="{StaticResource TextButton}"
+                                            Text="Refresh" Clicked="OnRefreshFlames"/>
+                                </Grid>
+                                <Grid ColumnDefinitions="Auto,*,Auto,*" ColumnSpacing="6">
+                                    <Image Source="flame_bright.png" WidthRequest="22" HeightRequest="22"/>
+                                    <Label Grid.Column="1" x:Name="BrightTotal" FontFamily="InterSemiBold" FontSize="15" VerticalOptions="Center"/>
+                                    <Image Grid.Column="2" Source="flame_gray.png" WidthRequest="22" HeightRequest="22"/>
+                                    <Label Grid.Column="3" x:Name="GrayTotal" FontFamily="InterSemiBold" FontSize="15" VerticalOptions="Center"/>
+                                </Grid>
+                                <Label x:Name="FlameDetails" Style="{StaticResource DataLabel}" LineBreakMode="WordWrap"/>
+                            </VerticalStackLayout>
+                        </Border>
                         <Border Style="{StaticResource SectionCard}">
                             <VerticalStackLayout Spacing="12">
 
                                 <Grid x:Name="ActionButtonsGrid" ColumnDefinitions="*, Auto, Auto, Auto, Auto" ColumnSpacing="10">
                                     <Label Text="Streaks"
                                            Style="{StaticResource SectionLabel}" VerticalOptions="Center"/>
-                                    <Button Grid.Column="1"
+                                    <Button x:Name="ImportFileButton" Grid.Column="1"
                                             Text="Import"
                                             Style="{StaticResource TextButton}"
                                             Clicked="OnImportFriendsClicked"/>

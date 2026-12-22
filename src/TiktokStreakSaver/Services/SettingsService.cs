@@ -19,6 +19,65 @@ public class SettingsService
     private const string RunHistoryKey = "run_history";
     private const string IntervalHoursKey = "interval_hours";
     private const string SkipUnreachableUsersKey = "skip_unreachable_users";
+#if ANDROID
+    public bool GetAutoRestore() => _storage.GetBool("auto_restore", false);
+    public void SetAutoRestore(bool enabled) => _storage.SetBool("auto_restore", enabled);
+
+    internal bool TryAddStreakFriends(IEnumerable<Streaks.FriendStreak> selected, out int added, out int named, out string? error)
+    {
+        added = 0;
+        named = 0;
+        if (!TryLoadFriendsList(out var friends, out error) || friends == null) return false;
+        foreach (var item in selected)
+        {
+            if (!Streaks.StreakRecord.IsId(item.Peer)) continue;
+            var existing = friends.Find(f => !f.IsGroup && (f.TikTokId == item.Peer ||
+                string.Equals(f.Username, item.Handle, StringComparison.OrdinalIgnoreCase)));
+            if (existing != null)
+            {
+                if ((existing.TikTokId == null || existing.TikTokId == item.Peer) &&
+                    string.IsNullOrWhiteSpace(existing.DisplayName) && !string.IsNullOrWhiteSpace(item.DisplayName))
+                {
+                    existing.TikTokId = item.Peer;
+                    existing.DisplayName = item.DisplayName;
+                    named++;
+                }
+                continue;
+            }
+            friends.Add(new FriendConfig { Username = item.Handle, IsEnabled = true, TikTokId = item.Peer,
+                DisplayName = item.DisplayName,
+                HandleCheckedAt = DateTimeOffset.UtcNow.ToUnixTimeSeconds() });
+            added++;
+        }
+        return added + named == 0 || TrySaveFriendsList(friends, out error);
+    }
+
+    // Re-read the list so a refresh cannot overwrite edits, counters or a
+    // removal made while TikTok was responding. Never rebind an existing ID.
+    internal bool SaveIdentity(FriendConfig friend, string peer, string handle)
+    {
+        if (!Streaks.StreakRecord.IsId(peer) || !TryLoadFriendsList(out var friends, out _) || friends == null)
+            return false;
+        var current = friends.Find(f => f.Id == friend.Id && !f.IsGroup);
+        if (current == null || current.Username != friend.Username ||
+            (current.TikTokId != null && current.TikTokId != peer) ||
+            friends.Any(f => f.Id != current.Id && !f.IsGroup && (f.TikTokId == peer ||
+                string.Equals(f.Username, handle, StringComparison.OrdinalIgnoreCase)))) return false;
+        if (!current.Username.Equals(handle, StringComparison.OrdinalIgnoreCase))
+        {
+            current.PreviousUsername = current.Username;
+            current.Username = handle;
+        }
+        current.TikTokId = peer;
+        current.HandleCheckedAt = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        if (!TrySaveFriendsList(friends, out _)) return false;
+        friend.Username = current.Username;
+        friend.TikTokId = current.TikTokId;
+        friend.PreviousUsername = current.PreviousUsername;
+        friend.HandleCheckedAt = current.HandleCheckedAt;
+        return true;
+    }
+#endif
     private const string UseFixedTimeKey = "use_fixed_time";
     private const string FixedTimeHourKey = "fixed_time_hour";
     private const string FixedTimeMinuteKey = "fixed_time_minute";
@@ -225,6 +284,16 @@ public class SettingsService
         var index = friends.FindIndex(f => f.Id == friend.Id);
         if (index >= 0)
         {
+#if ANDROID
+            // A counter update or edit from an older card must not undo a rename.
+            if (friends[index].TikTokId != null)
+            {
+                friend.TikTokId = friends[index].TikTokId;
+                friend.PreviousUsername = friends[index].PreviousUsername;
+                friend.Username = friends[index].Username;
+                friend.HandleCheckedAt = friends[index].HandleCheckedAt;
+            }
+#endif
             friends[index] = friend;
             SaveFriendsList(friends);
         }

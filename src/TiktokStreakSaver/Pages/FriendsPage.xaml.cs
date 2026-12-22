@@ -1,6 +1,9 @@
 using Microsoft.Maui.Controls.Shapes;
 using TiktokStreakSaver.Models;
 using TiktokStreakSaver.Services;
+#if ANDROID
+using TiktokStreakSaver.Streaks;
+#endif
 
 namespace TiktokStreakSaver.Pages;
 
@@ -18,11 +21,23 @@ public partial class FriendsPage : ContentPage
         InitializeComponent();
         _settingsService = new SettingsService();
         _sessionService = new SessionService();
+#if ANDROID
+        ImportTikTokButton.IsVisible = true;
+        ImportTikTokButton.Clicked += OnImportTikTok;
+        ImportFileButton.Text = "File";
+        SemanticProperties.SetDescription(ImportFileButton, "Import from file");
+#endif
     }
 
     private void OnSessionStateChanged(object? sender, EventArgs e)
     {
-        MainThread.BeginInvokeOnMainThread(async () => await RefreshLoginBannerAsync());
+        MainThread.BeginInvokeOnMainThread(async () =>
+        {
+            await RefreshLoginBannerAsync();
+#if ANDROID
+            await RefreshStreaksAsync();
+#endif
+        });
     }
 
     private Color GetThemeColor(string key, string fallbackHex = "#92979E")
@@ -54,11 +69,19 @@ public partial class FriendsPage : ContentPage
         }
         _statusTimer.Start();
         OnStatusTimerTick(null, EventArgs.Empty);
+#if ANDROID
+        await RefreshStreaksAsync();
+#endif
     }
 
     protected override void OnDisappearing()
     {
         base.OnDisappearing();
+#if ANDROID
+        _lookup?.Cancel();
+        _importScan?.Cancel();
+        _badges.Clear();
+#endif
         SessionState.Changed -= OnSessionStateChanged;
         if (_statusTimer != null)
         {
@@ -78,6 +101,11 @@ public partial class FriendsPage : ContentPage
         {
             _lastIsRunning = isRunning;
             LoadLists();
+#if ANDROID
+            ImportTikTokButton.IsEnabled = !isRunning && _importScan == null;
+            if (isRunning) _importScan?.Cancel();
+            else _ = RefreshStreaksAsync();
+#endif
 
             SearchAndBulkRow.IsEnabled = !isRunning;
             SearchAndBulkRow.Opacity = isRunning ? 0.6 : 1.0;
@@ -94,17 +122,298 @@ public partial class FriendsPage : ContentPage
         }
     }
 
-    private void OnRefreshing(object? sender, EventArgs e)
+    private void OnRefreshFlames(object? sender, EventArgs e) => OnRefreshing(sender, e);
+
+    private async void OnRefreshing(object? sender, EventArgs e)
     {
+#if ANDROID
+        await RefreshStreaksAsync(checkNames: true);
+#else
         LoadLists();
+        await Task.CompletedTask;
+#endif
         MainRefreshView.IsRefreshing = false;
     }
+
+#if ANDROID
+    private CancellationTokenSource? _lookup;
+    private CancellationTokenSource? _importScan;
+    private bool _restoring;
+    private Dictionary<string, FriendStreak> _badges = new(StringComparer.OrdinalIgnoreCase);
+    private string _lookupStatus = "Refresh to check your streaks.";
+
+    private async void OnImportTikTok(object? sender, EventArgs e)
+    {
+        if (_importScan != null || _lastIsRunning || _restoring) return;
+        if (!TikTokWebViewHelper.HasValidSessionCookie())
+        {
+            await DisplayAlert("Sign in first", "Sign in to TikTok to find your existing streaks.", "OK");
+            return;
+        }
+
+        using var scan = new CancellationTokenSource(TimeSpan.FromSeconds(90));
+        _importScan = scan;
+        _lookup?.Cancel();
+        ImportTikTokButton.IsEnabled = false;
+        ImportTikTokButton.Text = "Finding your streaks…";
+        try
+        {
+            var api = AndroidStreaks.Connect();
+            async Task<string?> PickFriend(string[] handles)
+            {
+                var choice = await DisplayActionSheet("Which account is your friend?", "Cancel", null,
+                    handles.Select(h => "@" + h).ToArray());
+                return choice?.StartsWith('@') == true ? choice[1..] : null;
+            }
+            var discovered = await api.DiscoverAsync([], DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
+                PickFriend, scan.Token);
+            if (discovered.NewFriends.Any(f => string.IsNullOrWhiteSpace(f.DisplayName)))
+            {
+                ImportTikTokButton.Text = "Finding missing names…";
+                await AndroidStreaks.FillFromInboxAsync(discovered, scan.Token);
+                if (!api.SameSession) throw new InvalidOperationException("TikTok session changed.");
+            }
+            var preview = discovered.Review(_settingsService.GetFriendsList().Where(f => !f.IsGroup)
+                .Select(f => (f.Username, f.TikTokId, f.DisplayName)));
+            scan.Token.ThrowIfCancellationRequested();
+            if (preview.NewFriends.Count + preview.NameUpdates.Count > 0)
+                await Navigation.PushModalAsync(new StreakImportPage(preview, api, _settingsService));
+            else
+                await DisplayAlert("No new streaks",
+                    preview.Unverified > 0 ? $"{preview.Existing} already saved. Couldn’t verify {preview.Unverified}. Try again later." :
+                    preview.Existing > 0 ? "All your current streaks are already saved." :
+                    "No active or gray one-to-one streaks found.", "OK");
+        }
+        catch (OperationCanceledException) when (!scan.IsCancellationRequested || _statusTimer == null || _lastIsRunning) { }
+        catch (Exception)
+        {
+            await DisplayAlert("Import unavailable", "Couldn’t verify the streak list. Try again or sign in to TikTok again.", "OK");
+        }
+        finally
+        {
+            _importScan = null;
+            ImportTikTokButton.Text = "Import from TikTok";
+            ImportTikTokButton.IsEnabled = !_lastIsRunning;
+        }
+    }
+
+    private readonly Dictionary<string, (ContentView Slot, FriendConfig Friend)> _badgeSlots =
+        new(StringComparer.OrdinalIgnoreCase);
+
+    private async Task RefreshStreaksAsync(bool checkNames = false)
+    {
+        if (_importScan != null || _lookup != null) return;
+        using var lookup = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        _lookup = lookup;
+        var friends = _settingsService.GetFriendsList().Where(f => !f.IsGroup).ToList();
+        RefreshFlames.IsEnabled = false;
+        StreakApi? api = null;
+        bool renamed = false;
+
+        void Render(IEnumerable<string> names)
+        {
+            if (_lookup != lookup || _statusTimer == null) return;
+            foreach (var name in names)
+                if (_badgeSlots.TryGetValue(name, out var slot)) slot.Slot.Content = BuildBadge(slot.Friend);
+            UpdateFlames(friends);
+        }
+
+        try
+        {
+            if (friends.Count == 0) return;
+            if (!TikTokWebViewHelper.HasValidSessionCookie())
+            {
+                _badges.Clear();
+                _lookupStatus = "Sign in to TikTok to check your streaks.";
+                return;
+            }
+            api = AndroidStreaks.Connect();
+            var pins = AndroidStreaks.Pins(friends);
+            _badges = api.LastKnown(pins);
+            _lookupStatus = "Updating streaks…";
+            Render(friends.Select(f => f.Username));
+            var byName = friends.ToDictionary(f => f.Username, StringComparer.OrdinalIgnoreCase);
+            int completed = 0;
+            await api.CheckAsync(byName.Keys, lookup.Token, batch =>
+            {
+                if (_lookup != lookup || lookup.IsCancellationRequested) return;
+                foreach (var item in batch)
+                {
+                    _badges[item.Handle] = item;
+                    var friend = byName[item.Handle];
+                    if (friend.TikTokId == null && !item.IsSaved && item.Peer != null)
+                    {
+                        // Bind the local entry only after matching the exact TikTok account.
+                        if (_settingsService.SaveIdentity(friend, item.Peer, friend.Username) &&
+                            _badgeSlots.TryGetValue(friend.Username, out var slot))
+                            slot.Friend.TikTokId = item.Peer;
+                    }
+                }
+                completed += batch.Length;
+                _lookupStatus = $"Checked {completed} of {friends.Count} friends.";
+                Render(batch.Select(i => i.Handle));
+            }, pins);
+            lookup.Token.ThrowIfCancellationRequested();
+            _lookupStatus = $"Updated at {DateTime.Now:HH:mm}.";
+            // Keep name verification separate from the fast bulk status lookup.
+            var due = friends.Where(f => f.TikTokId != null && pins.ContainsKey(f.Username) &&
+                DateTimeOffset.UtcNow.ToUnixTimeSeconds() - f.HandleCheckedAt > (checkNames ? 300 : 21600));
+            foreach (var group in due.Chunk(3))
+            {
+                var identities = await Task.WhenAll(group.Select(f =>
+                    api.IdentityAsync(f.Username, f.TikTokId, lookup.Token)));
+                lookup.Token.ThrowIfCancellationRequested();
+                if (_lastIsRunning || !api.SameSession) break;
+                foreach (var (friend, identity) in group.Zip(identities))
+                {
+                    if (identity is not { } verified) continue;
+                    var oldName = friend.Username;
+                    if (!_settingsService.SaveIdentity(friend, verified.Peer, verified.Handle) ||
+                        oldName == friend.Username) continue;
+                    renamed = true;
+                    if (_badges.Remove(oldName, out var badge))
+                        _badges[friend.Username] = badge with { Handle = friend.Username };
+                }
+            }
+        }
+        catch (Exception)
+        {
+            if (_lookup == lookup)
+            {
+                if (api == null || !api.SameSession) _badges.Clear();
+                _lookupStatus = lookup.IsCancellationRequested
+                    ? "Some checks didn’t finish." : "TikTok didn’t return a full update.";
+            }
+        }
+        finally
+        {
+            if (_lookup == lookup)
+            {
+                _lookup = null;
+                RefreshFlames.IsEnabled = true;
+                if (_statusTimer != null)
+                {
+                    if (renamed) LoadLists();
+                    else
+                    {
+                        foreach (var (slot, friend) in _badgeSlots.Values)
+                            slot.Content = BuildBadge(friend);
+                        UpdateFlames(friends);
+                    }
+                }
+            }
+        }
+    }
+
+    private void UpdateFlames(List<FriendConfig> friends)
+    {
+        FlameCard.IsVisible = friends.Count > 0;
+        var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        var states = friends.Select(f => f.Username).Distinct(StringComparer.OrdinalIgnoreCase)
+            .Select(name => _badges.GetValueOrDefault(name)?.At(now) ?? Flame.Unknown).ToList();
+        int unknown = states.Count(s => s == Flame.Unknown);
+        int cached = friends.Count(f => _badges.GetValueOrDefault(f.Username)?.IsSaved == true);
+        BrightTotal.Text = unknown == states.Count ? "— active" : $"{states.Count(s => s == Flame.Bright)} active";
+        GrayTotal.Text = unknown == states.Count ? "— gray" : $"{states.Count(s => s == Flame.Gray)} gray";
+        FlameDetails.Text = _lookupStatus + (cached > 0 ? $" {cached} last known." : "") +
+            (unknown > 0 && _lookup == null ? $" {unknown} unavailable." : "");
+    }
+
+    private View BuildBadge(FriendConfig friend)
+    {
+        var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        var badge = _badges.GetValueOrDefault(friend.Username);
+        var kind = badge?.At(now) ?? Flame.Unknown;
+        var row = new Grid
+        {
+            ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star) },
+            ColumnSpacing = 4
+        };
+        if (kind is Flame.Bright or Flame.Gray)
+            row.Children.Add(new Image { WidthRequest = 17, HeightRequest = 17,
+                Source = kind == Flame.Bright ? "flame_bright.png" : "flame_gray.png" });
+
+        var text = kind switch
+        {
+            Flame.Bright or Flame.Gray => $"{badge!.Record!.Days} days",
+            Flame.Ended when badge!.IsSaved => $"{badge.Record!.Days} days · Ended",
+            Flame.Ended => $"{badge!.Record!.Days} days · " +
+                (badge.Record.CanRestore(now) ? "Restorable" : "Ended"),
+            Flame.None => "No streak",
+            _ => _lookup == null ? "Unavailable" : "Checking…"
+        };
+        if (badge?.IsSaved == true)
+            text += $" · Last known {DateTimeOffset.FromUnixTimeSeconds(badge.CheckedAt).ToLocalTime():MMM d HH:mm}";
+        var label = new Label { Text = text, FontFamily = "InterSemiBold", FontSize = 12, VerticalOptions = LayoutOptions.Center };
+        label.SetAppThemeColor(Label.TextColorProperty,
+            Color.FromArgb(kind == Flame.Bright ? "#B6370B" : "#535D6B"),
+            Color.FromArgb(kind == Flame.Bright ? "#FF9860" : "#B8BFCC"));
+        Grid.SetColumn(label, 1);
+        row.Children.Add(label);
+        SemanticProperties.SetDescription(row, kind switch
+        {
+            Flame.Bright => $"Active streak, {text}",
+            Flame.Gray => $"Faded streak, {text}",
+            _ => text
+        });
+        if (badge?.Record?.CanRestore(now) != true || badge.IsSaved || !friend.IsEnabled ||
+            badge.Peer != friend.TikTokId) return row;
+        var restore = new Button
+        {
+            Text = "Restore", FontSize = 13, FontFamily = "InterSemiBold", HeightRequest = 42,
+            HorizontalOptions = LayoutOptions.Start, Padding = new Thickness(14, 0),
+            IsEnabled = !_lastIsRunning && !_restoring
+        };
+        restore.Clicked += async (_, _) => await RestoreFriendAsync(badge);
+        return new VerticalStackLayout { Spacing = 4, Children = { row, restore } };
+    }
+
+    private async Task RestoreFriendAsync(FriendStreak badge)
+    {
+        if (_restoring || _lastIsRunning) return;
+        _restoring = true;
+        try
+        {
+            if (!await DisplayAlert("Restore this streak?",
+                $"Use a limited TikTok restore for the {badge.Record!.Days}-day streak with @{badge.Handle}? " +
+                $"TikTok reports {badge.Record.Remaining} remaining.", "Restore", "Cancel")) return;
+            bool Allowed() => !Platforms.Android.Services.StreakService.IsRunning &&
+                _settingsService.GetEnabledFriends().Any(f => !f.IsGroup &&
+                    f.TikTokId == badge.Peer && string.Equals(f.Username, badge.Handle, StringComparison.OrdinalIgnoreCase));
+            var restorer = AndroidStreaks.Restorer(AndroidStreaks.Connect());
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+            var result = await restorer.TryAsync(badge, Allowed, timeout.Token);
+            var message = result switch
+            {
+                RestoreResult.Restored => $"TikTok confirmed the {badge.Record.Days}-day streak with @{badge.Handle}.",
+                RestoreResult.Skipped => "The chat or its eligibility changed. No restore was requested.",
+                RestoreResult.Declined => "TikTok declined the restore.",
+                RestoreResult.AlreadyAttempted => "Already attempted for this streak. Check TikTok before doing anything else.",
+                _ => "Couldn’t confirm a restore. Check the chat in TikTok."
+            };
+            await DisplayAlert("Streak restore", message, "OK");
+        }
+        catch (Exception)
+        {
+            await DisplayAlert("Check TikTok", "Couldn’t confirm a restore. Check this chat in TikTok.", "OK");
+        }
+        finally
+        {
+            _restoring = false;
+            if (_statusTimer != null) await RefreshStreaksAsync();
+        }
+    }
+#endif
 
     private void LoadLists()
     {
         var allItems = _settingsService.GetFriendsList();
         var friendsAll = allItems.Where(f => !f.IsGroup).ToList();
         var groupsAll = allItems.Where(f => f.IsGroup).ToList();
+#if ANDROID
+        _badgeSlots.Clear();
+        UpdateFlames(friendsAll);
+#endif
 
         // ── Friends ──
         SearchAndBulkRow.IsVisible = friendsAll.Count > 0;
@@ -208,6 +517,15 @@ public partial class FriendsPage : ContentPage
         infoStack.Children.Add(new Label { Text = displayName, FontSize = 15, FontFamily = "InterSemiBold" });
         var subtitleText = friend.IsGroup ? "Group" : $"@{friend.Username}";
         infoStack.Children.Add(new Label { Text = subtitleText, FontSize = 13, TextColor = GetThemeColor("Gray400", "#8B8F96") });
+#if ANDROID
+        if (!friend.IsGroup && !string.IsNullOrEmpty(friend.PreviousUsername))
+        {
+            var notice = new Label { Text = $"Username changed from @{friend.PreviousUsername} to @{friend.Username}. Same account.",
+                FontFamily = "InterSemiBold", FontSize = 12, LineBreakMode = LineBreakMode.WordWrap };
+            notice.SetAppThemeColor(Label.TextColorProperty, Color.FromArgb("#904400"), Color.FromArgb("#FFC15A"));
+            infoStack.Children.Add(notice);
+        }
+#endif
 
         var healthColor = friend.ConsecutiveFailures switch
         {
@@ -267,9 +585,38 @@ public partial class FriendsPage : ContentPage
         var toggleSwitch = new Switch { IsToggled = friend.IsEnabled, VerticalOptions = LayoutOptions.Center, IsEnabled = !_lastIsRunning, Opacity = _lastIsRunning ? 0.6 : 1.0 };
         toggleSwitch.SetAppThemeColor(Switch.ThumbColorProperty, GetThemeColor("White"), GetThemeColor("White"));
         toggleSwitch.SetAppThemeColor(Switch.OnColorProperty, GetThemeColor("Primary", "#FE2C55"), GetThemeColor("Primary", "#FE2C55"));
-        toggleSwitch.Toggled += (s, e) => { friend.IsEnabled = e.Value; _settingsService.UpdateFriend(friend); };
+        toggleSwitch.Toggled += (s, e) =>
+        {
+            friend.IsEnabled = e.Value;
+            _settingsService.UpdateFriend(friend);
+#if ANDROID
+            if (!friend.IsGroup && _badges.GetValueOrDefault(friend.Username)?.Record?.CanRestore(
+                DateTimeOffset.UtcNow.ToUnixTimeSeconds()) == true) LoadLists();
+#endif
+        };
         Grid.SetColumn(toggleSwitch, 3); grid.Children.Add(toggleSwitch);
 
+#if ANDROID
+        if (!friend.IsGroup)
+        {
+            // Keep controls beside the badge, leaving the first line for the name.
+            grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+            grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+            grid.RowSpacing = 4;
+            grid.ColumnSpacing = 4;
+            Grid.SetColumnSpan(infoStack, 3);
+            Grid.SetRow(editButton, 1);
+            Grid.SetRow(deleteButton, 1);
+            var badge = new ContentView { Content = BuildBadge(friend) };
+            _badgeSlots[friend.Username] = (badge, friend);
+            Grid.SetRow(badge, 1);
+            Grid.SetColumnSpan(badge, 2);
+            Grid.SetColumn(editButton, 2);
+            Grid.SetColumn(deleteButton, 3);
+            badge.VerticalOptions = LayoutOptions.Center;
+            grid.Children.Add(badge);
+        }
+#endif
         border.Content = grid;
         return border;
     }
@@ -334,6 +681,9 @@ public partial class FriendsPage : ContentPage
         }
         AddFriendPanel.IsVisible = false;
         LoadLists();
+#if ANDROID
+        await RefreshStreaksAsync();
+#endif
     }
 
     private void OnEnableAllClicked(object? sender, EventArgs e) => SetEnabledForAll(group: false, enabled: true);
@@ -460,6 +810,12 @@ public partial class FriendsPage : ContentPage
             var seenGroups = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var entry in imported)
             {
+#if ANDROID
+                // A file is not a source of verified account IDs.
+                entry.Id = Guid.NewGuid().ToString();
+                entry.TikTokId = entry.PreviousUsername = null;
+                entry.HandleCheckedAt = 0;
+#endif
                 if (entry.IsGroup)
                 {
                     var name = (entry.DisplayName ?? string.Empty).Trim();
@@ -478,6 +834,14 @@ public partial class FriendsPage : ContentPage
                     entry.DisplayName = entry.DisplayName?.Trim() ?? string.Empty;
                     if (!seenFriends.Add(entry.Username)) { skipped++; continue; }
                     var match = existing.FirstOrDefault(f => !f.IsGroup && f.Username.Equals(entry.Username, StringComparison.OrdinalIgnoreCase));
+#if ANDROID
+                    if (match != null)
+                    {
+                        entry.TikTokId = match.TikTokId;
+                        entry.PreviousUsername = match.PreviousUsername;
+                        entry.HandleCheckedAt = match.HandleCheckedAt;
+                    }
+#endif
                     if (match != null) { entry.Id = match.Id; existing[existing.IndexOf(match)] = entry; updated++; }
                     else { if (string.IsNullOrEmpty(entry.Id)) entry.Id = Guid.NewGuid().ToString(); existing.Add(entry); added++; }
                 }
@@ -485,6 +849,9 @@ public partial class FriendsPage : ContentPage
             _settingsService.SaveFriendsList(existing);
             LoadLists();
             await DisplayAlert("Import Complete", $"Import complete.\n\nAdded: {added}\nUpdated: {updated}\nSkipped: {skipped}", "OK");
+#if ANDROID
+            await RefreshStreaksAsync();
+#endif
         }
         catch (Exception ex) { await DisplayAlert("Import Failed", $"Unexpected error: {ex.Message}", "OK"); }
     }
@@ -538,6 +905,13 @@ public partial class FriendsPage : ContentPage
         try
         {
             var entries = _settingsService.GetFriendsList();
+#if ANDROID
+            foreach (var entry in entries)
+            {
+                entry.TikTokId = entry.PreviousUsername = null;
+                entry.HandleCheckedAt = 0;
+            }
+#endif
             if (entries.Count == 0) { await DisplayAlert("Export", "Your list is empty.", "OK"); return; }
             var options = new System.Text.Json.JsonSerializerOptions { WriteIndented = true };
             var json = System.Text.Json.JsonSerializer.Serialize(entries, options);

@@ -5,6 +5,10 @@
     var userName = '[UserName]';
     var message = '[Message]';
     var isGroup = '[IsGroup]' === 'true';
+    var peerId = '[PeerId]';
+    var pinned = !isGroup && /^[1-9][0-9]{0,19}$/.test(peerId);
+    var verifiedRow = null;
+    var verifiedChat = null;
     var found = false;
     var chatIndex = 0;
     var chatItems = [];
@@ -337,6 +341,10 @@
     // ── Message Input & Sending ──────────────────────────────────────────────
 
     var findMessageInput = function () {
+        if (pinned) {
+            var box = document.querySelector('[data-e2e="dm-new-chatbox"]');
+            return box && box.querySelector('[data-e2e="dm-new-input-editor"][contenteditable="true"], [data-e2e="dm-new-input-editor"] [contenteditable="true"]');
+        }
         var editor = document.querySelector('[class*="DraftEditor-editorContainer"] [contenteditable="true"]') ||
             document.querySelector('[class*="DraftEditor-root"] [contenteditable="true"]') ||
             document.querySelector('div[contenteditable="true"][role="textbox"]') ||
@@ -430,7 +438,8 @@
     };
 
     var sendMessage = function (messageInput) {
-        var sendBtn = document.querySelector('[data-e2e*="send"]') ||
+        var sendBtn = pinned ? messageInput.closest('[data-e2e="dm-new-chatbox"]').querySelector('[data-e2e="dm-new-send-btn"], [data-e2e="message-send"]') :
+            document.querySelector('[data-e2e*="send"]') ||
             document.querySelector('[data-e2e*="Send"]') ||
             document.querySelector('button[type="submit"]');
 
@@ -477,12 +486,62 @@
 
     // ── Chat Processing ──────────────────────────────────────────────────────
 
+    // Android direct chats use the two exact participant IDs.
+    // A reused username, partial ID or group must never select a conversation.
+    var isPeerRow = function (row) {
+        var parts = (row.getAttribute('data-conv-id') || '').split(':');
+        return parts.length === 4 && parts[0] === '0' && parts[1] === '1' &&
+            /^[1-9][0-9]*$/.test(parts[2]) && /^[1-9][0-9]*$/.test(parts[3]) &&
+            parts[2] !== parts[3] && (parts[2] === peerId || parts[3] === peerId);
+    };
+
+    var verifiedOpen = function () {
+        if (!verifiedRow || !verifiedRow.isConnected || !isPeerRow(verifiedRow) ||
+            verifiedRow.getAttribute('data-conv-id') !== verifiedChat) return false;
+        var handles = document.querySelectorAll('[data-e2e="chat-uniqueid"]');
+        if (handles.length !== 1 || !handles[0].getClientRects().length) return false;
+        var boxes = document.querySelectorAll('[data-e2e="dm-new-chatbox"]');
+        var box = boxes[0];
+        if (boxes.length !== 1 || !box.getClientRects().length ||
+            (box.hasAttribute('data-conv-id') && box.getAttribute('data-conv-id') !== verifiedChat)) return false;
+        return isTargetUser((handles[0].textContent || '').trim().replace(/^@/, ''));
+    };
+
+    var openPeer = function (attempt) {
+        if (location.origin !== 'https://www.tiktok.com' || !/^\/messages(\/|$)/.test(location.pathname))
+            return reportError('Not on the TikTok inbox');
+        chatItems = document.querySelectorAll('[data-e2e="dm-new-conversation-list"] [data-e2e="dm-new-conversation-item"][data-conv-id]');
+        var matches = Array.from(chatItems).filter(isPeerRow);
+        if (matches.length > 1) return reportError('Multiple chats matched this account');
+        if (!matches.length) {
+            if (attempt >= 50) return reportError('Verified account not found in the inbox. No message sent.');
+            var list = findChatListContainer();
+            if (list) list.scrollTop = attempt === 0 ? 0 : list.scrollTop + Math.ceil(list.clientHeight * 0.8);
+            setTimeout(function () { openPeer(attempt + 1); }, 400);
+            return;
+        }
+        verifiedRow = matches[0];
+        verifiedChat = verifiedRow.getAttribute('data-conv-id');
+        verifiedRow.click();
+        var waitForHeader = function (tries) {
+            if (verifiedOpen() && findMessageInput()) return sendMessageViaButton();
+            if (tries >= 30) return reportError('Chat header did not match the verified account');
+            setTimeout(function () { waitForHeader(tries + 1); }, 250);
+        };
+        setTimeout(function () { waitForHeader(0); }, 500);
+    };
+
     var sendMessageViaButton = function () {
         var messageInput = findMessageInput();
 
         if (messageInput) {
+            if (pinned && (!verifiedOpen() || !messageInput.closest('[data-e2e="dm-new-chatbox"]') ||
+                (messageInput.textContent || '').trim())) return reportError('Chat changed or contains a draft');
             log('[CHAT] Found message input, typing...');
             typeMessage(messageInput, function () {
+                if (pinned && (!verifiedOpen() || findMessageInput() !== messageInput ||
+                    (messageInput.innerText || '').trim() !== message.trim()))
+                    return reportError('Could not verify the account and message before sending');
                 sendMessage(messageInput);
                 setTimeout(reportSuccess, 1000);
             });
@@ -621,6 +680,7 @@
                 userName = userName.substring(1);
             }
 
+            if (pinned) return openPeer(0);
             log('[INIT] Starting automation initialization...');
             dumpEnvironment();
             log('[INIT] Target user: ' + userName);
