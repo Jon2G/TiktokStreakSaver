@@ -18,6 +18,8 @@ Streak Saver is an open-source app that automatically sends messages to your Tik
 
 - **🕐 Automatic Scheduling** — Hours-only run interval (1–23 h, default 23 h)
 - **👥 Multiple Friends** — Add, edit, import, and export your streak list
+- **📥 Import Existing Streaks (Android)** — **Friends → Import from TikTok** automatically finds active and gray streaks. Choose friends and tap **Import selected** to add their names and usernames.
+- **🔥 Restore Streaks (Android)** — Tap **Restore** in **Friends** for an eligible streak. **Profile → Auto-restore streaks** is on by default and can use limited TikTok restores during scheduled runs and **Run Now**.
 - **📱 Background Service** — Runs even when the app is closed
 - **🔔 Smart Notifications** — Foreground progress notification while sending; separate completion / offline alert
 - **🌐 Offline Resilience** — If the device has no Wi-Fi or mobile data when an alarm fires, the run is skipped, the user is notified, and a retry is automatically scheduled in 1 hour (no streak slot wasted)
