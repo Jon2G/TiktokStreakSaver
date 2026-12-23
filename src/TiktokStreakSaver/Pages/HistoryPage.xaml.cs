@@ -15,6 +15,7 @@ public partial class HistoryPage : ContentPage
     public HistoryPage()
     {
         InitializeComponent();
+        BottomNav.AttachSwipes(PageBody);
         _settingsService = new SettingsService();
         _chartDrawable = new SuccessRateDrawable();
         SuccessChartView.Drawable = _chartDrawable;
@@ -30,21 +31,17 @@ public partial class HistoryPage : ContentPage
     protected override void OnAppearing()
     {
         base.OnAppearing();
-        LoadStats();
         LoadHistory();
     }
 
     private void OnRefreshing(object? sender, EventArgs e)
     {
-        LoadStats();
         LoadHistory();
         MainRefreshView.IsRefreshing = false;
     }
 
-    private void LoadStats()
+    private void LoadStats(List<StreakRunResult> history)
     {
-        var history = _settingsService.GetRunHistory();
-
         int totalMessages = history.Sum(r => r.FriendResults?.Count ?? 0);
         int successMessages = history.Sum(r => r.FriendResults?.Count(f => f.Success) ?? 0);
         float rate = totalMessages > 0 ? (float)successMessages / totalMessages : 0;
@@ -91,9 +88,16 @@ public partial class HistoryPage : ContentPage
         }
     }
 
+    private (DateTime, bool, string?, int, int)[]? _renderedRuns;
+
     private void LoadHistory()
     {
         var allHistory = _settingsService.GetRunHistory();
+        LoadStats(allHistory);
+        var rows = allHistory.Select(run => (run.RunTime, run.Success, run.ErrorMessage,
+            run.FriendResults.Count, run.FriendResults.Count(r => r.Success))).ToArray();
+        if (_renderedRuns != null && rows.SequenceEqual(_renderedRuns)) return;
+        _renderedRuns = rows;
         var itemsToRemove = HistoryContainer.Children.Where(c => c != NoHistoryLabel).ToList();
         foreach (var item in itemsToRemove) HistoryContainer.Children.Remove(item);
         NoHistoryLabel.IsVisible = allHistory.Count == 0;
@@ -196,7 +200,6 @@ public partial class HistoryPage : ContentPage
         _settingsService.ClearRunHistory();
         ClearPlatformLogs();
         LoadHistory();
-        LoadStats();
     }
 
     private static bool HasLogsToClear()

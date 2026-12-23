@@ -25,6 +25,7 @@ public partial class ProfilePage : ContentPage
     public ProfilePage()
     {
         InitializeComponent();
+        BottomNav.AttachSwipes(PageBody);
         _sessionService = new SessionService();
         _settingsService = new SettingsService();
 #if ANDROID

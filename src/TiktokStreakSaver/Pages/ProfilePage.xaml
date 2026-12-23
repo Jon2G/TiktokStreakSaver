@@ -12,7 +12,7 @@
     <Grid>
 
         <ScrollView>
-            <VerticalStackLayout Padding="20" Spacing="16">
+            <VerticalStackLayout x:Name="PageBody" Padding="20" Spacing="16">
 
                 <Label Text="Profile" Margin="0,8,0,2" Style="{StaticResource PageTitleLabel}"/>
 
@@ -85,8 +85,7 @@
                         </Grid>
 
                         <Button x:Name="LoginButton" Text="Log in to TikTok" IsVisible="False"
-                                BackgroundColor="{StaticResource Primary}" TextColor="White"
-                                FontFamily="InterSemiBold" CornerRadius="12" HeightRequest="48"
+                                Style="{StaticResource FilledAction}"
                                 Clicked="OnLoginClicked"/>
                     </VerticalStackLayout>
                 </Border>
@@ -319,17 +318,11 @@
                                LineBreakMode="WordWrap"/>
                         <Button x:Name="CheckUpdatesButton"
                                 Text="Check for updates"
-                                BackgroundColor="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray800}}"
-                                TextColor="{AppThemeBinding Light={StaticResource Gray900}, Dark={StaticResource White}}"
-                                CornerRadius="14"
-                                HeightRequest="44"
+                                Style="{StaticResource TonalAction}"
                                 Clicked="OnCheckUpdatesClicked"/>
                         <Button x:Name="PrivacyPolicyButton"
                                 Text="Privacy Policy"
-                                BackgroundColor="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray800}}"
-                                TextColor="{AppThemeBinding Light={StaticResource Gray900}, Dark={StaticResource White}}"
-                                CornerRadius="14"
-                                HeightRequest="44"
+                                Style="{StaticResource TonalAction}"
                                 Clicked="OnPrivacyPolicyClicked"/>
                     </VerticalStackLayout>
                 </Border>
@@ -338,10 +331,8 @@
                     <VerticalStackLayout Spacing="12">
                         <Label Text="Data" Style="{StaticResource SectionLabel}"/>
                         <Button Text="Logout / Clear Session"
-                                BackgroundColor="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray800}}"
-                                TextColor="{AppThemeBinding Light={StaticResource DeleteColor}, Dark={StaticResource DeleteColor}}"
-                                CornerRadius="14"
-                                HeightRequest="44"
+                                Style="{StaticResource TonalAction}"
+                                TextColor="{AppThemeBinding Light=#A11229, Dark=#FFB4AB}"
                                 Clicked="OnLogoutClicked"/>
                     </VerticalStackLayout>
                 </Border>
@@ -351,6 +342,6 @@
             </VerticalStackLayout>
         </ScrollView>
 
-        <views:FloatingNavBar CurrentTab="Profile" VerticalOptions="End"/>
+        <views:FloatingNavBar x:Name="BottomNav" CurrentTab="Profile" VerticalOptions="End"/>
     </Grid>
 </ContentPage>

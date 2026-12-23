@@ -2,7 +2,6 @@ using Microsoft.Maui.Controls.Shapes;
 using TiktokStreakSaver.Models;
 using TiktokStreakSaver.Services;
 using TiktokStreakSaver.Services.Storage;
-using TiktokStreakSaver.Views;
 
 namespace TiktokStreakSaver.Pages;
 
@@ -21,12 +20,12 @@ public partial class DashboardPage : ContentPage
     private bool _messageSettingsLoaded;
     private string _messageDraft = string.Empty;
     private IDispatcherTimer? _statusTimer;
-    private readonly NormalProgressDrawable _normalProgressDrawable;
     private string _lastLiveLogText = string.Empty;
 
     public DashboardPage()
     {
         InitializeComponent();
+        BottomNav.AttachSwipes(PageBody);
         _settingsService = new SettingsService();
         _sessionService = new SessionService();
 #if ANDROID
@@ -35,9 +34,6 @@ public partial class DashboardPage : ContentPage
         GreetingLabel.LineBreakMode = LineBreakMode.TailTruncation;
         GreetingLabel.MaxLines = 1;
 #endif
-
-        _normalProgressDrawable = new NormalProgressDrawable();
-        OverviewProgressGraphicsView.Drawable = _normalProgressDrawable;
     }
 
     private void OnSessionStateChanged(object? sender, EventArgs e)
@@ -81,9 +77,10 @@ public partial class DashboardPage : ContentPage
 
         await RefreshSessionUiAsync();
         LoadSettings();
-        UpdateStatus();
+        OnStatusTimerTick(null, EventArgs.Empty);
 
         await EvaluatePermissionsAsync();
+        if (!_isAppInForeground) return;
 
         if (_statusTimer == null)
         {
@@ -92,7 +89,6 @@ public partial class DashboardPage : ContentPage
             _statusTimer.Tick += OnStatusTimerTick;
         }
         _statusTimer.Start();
-        OnStatusTimerTick(null, EventArgs.Empty);
 
         _ = CheckStartupPopupAsync();
     }
@@ -424,17 +420,9 @@ public partial class DashboardPage : ContentPage
         }
 
         int remainingToday = Math.Max(0, currentEnabledFriends.Count - sentToday);
-        float progressFraction = currentEnabledFriends.Count > 0 ? (float)sentToday / currentEnabledFriends.Count : 0f;
-
-        OverviewSentLabel.Text = $"{sentToday} of {currentEnabledFriends.Count}";
+        OverviewSentLabel.Text = sentToday.ToString();
         OverviewSuccessLabel.Text = ranToday ? $"{successPercent}%" : "--";
         OverviewRemainingLabel.Text = remainingToday.ToString();
-
-        OverviewProgressLabel.Text = currentEnabledFriends.Count == 0 ? "—" :
-            $"{Math.Floor(100d * sentToday / currentEnabledFriends.Count)}%";
-        _normalProgressDrawable.Progress = progressFraction;
-        _normalProgressDrawable.IsDarkTheme = Application.Current?.RequestedTheme == AppTheme.Dark;
-        OverviewProgressGraphicsView.Invalidate();
 
 #if ANDROID
         RetryFailedButton.IsVisible = GetRetryableFailedFriendIds(history, currentEnabledFriends).Count > 0;

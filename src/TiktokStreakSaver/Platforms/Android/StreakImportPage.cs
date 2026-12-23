@@ -7,7 +7,7 @@ namespace TiktokStreakSaver.Pages;
 internal sealed class StreakImportPage : ContentPage
 {
     private readonly List<(FriendStreak Friend, CheckBox Box)> _choices = [];
-    private readonly Button _save = new() { HeightRequest = 48, CornerRadius = 16, FontFamily = "InterSemiBold" };
+    private readonly Button _save = new() { MinimumHeightRequest = 52, Style = (Style)Application.Current!.Resources["FilledAction"] };
     private readonly Button _toggle = new() { Text = "Clear all", FontSize = 13, BackgroundColor = Colors.Transparent };
     private readonly SettingsService _settings;
     private readonly StreakApi _api;
@@ -81,8 +81,6 @@ internal sealed class StreakImportPage : ContentPage
         }
         grid.Add(new ScrollView { Content = list }, 0, 2);
         grid.Add(new Label { Text = "New friends will be enabled for future runs. Existing settings stay unchanged. Importing won’t send messages or use a restore.", FontSize = 13 }, 0, 3);
-        _save.BackgroundColor = red;
-        _save.TextColor = Colors.White;
         _save.Clicked += Save;
         _toggle.Clicked += (_, _) =>
         {

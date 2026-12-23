@@ -19,6 +19,7 @@ public partial class FriendsPage : ContentPage
     public FriendsPage()
     {
         InitializeComponent();
+        BottomNav.AttachSwipes(PageBody);
         _settingsService = new SettingsService();
         _sessionService = new SessionService();
 #if ANDROID
@@ -51,7 +52,7 @@ public partial class FriendsPage : ContentPage
         SessionState.Changed -= OnSessionStateChanged;
         SessionState.Changed += OnSessionStateChanged;
 
-        LoadLists();
+        LoadLists(reuseRows: true);
         await RefreshLoginBannerAsync();
 
         if (_statusTimer == null)
@@ -72,8 +73,10 @@ public partial class FriendsPage : ContentPage
         base.OnDisappearing();
 #if ANDROID
         _lookup?.Cancel();
+        _lookup = null;
         _importScan?.Cancel();
         _badges.Clear();
+        foreach (var (slot, _) in _badgeSlots.Values) slot.Content = null;
 #endif
         SessionState.Changed -= OnSessionStateChanged;
         if (_statusTimer != null)
@@ -360,7 +363,7 @@ public partial class FriendsPage : ContentPage
             badge.Peer != friend.TikTokId) return row;
         var restore = new Button
         {
-            Text = "Restore", FontSize = 13, FontFamily = "InterSemiBold", HeightRequest = 42,
+            Text = "Restore", Style = (Style)Application.Current!.Resources["TonalAction"],
             HorizontalOptions = LayoutOptions.Start, Padding = new Thickness(14, 0),
             IsEnabled = !_lastIsRunning && !_restoring
         };
@@ -405,14 +408,35 @@ public partial class FriendsPage : ContentPage
     }
 #endif
 
-    private void LoadLists()
+#if ANDROID
+    private List<FriendConfig>? _renderedFriends;
+#endif
+
+    private void LoadLists(bool reuseRows = false)
     {
         var allItems = _settingsService.GetFriendsList();
         var friendsAll = allItems.Where(f => !f.IsGroup).ToList();
         var groupsAll = allItems.Where(f => f.IsGroup).ToList();
 #if ANDROID
-        _badgeSlots.Clear();
         UpdateFlames(friendsAll);
+        // Only reuse rows when returning to the tab. Searches, edits and run
+        // state changes still rebuild the controls and their event handlers.
+        if (reuseRows && _renderedFriends is { } previous && previous.Count == allItems.Count &&
+            previous.Zip(allItems).All(pair => SameFriend(pair.First, pair.Second)))
+        {
+            UpdateStatsCard(allItems);
+            return;
+        }
+        _renderedFriends = allItems;
+        _badgeSlots.Clear();
+
+        static bool SameFriend(FriendConfig a, FriendConfig b) =>
+            a.Id == b.Id && a.IsGroup == b.IsGroup && a.Username == b.Username &&
+            a.TikTokId == b.TikTokId && a.PreviousUsername == b.PreviousUsername &&
+            a.HandleCheckedAt == b.HandleCheckedAt && a.DisplayName == b.DisplayName &&
+            a.IsEnabled == b.IsEnabled && a.LastMessageSent == b.LastMessageSent &&
+            a.ConsecutiveFailures == b.ConsecutiveFailures && a.SuccessCount == b.SuccessCount &&
+            a.FailureCount == b.FailureCount;
 #endif
 
         // ── Friends ──

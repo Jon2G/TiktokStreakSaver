@@ -13,7 +13,7 @@
 
         <RefreshView x:Name="MainRefreshView" Refreshing="OnRefreshing">
             <ScrollView>
-                <VerticalStackLayout Padding="20" Spacing="16">
+                <VerticalStackLayout x:Name="PageBody" Padding="20" Spacing="16">
 
                     <Label Text="History" Margin="0,8,0,2" Style="{StaticResource PageTitleLabel}"/>
 
@@ -66,6 +66,6 @@
         </ScrollView>
         </RefreshView>
 
-        <views:FloatingNavBar CurrentTab="History" VerticalOptions="End"/>
+        <views:FloatingNavBar x:Name="BottomNav" CurrentTab="History" VerticalOptions="End"/>
     </Grid>
 </ContentPage>
