@@ -9,6 +9,11 @@ public partial class PrivacyPage : ContentPage
     public PrivacyPage()
     {
         InitializeComponent();
+#if ANDROID
+        AndroidPermissionsCard.IsVisible = true;
+#else
+        AndroidPermissionsCard.IsVisible = false;
+#endif
     }
 
     protected override async void OnAppearing()

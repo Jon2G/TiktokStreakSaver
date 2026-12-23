@@ -23,7 +23,7 @@
                            TextColor="{AppThemeBinding Light={StaticResource Gray400}, Dark={StaticResource Gray400}}"
                            HorizontalOptions="Start"/>
                     <Label x:Name="EffectiveDateLabel"
-                           Text="Effective date: June 9, 2026"
+                           Text="Effective date: December 23, 2026"
                            Style="{StaticResource ControlSubLabel}"
                            Margin="0,4,0,0"/>
                 </VerticalStackLayout>
@@ -31,7 +31,7 @@
                 <Border Style="{StaticResource SectionCard}">
                     <VerticalStackLayout Spacing="10">
                         <Label Text="TL;DR" Style="{StaticResource SectionLabel}"/>
-                        <Label Text="The app does not collect, transmit, sell, or share any personal data about you. There are no analytics, no advertising, no third-party tracking SDKs, and no developer-owned servers receiving anything about you or your usage. Everything you configure stays on your device."
+                        <Label Text="Streak Saver stores the information listed below in app-private storage. It sends information directly to TikTok when you use TikTok features and contacts GitHub for update checks and downloads. The developer operates no intermediary servers and does not receive this traffic. The app has no analytics, advertising, or third-party tracking SDKs."
                                Style="{StaticResource ValueLabel}"
                                LineBreakMode="WordWrap"/>
                     </VerticalStackLayout>
@@ -40,13 +40,15 @@
                 <Border Style="{StaticResource SectionCard}">
                     <VerticalStackLayout Spacing="10">
                         <Label Text="What the app stores on your device" Style="{StaticResource SectionLabel}"/>
-                        <Label Text="The following information is saved on your device using Android's standard preferences and the system WebView cookie store. It never leaves your device unless you back it up or export it yourself:"
+                        <Label Text="The app stores information in platform preferences, app-private files, and the system WebView cookie store. On iOS, cookies and settings needed by background features may also be stored in the app's shared container. Data sent to TikTok or GitHub is described under Network connections."
                                Style="{StaticResource ValueLabel}"
                                LineBreakMode="WordWrap"/>
                         <VerticalStackLayout Spacing="6">
                             <Label Text="• TikTok session data: cookies and the browser user-agent string captured at login, so background runs can send streak messages without re-logging in."
                                    Style="{StaticResource ValueLabel}" LineBreakMode="WordWrap"/>
-                            <Label Text="• The friends and groups list you add: TikTok usernames, optional display names, group names, enable/disable state, and counters (last-sent timestamp, success/failure counts)."
+                            <Label Text="• The friends and groups list you add: TikTok user IDs, usernames, display names, group names, enable/disable state, and counters such as last-sent time and success/failure counts."
+                                   Style="{StaticResource ValueLabel}" LineBreakMode="WordWrap"/>
+                            <Label Text="• Cached streak status and remaining restores, when available."
                                    Style="{StaticResource ValueLabel}" LineBreakMode="WordWrap"/>
                             <Label Text="• Your custom message text and the randomized-messages toggle."
                                    Style="{StaticResource ValueLabel}" LineBreakMode="WordWrap"/>
@@ -57,7 +59,7 @@
                             <Label Text="• Optional display name and profile photo you set in the app. The photo, if any, is stored as a file in the app's private storage."
                                    Style="{StaticResource ValueLabel}" LineBreakMode="WordWrap"/>
                         </VerticalStackLayout>
-                        <Label Text="You can erase all of this at any time by tapping 'Logout / Clear Session' on the Profile page, or by going to Android Settings → Apps → Streak Saver → Storage → Clear data, or by uninstalling the app."
+                        <Label Text="'Logout / Clear Session' removes TikTok cookies and session state and clears cached profile data. On Android, it also clears cached streak data and turns off auto-restore. It does not remove your friends/groups, custom messages, scheduling preferences, or run history. To erase all app data, clear the app's storage through device settings where available or uninstall the app."
                                Style="{StaticResource ValueLabel}"
                                LineBreakMode="WordWrap"
                                Margin="0,4,0,0"/>
@@ -67,35 +69,42 @@
                 <Border Style="{StaticResource SectionCard}">
                     <VerticalStackLayout Spacing="10">
                         <Label Text="Network connections" Style="{StaticResource SectionLabel}"/>
-                        <Label Text="The app communicates directly with the following services from your device. The developer does not operate any intermediary server and does not see this traffic:"
+                        <Label Text="Requests go directly from your device to the services below. The developer does not operate an intermediary server and does not see this traffic:"
                                Style="{StaticResource ValueLabel}"
                                LineBreakMode="WordWrap"/>
                         <VerticalStackLayout Spacing="10">
                             <VerticalStackLayout Spacing="2">
                                 <Label Text="1. TikTok (tiktok.com and subdomains)"
                                        Style="{StaticResource ControlTitleLabel}"/>
-                                <Label Text="When you log in and whenever a scheduled run starts, the app loads TikTok in an Android WebView and uses your own cookies to open chat threads and send the message you configured. TikTok's own privacy policy applies to whatever happens inside that WebView."
+                                <Label Text="The app uses your cookies in an in-app WebView to show your profile, open chats, and send your configured messages. Chat participants and message text are sent to TikTok as part of these features. The app may request public profile pages and profile photos without sending your session cookie. TikTok's privacy policy applies to your use of TikTok."
                                        Style="{StaticResource ValueLabel}"
                                        LineBreakMode="WordWrap"/>
                             </VerticalStackLayout>
                             <VerticalStackLayout Spacing="2">
-                                <Label Text="2. GitHub (api.github.com, github.com, and release-asset URLs)"
+                                <Label Text="2. TikTok mobile API (Android only) — api-va.tiktokv.com"
                                        Style="{StaticResource ControlTitleLabel}"/>
-                                <Label Text="For the in-app 'Check for updates' feature. The app calls the public GitHub Releases API for repo Jon2G/TiktokStreakSaver and downloads APK files from release assets. The only header sent is 'User-Agent: TiktokStreakSaver/1.0'. No account, device, or personal identifiers are sent."
+                                <Label Text="For streak checks, imports, and restore eligibility or requests, the app sends your sessionid cookie directly to TikTok's unofficial mobile API over HTTPS. Requests include TikTok user or conversation IDs when needed; a restore request includes the other person's TikTok user ID. Automatic restore is on by default on Android and can be turned off in Profile. When enabled, Run Now and scheduled runs may use a restore for eligible individual friends; groups are excluded."
+                                       Style="{StaticResource ValueLabel}"
+                                       LineBreakMode="WordWrap"/>
+                            </VerticalStackLayout>
+                            <VerticalStackLayout Spacing="2">
+                                <Label Text="3. GitHub (api.github.com, github.com, and release-asset URLs)"
+                                       Style="{StaticResource ControlTitleLabel}"/>
+                                <Label Text="For the in-app 'Check for updates' feature. The app calls the public GitHub Releases API for repo Jon2G/TiktokStreakSaver and downloads APK files from release assets. It adds the header 'User-Agent: TiktokStreakSaver/1.0'; it does not send your TikTok session or account details to GitHub."
                                        Style="{StaticResource ValueLabel}"
                                        LineBreakMode="WordWrap"/>
                             </VerticalStackLayout>
                         </VerticalStackLayout>
-                        <Label Text="That is the entire set of outbound connections. There are no analytics endpoints, no crash-reporting endpoints, no advertising endpoints."
+                        <Label Text="These are the app's outbound connections. There are no analytics, crash-reporting, or advertising endpoints."
                                Style="{StaticResource ValueLabel}"
                                LineBreakMode="WordWrap"
                                Margin="0,4,0,0"/>
                     </VerticalStackLayout>
                 </Border>
 
-                <Border Style="{StaticResource SectionCard}">
+                <Border x:Name="AndroidPermissionsCard" Style="{StaticResource SectionCard}">
                     <VerticalStackLayout Spacing="10">
-                        <Label Text="Permissions and why they are requested" Style="{StaticResource SectionLabel}"/>
+                        <Label Text="Android permissions and why they are requested" Style="{StaticResource SectionLabel}"/>
                         <VerticalStackLayout Spacing="10">
                             <VerticalStackLayout Spacing="2">
                                 <Label Text="INTERNET, ACCESS_NETWORK_STATE" Style="{StaticResource ControlTitleLabel}"/>
@@ -161,7 +170,7 @@
                 <Border Style="{StaticResource SectionCard}">
                     <VerticalStackLayout Spacing="10">
                         <Label Text="Security" Style="{StaticResource SectionLabel}"/>
-                        <Label Text="Local data is kept inside the app's private storage, protected by Android's standard app-sandboxing model. Because nothing is transmitted to a developer-controlled server, there is no remote breach risk on the developer's side."
+                        <Label Text="Local data is kept in app-private storage protected by the device's app-sandboxing model. Requests to TikTok and GitHub go directly from your device; the developer does not operate servers that store this traffic. Local data may still be exposed if your device or account is compromised."
                                Style="{StaticResource ValueLabel}"
                                LineBreakMode="WordWrap"/>
                     </VerticalStackLayout>
@@ -170,7 +179,7 @@
                 <Border Style="{StaticResource SectionCard}">
                     <VerticalStackLayout Spacing="10">
                         <Label Text="Changes" Style="{StaticResource SectionLabel}"/>
-                        <Label Text="Updates to this policy are committed to PRIVACY.md in the repository and reflected in the in-app Privacy screen on the next app update. The Effective date above changes whenever the text changes."
+                        <Label Text="Updates to this policy are committed to PRIVACY.md in the repository and reflected in the in-app Privacy screen in the same app update. The effective date above changes whenever the policy text changes."
                                Style="{StaticResource ValueLabel}"
                                LineBreakMode="WordWrap"/>
                     </VerticalStackLayout>
