@@ -296,7 +296,8 @@ public class StreakService : Service
             UpdateNotification("Verifying TikTok accounts…");
             var api = _identitySession = AndroidStreaks.Connect();
             var seen = new HashSet<string>();
-            foreach (var group in friends.Chunk(3))
+            // Manually entered usernames use the inbox until their first successful send.
+            foreach (var group in friends.Where(f => f.TikTokId != null).Chunk(3))
             {
                 var verified = await Task.WhenAll(group.Select(f =>
                     api.IdentityAsync(f.Username, f.TikTokId, budget.Token)));
@@ -308,7 +309,7 @@ public class StreakService : Service
                     {
                         // The inbox can still verify a direct chat. Never downgrade a
                         // saved ID to a username, or use this fallback for restores.
-                        if (friend.TikTokId == null || (StreakRecord.IsId(friend.TikTokId) && seen.Add(friend.TikTokId)))
+                        if (StreakRecord.IsId(friend.TikTokId) && seen.Add(friend.TikTokId!))
                             _verifyInInbox.Add(friend.Id);
                         continue;
                     }
@@ -623,7 +624,7 @@ public class StreakService : Service
 
         var friend = _friendsToProcess![_currentFriendIndex];
         if (!friend.IsGroup && (_identitySession?.SameSession != true ||
-            (!_verifiedFriends.Contains(friend.Id) && !_verifyInInbox.Contains(friend.Id))))
+            (friend.TikTokId != null && !_verifiedFriends.Contains(friend.Id) && !_verifyInInbox.Contains(friend.Id))))
         {
             _allowSendRetries = false;
             OnMessageResult(friend.Username, false, "Could not verify the original TikTok account. Message skipped.");
@@ -769,7 +770,8 @@ public class StreakService : Service
         if (!success)
         {
             _failureAttemptsForCurrentFriend++;
-            if (_allowSendRetries && _failureAttemptsForCurrentFriend < MaxSendAttemptsPerFriend)
+            if (_allowSendRetries && error != "Send unconfirmed. Check TikTok before retrying." &&
+                _failureAttemptsForCurrentFriend < MaxSendAttemptsPerFriend)
             {
                 AppLog("RETRY", label,
                     $"Attempt {_failureAttemptsForCurrentFriend}/{MaxSendAttemptsPerFriend}: {error}");
@@ -820,7 +822,22 @@ public class StreakService : Service
             ErrorMessage = null
         });
 
+        if (!friend.IsGroup && friend.TikTokId == null && _identitySession is { } session)
+            _ = RememberSentAccountAsync(friend, session);
         AdvanceToNextFriend(username);
+    }
+
+    private async Task RememberSentAccountAsync(FriendConfig friend, StreakApi session)
+    {
+        try
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(12));
+            var account = await session.IdentityAsync(friend.Username, null, timeout.Token);
+            if (account is { } match && session.SameSession && !_isCancelRequested &&
+                _settingsService?.SaveIdentity(friend, match.Peer, match.Handle) == true) return;
+        }
+        catch (Exception) { /* A profile lookup must never retry a sent message. */ }
+        AppLog("IDENTITY", friend.Username, "Message sent. Account ID unavailable, keeping username lookup.");
     }
 
     private void AdvanceToNextFriend(string username)

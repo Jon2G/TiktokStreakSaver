@@ -237,7 +237,7 @@ public partial class FriendsPage : ContentPage
                 {
                     _badges[item.Handle] = item;
                     var friend = byName[item.Handle];
-                    if (friend.TikTokId == null && !item.IsSaved && item.Peer != null)
+                    if (friend.TikTokId == null && friend.LastMessageSent.HasValue && !item.IsSaved && item.Peer != null)
                     {
                         // Bind the local entry only after matching the exact TikTok account.
                         if (_settingsService.SaveIdentity(friend, item.Peer, friend.Username) &&

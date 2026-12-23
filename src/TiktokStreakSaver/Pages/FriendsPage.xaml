@@ -15,7 +15,7 @@
             <ScrollView>
                 <VerticalStackLayout x:Name="PageBody" Padding="20" Spacing="16">
 
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,4,0,0">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,4,0,0" MinimumHeightRequest="48">
                         <Label Text="Streaks" Style="{StaticResource PageTitleLabel}" VerticalOptions="Center"/>
                         <Button Grid.Column="1" x:Name="ImportTikTokButton" IsVisible="False"
                                 Text="Import from TikTok" Style="{StaticResource FilledAction}"
