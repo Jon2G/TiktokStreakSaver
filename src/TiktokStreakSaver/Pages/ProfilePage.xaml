@@ -30,7 +30,7 @@
                         <Label Text="TikTok Account" Style="{StaticResource SectionLabel}"/>
 
                         <Grid ColumnDefinitions="Auto, *" ColumnSpacing="16">
-                            <Border WidthRequest="56" HeightRequest="56"
+                            <Border x:Name="ProfilePhotoBorder" WidthRequest="56" HeightRequest="56"
                                     StrokeThickness="2"
                                     Stroke="{AppThemeBinding Light={StaticResource BorderColorLight}, Dark={StaticResource BorderColorDark}}"
                                     StrokeShape="RoundRectangle 28"
@@ -52,7 +52,7 @@
                                 </Border.GestureRecognizers>
                             </Border>
 
-                            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="6">
+                            <VerticalStackLayout x:Name="LocalNamePanel" Grid.Column="1" VerticalOptions="Center" Spacing="6">
                                 <Border StrokeThickness="0"
                                         StrokeShape="RoundRectangle 16"
                                         BackgroundColor="{AppThemeBinding Light={StaticResource Gray100}, Dark={StaticResource Gray900}}">
@@ -66,6 +66,13 @@
                                 <Label x:Name="DisplayNameHint"
                                        Text="Photo and name can be changed anytime."
                                        Style="{StaticResource DataLabel}"/>
+                            </VerticalStackLayout>
+                            <VerticalStackLayout x:Name="TikTokAccountPanel" Grid.Column="1" VerticalOptions="Center" Spacing="4" IsVisible="False">
+                                <Label x:Name="AccountNameLabel" Style="{StaticResource ValueLabel}" />
+                                <Label x:Name="AccountUsernameLabel" Style="{StaticResource DataLabel}" />
+                                <Label x:Name="AccountProfileStatus" Style="{StaticResource DataLabel}" />
+                                <Button x:Name="AccountRefreshButton" Text="Refresh profile" IsVisible="False"
+                                        HeightRequest="36" Padding="8,0" Clicked="OnAccountRefreshClicked" />
                             </VerticalStackLayout>
                         </Grid>
 

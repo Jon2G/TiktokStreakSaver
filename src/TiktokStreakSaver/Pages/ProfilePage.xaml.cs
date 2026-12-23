@@ -1,5 +1,8 @@
 using Microsoft.Maui.Controls.Shapes;
 using TiktokStreakSaver.Services;
+#if ANDROID
+using TiktokStreakSaver.Platforms.Android.Services;
+#endif
 
 namespace TiktokStreakSaver.Pages;
 
@@ -15,6 +18,8 @@ public partial class ProfilePage : ContentPage
 #if ANDROID
     private readonly UpdateService _updateService;
     private bool _isCheckingUpdates = false;
+    private CancellationTokenSource? _accountProfileCts;
+    private bool _profileVisible;
 #endif
 
     public ProfilePage()
@@ -24,13 +29,21 @@ public partial class ProfilePage : ContentPage
         _settingsService = new SettingsService();
 #if ANDROID
         _updateService = new UpdateService();
+        LocalNamePanel.IsVisible = false;
+        TikTokAccountPanel.IsVisible = true;
+        ProfilePhotoBorder.GestureRecognizers.Clear();
 #endif
     }
 
     private void OnSessionStateChanged(object? sender, EventArgs e)
     {
         MainThread.BeginInvokeOnMainThread(async () =>
-            await UpdateLoginButtonStateAsync());
+        {
+            await UpdateLoginButtonStateAsync();
+#if ANDROID
+            if (_profileVisible) _ = RefreshTikTokAccountAsync();
+#endif
+        });
     }
 
     private Color GetThemeColor(string key, string fallbackHex = "#92979E")
@@ -43,6 +56,10 @@ public partial class ProfilePage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+#if ANDROID
+        _profileVisible = true;
+        _ = RefreshTikTokAccountAsync();
+#endif
         SessionState.Changed -= OnSessionStateChanged;
         SessionState.Changed += OnSessionStateChanged;
 
@@ -52,9 +69,12 @@ public partial class ProfilePage : ContentPage
             this.FadeTo(1, 280, Easing.SinInOut),
             this.TranslateTo(0, 0, 280, Easing.SinInOut));
 
+#if ANDROID
+        if (!_profileVisible) return;
+#else
         LoadProfilePhoto();
-
         DisplayNameEntry.Text = _sessionService.GetDisplayName();
+#endif
 
         SkipUnreachableSwitch.IsToggled = _settingsService.GetSkipUnreachableUsers();
 #if ANDROID
@@ -133,6 +153,79 @@ public partial class ProfilePage : ContentPage
     {
         base.OnDisappearing();
         SessionState.Changed -= OnSessionStateChanged;
+#if ANDROID
+        _profileVisible = false;
+        _accountProfileCts?.Cancel();
+        _accountProfileCts = null;
+#endif
+    }
+
+#if ANDROID
+    private void ShowEmptyTikTokAccount(string status, bool retry = false)
+    {
+        ProfilePhoto.Source = null;
+        ProfilePhoto.IsVisible = false;
+        ProfileEmoji.IsVisible = true;
+        AccountNameLabel.Text = "";
+        AccountUsernameLabel.Text = "";
+        AccountProfileStatus.Text = status;
+        AccountProfileStatus.IsVisible = true;
+        AccountRefreshButton.IsVisible = retry;
+    }
+
+    private async Task RefreshTikTokAccountAsync(bool refresh = false)
+    {
+        _accountProfileCts?.Cancel();
+        var current = new CancellationTokenSource();
+        _accountProfileCts = current;
+        try
+        {
+            if (!AndroidTikTokAccount.HasSession)
+            {
+                ShowEmptyTikTokAccount("Sign in to load your profile.");
+                return;
+            }
+
+            ShowEmptyTikTokAccount("Loading TikTok profile...");
+            var account = await AndroidTikTokAccount.LoadAsync(current.Token, refresh);
+            if (current.IsCancellationRequested || _accountProfileCts != current) return;
+            if (account == null)
+            {
+                ShowEmptyTikTokAccount("Could not load your TikTok profile.", retry: true);
+                return;
+            }
+
+            AccountNameLabel.Text = account.DisplayName;
+            AccountUsernameLabel.Text = "@" + account.Username;
+            AccountProfileStatus.IsVisible = account.Photo == null;
+            AccountProfileStatus.Text = account.Photo == null ? "Profile photo unavailable." : "";
+            AccountRefreshButton.IsVisible = account.Photo == null;
+            if (account.Photo is { } photo)
+            {
+                ProfilePhoto.Source = ImageSource.FromStream(() => new MemoryStream(photo, writable: false));
+                ProfilePhoto.Clip = new EllipseGeometry { Center = new Point(28, 28), RadiusX = 28, RadiusY = 28 };
+                ProfilePhoto.IsVisible = true;
+                ProfileEmoji.IsVisible = false;
+            }
+        }
+        catch (Exception)
+        {
+            if (!current.IsCancellationRequested && _accountProfileCts == current)
+                ShowEmptyTikTokAccount("Could not load your TikTok profile.", retry: true);
+        }
+        finally
+        {
+            if (_accountProfileCts == current) _accountProfileCts = null;
+            current.Dispose();
+        }
+    }
+#endif
+
+    private void OnAccountRefreshClicked(object? sender, EventArgs e)
+    {
+#if ANDROID
+        _ = RefreshTikTokAccountAsync(refresh: true);
+#endif
     }
 
     private void LoadProfilePhoto()
@@ -450,6 +543,9 @@ public partial class ProfilePage : ContentPage
         {
             _sessionService.ClearSession();
 #if ANDROID
+            _accountProfileCts?.Cancel();
+            _accountProfileCts = null;
+            ShowEmptyTikTokAccount("Sign in to load your profile.");
             AutoRestoreSwitch.IsToggled = false;
 #endif
             UpdateLoginButtonState(false);
