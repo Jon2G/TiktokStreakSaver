@@ -332,7 +332,7 @@
                         <Label Text="Data" Style="{StaticResource SectionLabel}"/>
                         <Button Text="Logout / Clear Session"
                                 Style="{StaticResource TonalAction}"
-                                TextColor="{AppThemeBinding Light=#A11229, Dark=#FFB4AB}"
+                                TextColor="{StaticResource Primary}"
                                 Clicked="OnLogoutClicked"/>
                     </VerticalStackLayout>
                 </Border>

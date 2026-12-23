@@ -433,8 +433,8 @@
         <Setter Property="MinimumWidthRequest" Value="48"/>
         <Setter Property="CornerRadius" Value="28"/>
         <Setter Property="Padding" Value="18,10"/>
-        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#C71943, Dark=#FF91A8}"/>
-        <Setter Property="TextColor" Value="{AppThemeBinding Light=White, Dark=#530B24}"/>
+        <Setter Property="BackgroundColor" Value="{StaticResource Primary}"/>
+        <Setter Property="TextColor" Value="{StaticResource White}"/>
         <Setter Property="VisualStateManager.VisualStateGroups">
             <VisualStateGroupList>
                 <VisualStateGroup x:Name="CommonStates">
@@ -456,8 +456,8 @@
     </Style>
 
     <Style x:Key="TonalAction" TargetType="Button" BasedOn="{StaticResource FilledAction}">
-        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#FCE3EA, Dark=#472B36}"/>
-        <Setter Property="TextColor" Value="{AppThemeBinding Light=#711C38, Dark=#FFD9E2}"/>
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource Gray100}, Dark={StaticResource Gray700}}"/>
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Gray950}, Dark={StaticResource White}}"/>
         <Setter Property="FontSize" Value="14"/>
     </Style>
 

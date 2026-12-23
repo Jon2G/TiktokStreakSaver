@@ -65,7 +65,7 @@
                                 <Label x:Name="NextRunTitleLabel" Text="Next Scheduled Run" Style="{StaticResource DataLabel}"/>
                                 <Label Grid.Column="1" Text="Last Run" Style="{StaticResource DataLabel}" HorizontalTextAlignment="End"/>
                                 <Label Grid.Row="1" x:Name="NextRunLabel" Text="Not scheduled" FontFamily="InterSemiBold"
-                                       FontSize="16" TextColor="{AppThemeBinding Light=#C71943, Dark=#FF4569}"/>
+                                       FontSize="16" TextColor="{StaticResource Primary}"/>
                                 <Label Grid.Row="1" Grid.Column="1" x:Name="LastRunLabel" Text="Never"
                                        Style="{StaticResource ValueLabel}" HorizontalTextAlignment="End"/>
                             </Grid>

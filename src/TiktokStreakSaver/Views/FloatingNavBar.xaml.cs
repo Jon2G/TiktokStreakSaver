@@ -57,17 +57,9 @@ public partial class FloatingNavBar : ContentView
 
     private void UpdateVisualState(string activeTab)
     {
-        var activeBg = GetThemeColor("PrimarySubtle", "#FFE4EA");
-        var activeText = Color.FromArgb("#C71943");
-        var inactiveText = GetThemeColor("Gray500", "#5F636A");
-
+        var accent = GetThemeColor("Primary", "#FE2C55");
         bool isDark = Application.Current?.RequestedTheme == AppTheme.Dark;
-        if (isDark)
-        {
-            activeBg = Color.FromArgb("#3AFE2C55"); // subtle primary tint
-            activeText = Color.FromArgb("#FF819A");
-            inactiveText = GetThemeColor("Gray300", "#B0B4BA");
-        }
+        var inactiveText = isDark ? GetThemeColor("Gray300", "#B0B4BA") : GetThemeColor("Gray500", "#5F636A");
 
         DashboardIndicator.BackgroundColor = Colors.Transparent;
         HistoryIndicator.BackgroundColor = Colors.Transparent;
@@ -98,9 +90,9 @@ public partial class FloatingNavBar : ContentView
             default:
                 activeIndicator = DashboardIndicator; activeIcon = DashboardIcon; activeLabel = DashboardLabel; break;
         }
-        activeIndicator.BackgroundColor = activeBg;
-        activeIcon.Fill = new SolidColorBrush(activeText);
-        activeLabel.TextColor = activeText;
+        activeIndicator.BackgroundColor = accent;
+        activeIcon.Fill = new SolidColorBrush(Colors.White);
+        activeLabel.TextColor = isDark ? Colors.White : Colors.Black;
     }
 
     private static readonly string[] TabNames = ["Dashboard", "History", "Friends", "Profile"];

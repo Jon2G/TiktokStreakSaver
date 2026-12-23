@@ -18,10 +18,10 @@ internal sealed class StreakImportPage : ContentPage
         _api = api;
         _settings = settings;
         this.SetAppThemeColor(BackgroundColorProperty, Colors.White, Color.FromArgb("#101114"));
-        var red = Color.FromArgb("#E31D49");
+        var accent = (Color)Application.Current!.Resources["Primary"];
         var cancel = new Button { Text = "Cancel", BackgroundColor = Colors.Transparent, FontSize = 14 };
         cancel.Clicked += async (_, _) => await Navigation.PopModalAsync();
-        _toggle.SetAppThemeColor(Button.TextColorProperty, Color.FromArgb("#C71943"), Color.FromArgb("#FF819A"));
+        _toggle.TextColor = accent;
         cancel.SetAppThemeColor(Button.TextColorProperty, Color.FromArgb("#3F4147"), Color.FromArgb("#E5E7EB"));
         var actions = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) } };
         cancel.HorizontalOptions = LayoutOptions.Start;
@@ -47,7 +47,7 @@ internal sealed class StreakImportPage : ContentPage
         var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         foreach (var friend in preview.NewFriends.Concat(preview.NameUpdates))
         {
-            var box = new CheckBox { IsChecked = true, Color = red };
+            var box = new CheckBox { IsChecked = true, Color = accent };
             bool existing = preview.NameUpdates.Contains(friend);
             SemanticProperties.SetDescription(box, (existing ? "Add name for @" : "Add @") + friend.Handle);
             _choices.Add((friend, box));
@@ -67,7 +67,7 @@ internal sealed class StreakImportPage : ContentPage
             var handle = new Label { Text = "@" + friend.Handle, FontSize = 13, LineBreakMode = LineBreakMode.CharacterWrap };
             handle.SetAppThemeColor(Label.TextColorProperty, Color.FromArgb("#5F636A"), Color.FromArgb("#B0B4BA"));
             person.Add(handle);
-            if (existing) person.Add(new Label { Text = "Name only", FontSize = 12, TextColor = red });
+            if (existing) person.Add(new Label { Text = "Name only", FontSize = 12, TextColor = accent });
             row.Add(person, 1, 0);
             row.Add(new Image { Source = gray ? "flame_gray.png" : "flame_bright.png",
                 HeightRequest = 18, WidthRequest = 18 }, 2, 0);
