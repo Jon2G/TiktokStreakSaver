@@ -8,22 +8,22 @@ what it does NOT do.
 
 ## TL;DR
 
-The app does not collect, transmit, sell, or share any personal data about
-you. There are no analytics, no advertising, no third-party tracking SDKs,
+The app connects directly to TikTok using your session cookie to show your
+profile, send messages, and manage streaks.
+There are no analytics, no advertising, no third-party tracking SDKs,
 and no developer-owned servers receiving anything about you or your usage.
-Everything you configure stays on your device.
 
 ## What the app stores on your device
 
-The following information is saved on your device using Android's standard
-preferences and the system WebView cookie store. It never leaves your device
-unless you back it up or export it yourself:
+The app stores the following information in Android preferences, private
+app files, and the system WebView cookie store.
 
 - TikTok session data: cookies and the browser user-agent string captured at
   login, so background runs can send streak messages without re-logging in.
-- The friends/groups list you add: TikTok usernames, optional display names,
+- The friends/groups list you add: TikTok user IDs, usernames, display names,
   group names, enable/disable state, and counters (last-sent timestamp,
   success/failure counts).
+- Cached streak status and remaining restores, when available.
 - Your custom message text and the randomized-messages toggle.
 - Scheduling preferences: interval or fixed daily time, retry counter for
   the day, the "Send streaks if battery is running low" toggle, and similar
@@ -33,12 +33,10 @@ unless you back it up or export it yourself:
 - Optional display name and profile photo you set in the app. The photo,
   if any, is stored as a file in the app's private storage.
 
-You can erase all of this at any time by:
-
-- Tapping "Logout / Clear Session" on the Profile page (clears TikTok
-  cookies and session flag), and/or
-- Android Settings → Apps → Streak Saver → Storage → Clear data, or by
-  uninstalling the app.
+Tapping "Logout / Clear Session" on the Profile page clears TikTok
+cookies, the session flag, and cached streak and profile data.
+To erase all app data, use Android Settings → Apps → Streak Saver →
+Storage → Clear data or uninstall the app.
 
 ## Network connections
 
@@ -46,11 +44,17 @@ The app communicates directly with the following services from your device.
 The developer does not operate any intermediary server and does not see
 this traffic:
 
-1. **TikTok** (`tiktok.com` and subdomains) — when you log in and whenever a
-   scheduled run starts. The app loads TikTok in an Android WebView and uses
-   your own cookies to open chat threads and send the message you
-   configured. TikTok's own privacy policy applies to whatever happens
-   inside that WebView.
+1. **TikTok** (`tiktok.com` and subdomains) — the app uses your cookies in
+   an Android WebView to show your profile, open chats, and send your
+   configured messages. TikTok's privacy policy applies inside the WebView.
+   The app downloads your profile photo from TikTok's image servers without
+   sending your session cookie.
+
+   To check, import, or restore streaks, the app sends your `sessionid`
+   cookie directly to TikTok's unofficial mobile API (`api-va.tiktokv.com`)
+   over HTTPS. Manual and automatic restore requests also include the
+   other person's TikTok user ID. Automatic restore is on by default and
+   can be turned off in Profile.
 2. **GitHub** (`api.github.com`, `github.com`, and release-asset download
    URLs) — for the in-app "Check for updates" feature. The app calls the
    public GitHub Releases API for repo `Jon2G/TiktokStreakSaver` and
