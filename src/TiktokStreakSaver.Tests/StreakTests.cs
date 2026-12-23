@@ -426,6 +426,40 @@ public class StreakTests
     }
 
     [Fact]
+    public async Task NewDirectChatDoesNotNeedAStreakOrShareRedirect()
+    {
+        var fixture = new Fixture { Before = [], Link = "https://www.tiktok.com/" };
+        var account = await fixture.Api().IdentityAsync("test", null, default);
+        Assert.Equal("123", account?.Peer);
+        Assert.Equal("test", account?.Handle);
+        Assert.Equal(1, fixture.PublicRequests);
+        Assert.Equal(0, fixture.Lists + fixture.Info + fixture.Posts);
+    }
+
+    [Fact]
+    public async Task MixedRunResolvesNewFriendIndependentlyOfPinnedFriend()
+    {
+        var fixture = new Fixture { ProfileId = "456", Link = "https://www.tiktok.com/@saved" };
+        var api = fixture.Api();
+        var results = await Task.WhenAll(api.IdentityAsync("saved", "123", default),
+            api.IdentityAsync("test", null, default));
+        Assert.Equal("123", results[0]?.Peer);
+        Assert.Equal("456", results[1]?.Peer);
+        Assert.Equal(0, fixture.Lists + fixture.Info + fixture.Posts);
+    }
+
+    [Fact]
+    public async Task NewFriendRequiresExactProfileAndSameSession()
+    {
+        var fixture = new Fixture { Handle = "test_extra" };
+        var api = fixture.Api();
+        Assert.Null(await api.IdentityAsync("test", null, default));
+        fixture.Handle = "test";
+        fixture.Session = "different";
+        Assert.Null(await api.IdentityAsync("test", null, default));
+    }
+
+    [Fact]
     public async Task RenameRequiresTheSameStableIdAndNeverLooksUpTheOldOwner()
     {
         var fixture = new Fixture();

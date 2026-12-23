@@ -62,6 +62,7 @@ public class StreakService : Service
     private string? _restoreSummary;
     private StreakApi? _identitySession;
     private readonly HashSet<string> _verifiedFriends = new();
+    private readonly HashSet<string> _verifyInInbox = new();
     private readonly List<string> _renames = new();
 
     private int _failureAttemptsForCurrentFriend;
@@ -303,7 +304,15 @@ public class StreakService : Service
                 if (!api.SameSession) return;
                 foreach (var (friend, result) in group.Zip(verified))
                 {
-                    if (result is not { } account || !seen.Add(account.Peer)) continue;
+                    if (result is not { } account)
+                    {
+                        // The inbox can still verify a direct chat. Never downgrade a
+                        // saved ID to a username, or use this fallback for restores.
+                        if (friend.TikTokId == null || (StreakRecord.IsId(friend.TikTokId) && seen.Add(friend.TikTokId)))
+                            _verifyInInbox.Add(friend.Id);
+                        continue;
+                    }
+                    if (!seen.Add(account.Peer)) continue;
                     var before = friend.Username;
                     if (_settingsService?.SaveIdentity(friend, account.Peer, account.Handle) != true) continue;
                     _verifiedFriends.Add(friend.Id);
@@ -372,6 +381,7 @@ public class StreakService : Service
             _cooldownSkippedCount = 0;
             _restoreSummary = null;
             _verifiedFriends.Clear();
+            _verifyInInbox.Clear();
             _renames.Clear();
             _identitySession = null;
             ClearLogs();
@@ -612,8 +622,8 @@ public class StreakService : Service
         if (_isCancelRequested) return;
 
         var friend = _friendsToProcess![_currentFriendIndex];
-        if (!friend.IsGroup && (!_verifiedFriends.Contains(friend.Id) || _identitySession?.SameSession != true ||
-            !StreakRecord.IsId(friend.TikTokId)))
+        if (!friend.IsGroup && (_identitySession?.SameSession != true ||
+            (!_verifiedFriends.Contains(friend.Id) && !_verifyInInbox.Contains(friend.Id))))
         {
             _allowSendRetries = false;
             OnMessageResult(friend.Username, false, "Could not verify the original TikTok account. Message skipped.");
@@ -702,7 +712,7 @@ public class StreakService : Service
         var escapedTarget = target.Replace("\\", "\\\\").Replace("'", "\\'").Replace("\"", "\\\"");
         var escapedMessage = message.Replace("\\", "\\\\").Replace("'", "\\'").Replace("\"", "\\\"").Replace("\n", "\\n");
 
-        var automationScript = this._baseScript.Replace("[PeerId]", isGroup ? "" : peer);
+        var automationScript = this._baseScript.Replace("[PeerId]", isGroup ? "" : peer ?? "inbox");
         automationScript = automationScript.Replace("[UserName]", escapedTarget);
         automationScript = automationScript.Replace("[Message]", escapedMessage);
         automationScript = automationScript.Replace("[IsGroup]", isGroup ? "true" : "false");

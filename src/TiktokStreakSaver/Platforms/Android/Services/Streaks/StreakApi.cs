@@ -297,12 +297,15 @@ internal sealed class StreakApi
         try
         {
             var peer = pinned ?? await ResolveAsync(handle, token);
-            if (!StreakRecord.IsId(peer)) return null;
+            if (!StreakRecord.IsId(peer) || !SameSession) return null;
+            // A new friend was just resolved from the exact @handle. A second
+            // share-link redirect is only needed to follow an existing ID.
+            if (pinned == null) return (peer!, handle);
             var canonical = await CanonicalHandleAsync(peer!, token);
             if (canonical == null || !SameSession) return null;
             if (!canonical.Equals(handle, StringComparison.OrdinalIgnoreCase))
             {
-                if (pinned == null || await ResolveAsync(canonical, token) != peer || !SameSession) return null;
+                if (await ResolveAsync(canonical, token) != peer || !SameSession) return null;
             }
             return (peer!, canonical);
         }

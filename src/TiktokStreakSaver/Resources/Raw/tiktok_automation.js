@@ -7,6 +7,7 @@
     var isGroup = '[IsGroup]' === 'true';
     var peerId = '[PeerId]';
     var pinned = !isGroup && /^[1-9][0-9]{0,19}$/.test(peerId);
+    var verifyDirect = pinned || (!isGroup && peerId === 'inbox');
     var verifiedRow = null;
     var verifiedChat = null;
     var found = false;
@@ -341,7 +342,7 @@
     // ── Message Input & Sending ──────────────────────────────────────────────
 
     var findMessageInput = function () {
-        if (pinned) {
+        if (verifyDirect) {
             var box = document.querySelector('[data-e2e="dm-new-chatbox"]');
             return box && box.querySelector('[data-e2e="dm-new-input-editor"][contenteditable="true"], [data-e2e="dm-new-input-editor"] [contenteditable="true"]');
         }
@@ -438,7 +439,7 @@
     };
 
     var sendMessage = function (messageInput) {
-        var sendBtn = pinned ? messageInput.closest('[data-e2e="dm-new-chatbox"]').querySelector('[data-e2e="dm-new-send-btn"], [data-e2e="message-send"]') :
+        var sendBtn = verifyDirect ? messageInput.closest('[data-e2e="dm-new-chatbox"]').querySelector('[data-e2e="dm-new-send-btn"], [data-e2e="message-send"]') :
             document.querySelector('[data-e2e*="send"]') ||
             document.querySelector('[data-e2e*="Send"]') ||
             document.querySelector('button[type="submit"]');
@@ -490,9 +491,18 @@
     // A reused username, partial ID or group must never select a conversation.
     var isPeerRow = function (row) {
         var parts = (row.getAttribute('data-conv-id') || '').split(':');
-        return parts.length === 4 && parts[0] === '0' && parts[1] === '1' &&
+        var direct = parts.length === 4 && parts[0] === '0' && parts[1] === '1' &&
             /^[1-9][0-9]*$/.test(parts[2]) && /^[1-9][0-9]*$/.test(parts[3]) &&
-            parts[2] !== parts[3] && (parts[2] === peerId || parts[3] === peerId);
+            parts[2] !== parts[3];
+        if (!direct) return false;
+        if (pinned) return parts[2] === peerId || parts[3] === peerId;
+        // Only first-time chats without a saved ID can match by profile link.
+        // Nicknames, text previews and partial handles are not identities.
+        var links = row.querySelectorAll('a[href*="/@"]');
+        return links.length > 0 && Array.from(links).every(function (link) {
+            var match = link.pathname && link.pathname.match(/^\/@([a-zA-Z0-9._]+)\/?$/);
+            return link.origin === location.origin && match && isTargetUser(match[1]);
+        });
     };
 
     var verifiedOpen = function () {
@@ -535,11 +545,11 @@
         var messageInput = findMessageInput();
 
         if (messageInput) {
-            if (pinned && (!verifiedOpen() || !messageInput.closest('[data-e2e="dm-new-chatbox"]') ||
+            if (verifyDirect && (!verifiedOpen() || !messageInput.closest('[data-e2e="dm-new-chatbox"]') ||
                 (messageInput.textContent || '').trim())) return reportError('Chat changed or contains a draft');
             log('[CHAT] Found message input, typing...');
             typeMessage(messageInput, function () {
-                if (pinned && (!verifiedOpen() || findMessageInput() !== messageInput ||
+                if (verifyDirect && (!verifiedOpen() || findMessageInput() !== messageInput ||
                     (messageInput.innerText || '').trim() !== message.trim()))
                     return reportError('Could not verify the account and message before sending');
                 sendMessage(messageInput);
@@ -680,7 +690,7 @@
                 userName = userName.substring(1);
             }
 
-            if (pinned) return openPeer(0);
+            if (verifyDirect) return openPeer(0);
             log('[INIT] Starting automation initialization...');
             dumpEnvironment();
             log('[INIT] Target user: ' + userName);
