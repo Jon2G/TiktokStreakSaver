@@ -15,16 +15,13 @@
             <ScrollView>
                 <VerticalStackLayout Padding="20" Spacing="16">
 
-                    <VerticalStackLayout Spacing="2" Margin="0,8,0,0">
-                        <Label Text="List Management"
-                               Style="{StaticResource PageTitleLabel}"
-                               HorizontalOptions="Start"/>
-                        <Label Text="Manage direct messages and group chats"
-                               FontFamily="InterRegular"
-                               FontSize="13"
-                               TextColor="{AppThemeBinding Light={StaticResource Gray400}, Dark={StaticResource Gray400}}"
-                               HorizontalOptions="Start"/>
-                    </VerticalStackLayout>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,4,0,0">
+                        <Label Text="Streaks" Style="{StaticResource PageTitleLabel}" VerticalOptions="Center"/>
+                        <Button Grid.Column="1" x:Name="ImportTikTokButton" IsVisible="False"
+                                Text="Import from TikTok" MinimumHeightRequest="44" CornerRadius="12"
+                                Padding="14,0" FontFamily="InterSemiBold" FontSize="13"
+                                BackgroundColor="{StaticResource Primary}" TextColor="White"/>
+                    </Grid>
 
                     <!-- Login required warning (visible only when no TikTok session) -->
                     <Border x:Name="LoginRequiredBanner"
@@ -105,14 +102,14 @@
                     <!-- Mode Switcher (Friends / Groups) -->
                     <Border Stroke="{AppThemeBinding Light={StaticResource BorderColorLight}, Dark={StaticResource BorderColorDark}}"
                             StrokeThickness="1"
-                            StrokeShape="RoundRectangle 22"
+                            StrokeShape="RoundRectangle 12"
                             BackgroundColor="{AppThemeBinding Light={StaticResource Gray100}, Dark={StaticResource Gray900}}">
-                        <Grid ColumnDefinitions="*,*" HeightRequest="44">
+                        <Grid ColumnDefinitions="*,*" HeightRequest="48" Padding="3">
                             <Border x:Name="FriendsModeTabBorder"
                                     Grid.Column="0"
                                     StrokeThickness="0"
                                     BackgroundColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"
-                                    StrokeShape="RoundRectangle 22">
+                                    StrokeShape="RoundRectangle 12">
                                 <Label x:Name="FriendsModeTabLabel"
                                        Text="Friends"
                                        TextColor="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource PrimaryDarkText}}"
@@ -127,7 +124,7 @@
                                     Grid.Column="1"
                                     StrokeThickness="0"
                                     BackgroundColor="Transparent"
-                                    StrokeShape="RoundRectangle 22">
+                                    StrokeShape="RoundRectangle 12">
                                 <Label x:Name="GroupsModeTabLabel"
                                        Text="Groups"
                                        TextColor="{AppThemeBinding Light={StaticResource Gray600}, Dark={StaticResource Gray400}}"
@@ -143,78 +140,40 @@
 
                     <!-- ════ Friends Mode ════ -->
                     <VerticalStackLayout x:Name="FriendsModeContainer" IsVisible="True" Spacing="16">
-                        <Button x:Name="ImportTikTokButton" IsVisible="False"
-                                Text="Import from TikTok" HeightRequest="48" CornerRadius="16"
-                                FontFamily="InterSemiBold" FontSize="15"
-                                BackgroundColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"
-                                TextColor="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource PrimaryDarkText}}"/>
-                        <Border x:Name="FlameCard" IsVisible="False" Style="{StaticResource SectionCard}">
-                            <VerticalStackLayout Spacing="8">
-                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                                    <Label Text="TikTok streaks" Style="{StaticResource SectionLabel}" VerticalOptions="Center"/>
-                                    <Button Grid.Column="1" x:Name="RefreshFlames" Style="{StaticResource TextButton}"
-                                            Text="Refresh" Clicked="OnRefreshFlames"/>
-                                </Grid>
-                                <Grid ColumnDefinitions="Auto,*,Auto,*" ColumnSpacing="6">
-                                    <Image Source="flame_bright.png" WidthRequest="22" HeightRequest="22"/>
-                                    <Label Grid.Column="1" x:Name="BrightTotal" FontFamily="InterSemiBold" FontSize="15" VerticalOptions="Center"/>
-                                    <Image Grid.Column="2" Source="flame_gray.png" WidthRequest="22" HeightRequest="22"/>
-                                    <Label Grid.Column="3" x:Name="GrayTotal" FontFamily="InterSemiBold" FontSize="15" VerticalOptions="Center"/>
-                                </Grid>
-                                <Label x:Name="FlameDetails" Style="{StaticResource DataLabel}" LineBreakMode="WordWrap"/>
-                            </VerticalStackLayout>
+                        <Border x:Name="FlameCard" IsVisible="False" Style="{StaticResource SectionCard}" Padding="14,10">
+                            <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,*,Auto" ColumnSpacing="8" RowSpacing="4">
+                                <HorizontalStackLayout Spacing="5" VerticalOptions="Center">
+                                    <Image Source="flame_bright.png" WidthRequest="21" HeightRequest="21"/>
+                                    <Label x:Name="BrightTotal" FontFamily="InterSemiBold" FontSize="14" VerticalOptions="Center"/>
+                                </HorizontalStackLayout>
+                                <HorizontalStackLayout Grid.Column="1" Spacing="5" VerticalOptions="Center">
+                                    <Image Source="flame_gray.png" WidthRequest="21" HeightRequest="21"/>
+                                    <Label x:Name="GrayTotal" FontFamily="InterSemiBold" FontSize="14" VerticalOptions="Center"/>
+                                </HorizontalStackLayout>
+                                <Button Grid.Column="2" x:Name="RefreshFlames" Style="{StaticResource TextButton}"
+                                        Text="Refresh" FontSize="13" Padding="4,0" MinimumHeightRequest="44" Clicked="OnRefreshFlames"/>
+                                <Label Grid.Row="1" Grid.ColumnSpan="3" x:Name="FlameDetails" Style="{StaticResource DataLabel}" LineBreakMode="WordWrap"/>
+                            </Grid>
                         </Border>
                         <Border Style="{StaticResource SectionCard}">
                             <VerticalStackLayout Spacing="12">
 
-                                <Grid x:Name="ActionButtonsGrid" ColumnDefinitions="*, Auto, Auto, Auto, Auto" ColumnSpacing="10">
-                                    <Label Text="Streaks"
-                                           Style="{StaticResource SectionLabel}" VerticalOptions="Center"/>
-                                    <Button x:Name="ImportFileButton" Grid.Column="1"
-                                            Text="Import"
-                                            Style="{StaticResource TextButton}"
-                                            Clicked="OnImportFriendsClicked"/>
-                                    <Button Grid.Column="2"
-                                            Text="Export"
-                                            Style="{StaticResource TextButton}"
-                                            Clicked="OnExportFriendsClicked"/>
-                                    <Button Grid.Column="3"
-                                            Text="Add"
-                                            Style="{StaticResource TextButton}"
-                                            Clicked="OnAddFriendClicked"/>
-                                    <Button Grid.Column="4"
-                                            Text="Clear"
-                                            Style="{StaticResource TextButton}"
-                                            TextColor="{AppThemeBinding Light={StaticResource DeleteColor}, Dark={StaticResource DeleteColor}}"
-                                            Clicked="OnDeleteAllFriendsClicked"/>
+                                <Grid x:Name="ActionButtonsGrid" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+                                    <Label x:Name="FriendCountLabel" Text="Friends" Style="{StaticResource SectionLabel}" VerticalOptions="Center"/>
+                                    <Button Grid.Column="1" Text="+ Add" Style="{StaticResource TextButton}" FontFamily="InterSemiBold"
+                                            MinimumHeightRequest="44" Clicked="OnAddFriendClicked"/>
+                                    <Button Grid.Column="2" Text="•••" Style="{StaticResource TextButton}"
+                                            MinimumHeightRequest="44" MinimumWidthRequest="44" Clicked="OnListActions"
+                                            SemanticProperties.Description="More friend list actions"/>
                                 </Grid>
 
-                                <Grid x:Name="SearchAndBulkRow" IsVisible="False"
-                                      ColumnDefinitions="*, Auto, Auto" ColumnSpacing="8" Margin="0,4,0,0">
-                                    <Border Grid.Column="0"
-                                            StrokeThickness="0"
-                                            StrokeShape="RoundRectangle 16"
-                                            BackgroundColor="{AppThemeBinding Light={StaticResource Gray100}, Dark={StaticResource Gray900}}">
-                                        <Entry x:Name="SearchFriendEntry"
-                                               Placeholder="Search friends..."
-                                               Margin="12,0"
-                                               VerticalOptions="Center"
-                                               ClearButtonVisibility="WhileEditing"
-                                               BackgroundColor="Transparent"
-                                               TextChanged="OnSearchFriendTextChanged"/>
-                                    </Border>
-                                    <Button Grid.Column="1"
-                                            Text="Enable All"
-                                            Style="{StaticResource TextButton}"
-                                            FontSize="12" Padding="8,0" HeightRequest="40"
-                                            Clicked="OnEnableAllClicked"/>
-                                    <Button Grid.Column="2"
-                                            Text="Disable All"
-                                            Style="{StaticResource TextButton}"
-                                            FontSize="12" Padding="8,0" HeightRequest="40"
-                                            TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}"
-                                            Clicked="OnDisableAllClicked"/>
-                                </Grid>
+                                <Border x:Name="SearchAndBulkRow" IsVisible="False"
+                                        StrokeThickness="0" StrokeShape="RoundRectangle 10"
+                                        BackgroundColor="{AppThemeBinding Light={StaticResource Gray100}, Dark={StaticResource Gray900}}">
+                                    <Entry x:Name="SearchFriendEntry" Placeholder="Search friends" Margin="12,0"
+                                           FontSize="14" ClearButtonVisibility="WhileEditing" BackgroundColor="Transparent"
+                                           TextChanged="OnSearchFriendTextChanged"/>
+                                </Border>
 
                                 <VerticalStackLayout x:Name="AddFriendPanel" IsVisible="False" Spacing="8">
                                     <Border StrokeThickness="0"
@@ -249,9 +208,9 @@
                                     </Grid>
                                 </VerticalStackLayout>
 
-                                <VerticalStackLayout x:Name="FriendsListContainer" Spacing="8">
+                                <VerticalStackLayout x:Name="FriendsListContainer" Spacing="0">
                                     <Label x:Name="NoFriendsLabel"
-                                           Text="No friends added. Tap 'Add' to begin."
+                                           Text="No friends added. Tap + Add to begin."
                                            Style="{StaticResource DataLabel}"
                                            HorizontalOptions="Center"
                                            IsVisible="True"/>
@@ -265,46 +224,22 @@
                         <Border Style="{StaticResource SectionCard}">
                             <VerticalStackLayout Spacing="12">
 
-                                <Grid x:Name="GroupActionButtonsGrid" ColumnDefinitions="*, Auto, Auto, Auto" ColumnSpacing="10">
-                                    <Label Text="Group Chats"
-                                           Style="{StaticResource SectionLabel}" VerticalOptions="Center"/>
-                                    <Button Grid.Column="1"
-                                            Text="Add"
-                                            Style="{StaticResource TextButton}"
-                                            Clicked="OnAddGroupClicked"/>
-                                    <Button Grid.Column="2"
-                                            Text="Clear"
-                                            Style="{StaticResource TextButton}"
-                                            TextColor="{AppThemeBinding Light={StaticResource DeleteColor}, Dark={StaticResource DeleteColor}}"
-                                            Clicked="OnDeleteAllGroupsClicked"/>
+                                <Grid x:Name="GroupActionButtonsGrid" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+                                    <Label x:Name="GroupCountLabel" Text="Groups" Style="{StaticResource SectionLabel}" VerticalOptions="Center"/>
+                                    <Button Grid.Column="1" Text="+ Add" Style="{StaticResource TextButton}" FontFamily="InterSemiBold"
+                                            MinimumHeightRequest="44" Clicked="OnAddGroupClicked"/>
+                                    <Button Grid.Column="2" Text="•••" Style="{StaticResource TextButton}"
+                                            MinimumHeightRequest="44" MinimumWidthRequest="44" Clicked="OnListActions"
+                                            SemanticProperties.Description="More group list actions"/>
                                 </Grid>
 
-                                <Grid x:Name="GroupBulkRow" IsVisible="False"
-                                      ColumnDefinitions="*, Auto, Auto" ColumnSpacing="8" Margin="0,4,0,0">
-                                    <Border Grid.Column="0"
-                                            StrokeThickness="0"
-                                            StrokeShape="RoundRectangle 16"
-                                            BackgroundColor="{AppThemeBinding Light={StaticResource Gray100}, Dark={StaticResource Gray900}}">
-                                        <Entry x:Name="SearchGroupEntry"
-                                               Placeholder="Search groups..."
-                                               Margin="12,0"
-                                               VerticalOptions="Center"
-                                               ClearButtonVisibility="WhileEditing"
-                                               BackgroundColor="Transparent"
-                                               TextChanged="OnSearchGroupTextChanged"/>
-                                    </Border>
-                                    <Button Grid.Column="1"
-                                            Text="Enable All"
-                                            Style="{StaticResource TextButton}"
-                                            FontSize="12" Padding="8,0" HeightRequest="40"
-                                            Clicked="OnEnableAllGroupsClicked"/>
-                                    <Button Grid.Column="2"
-                                            Text="Disable All"
-                                            Style="{StaticResource TextButton}"
-                                            FontSize="12" Padding="8,0" HeightRequest="40"
-                                            TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}"
-                                            Clicked="OnDisableAllGroupsClicked"/>
-                                </Grid>
+                                <Border x:Name="GroupBulkRow" IsVisible="False"
+                                        StrokeThickness="0" StrokeShape="RoundRectangle 10"
+                                        BackgroundColor="{AppThemeBinding Light={StaticResource Gray100}, Dark={StaticResource Gray900}}">
+                                    <Entry x:Name="SearchGroupEntry" Placeholder="Search groups" Margin="12,0"
+                                           FontSize="14" ClearButtonVisibility="WhileEditing" BackgroundColor="Transparent"
+                                           TextChanged="OnSearchGroupTextChanged"/>
+                                </Border>
 
                                 <VerticalStackLayout x:Name="AddGroupPanel" IsVisible="False" Spacing="8">
                                     <Border StrokeThickness="0"
@@ -339,9 +274,9 @@
                                     </Grid>
                                 </VerticalStackLayout>
 
-                                <VerticalStackLayout x:Name="GroupsListContainer" Spacing="8">
+                                <VerticalStackLayout x:Name="GroupsListContainer" Spacing="0">
                                     <Label x:Name="NoGroupsLabel"
-                                           Text="No groups added. Tap 'Add' to begin."
+                                           Text="No groups added. Tap + Add to begin."
                                            Style="{StaticResource DataLabel}"
                                            HorizontalOptions="Center"
                                            IsVisible="True"/>

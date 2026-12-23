@@ -457,18 +457,10 @@
 
     <Style x:Key="SectionCard" TargetType="Border">
         <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource CardBackgroundLight}, Dark={StaticResource CardBackgroundDark}}" />
-        <Setter Property="Stroke" Value="Transparent" />
-        <Setter Property="StrokeThickness" Value="0" />
-        <Setter Property="StrokeShape" Value="RoundRectangle 20" />
-        <Setter Property="Padding" Value="20" />
-        <Setter Property="Shadow">
-            <Setter.Value>
-                <Shadow Brush="{AppThemeBinding Light=#14000000, Dark=#00000000}"
-                        Offset="0,2"
-                        Radius="12"
-                        Opacity="1" />
-            </Setter.Value>
-        </Setter>
+        <Setter Property="Stroke" Value="{AppThemeBinding Light={StaticResource BorderColorLightBrush}, Dark={StaticResource BorderColorDarkBrush}}" />
+        <Setter Property="StrokeThickness" Value="1" />
+        <Setter Property="StrokeShape" Value="RoundRectangle 16" />
+        <Setter Property="Padding" Value="16" />
     </Style>
 
     <Style x:Key="SectionLabel" TargetType="Label">
@@ -480,7 +472,7 @@
     <Style x:Key="DataLabel" TargetType="Label">
         <Setter Property="FontFamily" Value="InterRegular" />
         <Setter Property="FontSize" Value="13" />
-        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Gray400}, Dark={StaticResource Gray400}}" />
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray300}}" />
     </Style>
 
     <Style x:Key="ValueLabel" TargetType="Label">
@@ -519,11 +511,8 @@
 
     <Style x:Key="FloatingNavStyle" TargetType="Border">
         <Setter Property="StrokeThickness" Value="0"/>
-        <Setter Property="StrokeShape" Value="RoundRectangle 28"/>
-        <Setter Property="Padding" Value="8,10"/>
-        <Setter Property="Margin" Value="24,0,24,16"/>
-        <Setter Property="HorizontalOptions" Value="Center"/>
-        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#CCFFFFFF, Dark=#CC1E1F23}"/>
+        <Setter Property="Padding" Value="8,9,8,12"/>
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource CardBackgroundLight}, Dark={StaticResource CardBackgroundDark}}"/>
     </Style>
 
 </ResourceDictionary>

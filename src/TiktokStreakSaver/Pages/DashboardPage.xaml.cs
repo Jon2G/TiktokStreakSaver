@@ -31,7 +31,7 @@ public partial class DashboardPage : ContentPage
         _sessionService = new SessionService();
 #if ANDROID
         _updateService = new UpdateService();
-        GreetingLabel.Text = "Hi";
+        GreetingLabel.Text = "Home";
         GreetingLabel.LineBreakMode = LineBreakMode.TailTruncation;
         GreetingLabel.MaxLines = 1;
 #endif
@@ -78,12 +78,6 @@ public partial class DashboardPage : ContentPage
         PullToRefreshHintLabel.IsVisible = false;
         NextRunTitleLabel.Text = "Automation";
 #endif
-
-        this.Opacity = 0;
-        this.TranslationY = 12;
-        await Task.WhenAll(
-            this.FadeTo(1, 280, Easing.SinInOut),
-            this.TranslateTo(0, 0, 280, Easing.SinInOut));
 
         await RefreshSessionUiAsync();
         LoadSettings();
@@ -134,10 +128,10 @@ public partial class DashboardPage : ContentPage
         {
             if (!refresh || !signedIn)
             {
-                GreetingLabel.Text = "Hi";
+                GreetingLabel.Text = "Home";
                 ProfileAvatarImage.Source = null;
                 ProfileAvatarImage.IsVisible = false;
-                ProfileAvatarEmoji.IsVisible = true;
+                ProfileAvatarFallback.IsVisible = true;
             }
             if (!signedIn) return;
             var account = await Platforms.Android.Services.AndroidTikTokAccount.LoadAsync(request.Token, refresh);
@@ -146,7 +140,7 @@ public partial class DashboardPage : ContentPage
             ProfileAvatarImage.Source = account.Photo is { } bytes
                 ? ImageSource.FromStream(() => new MemoryStream(bytes, writable: false)) : null;
             ProfileAvatarImage.IsVisible = account.Photo != null;
-            ProfileAvatarEmoji.IsVisible = account.Photo == null;
+            ProfileAvatarFallback.IsVisible = account.Photo == null;
         }
         catch (Exception)
         {
@@ -165,7 +159,7 @@ public partial class DashboardPage : ContentPage
         {
             ProfileAvatarImage.Source = ImageSource.FromFile(photoPath);
             ProfileAvatarImage.IsVisible = true;
-            ProfileAvatarEmoji.IsVisible = false;
+            ProfileAvatarFallback.IsVisible = false;
             ProfileAvatarImage.Clip = new EllipseGeometry
             {
                 Center = new Point(22, 22),
@@ -176,7 +170,7 @@ public partial class DashboardPage : ContentPage
         else
         {
             ProfileAvatarImage.IsVisible = false;
-            ProfileAvatarEmoji.IsVisible = true;
+            ProfileAvatarFallback.IsVisible = true;
         }
     }
 #endif
@@ -430,14 +424,14 @@ public partial class DashboardPage : ContentPage
         }
 
         int remainingToday = Math.Max(0, currentEnabledFriends.Count - sentToday);
-        string progressText = $"{sentToday}/{currentEnabledFriends.Count}";
         float progressFraction = currentEnabledFriends.Count > 0 ? (float)sentToday / currentEnabledFriends.Count : 0f;
 
-        OverviewSentLabel.Text = sentToday.ToString();
+        OverviewSentLabel.Text = $"{sentToday} of {currentEnabledFriends.Count}";
         OverviewSuccessLabel.Text = ranToday ? $"{successPercent}%" : "--";
         OverviewRemainingLabel.Text = remainingToday.ToString();
 
-        OverviewProgressLabel.Text = progressText;
+        OverviewProgressLabel.Text = currentEnabledFriends.Count == 0 ? "—" :
+            $"{Math.Floor(100d * sentToday / currentEnabledFriends.Count)}%";
         _normalProgressDrawable.Progress = progressFraction;
         _normalProgressDrawable.IsDarkTheme = Application.Current?.RequestedTheme == AppTheme.Dark;
         OverviewProgressGraphicsView.Invalidate();

@@ -21,7 +21,8 @@ internal sealed class StreakImportPage : ContentPage
         var red = Color.FromArgb("#E31D49");
         var cancel = new Button { Text = "Cancel", BackgroundColor = Colors.Transparent, FontSize = 14 };
         cancel.Clicked += async (_, _) => await Navigation.PopModalAsync();
-        _toggle.TextColor = cancel.TextColor = red;
+        _toggle.SetAppThemeColor(Button.TextColorProperty, Color.FromArgb("#C71943"), Color.FromArgb("#FF819A"));
+        cancel.SetAppThemeColor(Button.TextColorProperty, Color.FromArgb("#3F4147"), Color.FromArgb("#E5E7EB"));
         var actions = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) } };
         cancel.HorizontalOptions = LayoutOptions.Start;
         actions.Add(cancel, 0, 0);
@@ -29,20 +30,20 @@ internal sealed class StreakImportPage : ContentPage
 
         var grid = new Grid
         {
-            Padding = new Thickness(20, 24, 20, 24), RowSpacing = 12,
+            Padding = new Thickness(20, 8, 20, 20), RowSpacing = 12,
             RowDefinitions = { new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto),
                 new RowDefinition(GridLength.Star), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto) }
         };
         grid.Add(actions, 0, 0);
         var header = new VerticalStackLayout { Spacing = 6 };
-        header.Add(new Label { Text = "Import from TikTok", FontFamily = "InterSemiBold", FontSize = 24 });
+        header.Add(new Label { Text = "Import streaks", FontFamily = "InterBold", FontSize = 26 });
         header.Add(new Label { Text = $"{preview.NewFriends.Count} new   ·   {preview.Existing} already saved" +
             (preview.Unverified > 0 ? $"   ·   {preview.Unverified} unverified" : ""), FontSize = 14 });
         if (preview.NameUpdates.Count > 0)
             header.Add(new Label { Text = $"Fill in {preview.NameUpdates.Count} missing display names. Custom names stay unchanged.", FontSize = 13 });
         grid.Add(header, 0, 1);
 
-        var list = new VerticalStackLayout { Spacing = 6 };
+        var list = new VerticalStackLayout();
         var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         foreach (var friend in preview.NewFriends.Concat(preview.NameUpdates))
         {
@@ -55,7 +56,7 @@ internal sealed class StreakImportPage : ContentPage
             {
                 ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star),
                     new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Auto) },
-                ColumnSpacing = 6, Padding = new Thickness(2, 5, 12, 5)
+                ColumnSpacing = 6, Padding = new Thickness(0, 9)
             };
             var gray = friend.At(now) == Flame.Gray;
             row.Add(box, 0, 0);
@@ -63,8 +64,9 @@ internal sealed class StreakImportPage : ContentPage
             if (!string.IsNullOrWhiteSpace(friend.DisplayName))
                 person.Add(new Label { Text = friend.DisplayName, FontFamily = "InterSemiBold", FontSize = 15,
                     LineBreakMode = LineBreakMode.TailTruncation, MaxLines = 1 });
-            else person.Add(new Label { Text = "Name unavailable", FontSize = 12 });
-            person.Add(new Label { Text = "@" + friend.Handle, FontSize = 13, LineBreakMode = LineBreakMode.CharacterWrap });
+            var handle = new Label { Text = "@" + friend.Handle, FontSize = 13, LineBreakMode = LineBreakMode.CharacterWrap };
+            handle.SetAppThemeColor(Label.TextColorProperty, Color.FromArgb("#5F636A"), Color.FromArgb("#B0B4BA"));
+            person.Add(handle);
             if (existing) person.Add(new Label { Text = "Name only", FontSize = 12, TextColor = red });
             row.Add(person, 1, 0);
             row.Add(new Image { Source = gray ? "flame_gray.png" : "flame_bright.png",
@@ -72,10 +74,10 @@ internal sealed class StreakImportPage : ContentPage
             var days = new Label { Text = $"{friend.Record!.Days} days", FontSize = 14, VerticalOptions = LayoutOptions.Center };
             SemanticProperties.SetDescription(days, days.Text + (gray ? ", gray streak" : ", active streak"));
             row.Add(days, 3, 0);
-            var card = new Border { Content = row, StrokeThickness = 0,
-                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 14 } };
-            card.SetAppThemeColor(BackgroundColorProperty, Color.FromArgb("#F3F4F6"), Color.FromArgb("#212329"));
-            list.Add(card);
+            var divider = new BoxView { HeightRequest = 1 };
+            divider.SetAppThemeColor(BoxView.ColorProperty, Color.FromArgb("#EBEDF0"), Color.FromArgb("#2E3036"));
+            list.Add(divider);
+            list.Add(row);
         }
         grid.Add(new ScrollView { Content = list }, 0, 2);
         grid.Add(new Label { Text = "New friends will be enabled for future runs. Existing settings stay unchanged. Importing won’t send messages or use a restore.", FontSize = 13 }, 0, 3);

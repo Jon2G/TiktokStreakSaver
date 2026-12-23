@@ -14,21 +14,10 @@
         <ScrollView>
             <VerticalStackLayout Padding="20" Spacing="16">
 
-                <VerticalStackLayout Spacing="2" Margin="0,8,0,0">
-                    <Label Text="Profile"
-                           Style="{StaticResource PageTitleLabel}"
-                           HorizontalOptions="Start"/>
-                    <Label Text="Session &amp; settings"
-                           FontFamily="InterRegular"
-                           FontSize="13"
-                           TextColor="{AppThemeBinding Light={StaticResource Gray400}, Dark={StaticResource Gray400}}"
-                           HorizontalOptions="Start"/>
-                </VerticalStackLayout>
+                <Label Text="Profile" Margin="0,8,0,2" Style="{StaticResource PageTitleLabel}"/>
 
                 <Border Style="{StaticResource SectionCard}">
                     <VerticalStackLayout Spacing="16">
-                        <Label Text="TikTok Account" Style="{StaticResource SectionLabel}"/>
-
                         <Grid ColumnDefinitions="Auto, *" ColumnSpacing="16">
                             <Border x:Name="ProfilePhotoBorder" WidthRequest="56" HeightRequest="56"
                                     StrokeThickness="2"
@@ -41,11 +30,11 @@
                                            IsVisible="False"
                                            Aspect="AspectFill"
                                            WidthRequest="56" HeightRequest="56"/>
-                                    <Label x:Name="ProfileEmoji"
-                                           Text="🎵"
-                                           FontSize="24"
-                                           HorizontalOptions="Center"
-                                           VerticalOptions="Center"/>
+                                    <Path x:Name="ProfileFallback"
+                                       Data="M12,2 A5,5 0 1 1 12,12 A5,5 0 1 1 12,2 M2,22 C2,11 22,11 22,22 Z"
+                                       Fill="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray300}}"
+                                       Aspect="Uniform" WidthRequest="26" HeightRequest="26"
+                                       HorizontalOptions="Center" VerticalOptions="Center"/>
                                 </Grid>
                                 <Border.GestureRecognizers>
                                     <TapGestureRecognizer Tapped="OnProfilePhotoTapped"/>
@@ -68,15 +57,17 @@
                                        Style="{StaticResource DataLabel}"/>
                             </VerticalStackLayout>
                             <VerticalStackLayout x:Name="TikTokAccountPanel" Grid.Column="1" VerticalOptions="Center" Spacing="4" IsVisible="False">
-                                <Label x:Name="AccountNameLabel" Style="{StaticResource ValueLabel}" />
-                                <Label x:Name="AccountUsernameLabel" Style="{StaticResource DataLabel}" />
+                                <Label x:Name="AccountNameLabel" Style="{StaticResource SectionLabel}" FontSize="19" MaxLines="2" LineBreakMode="TailTruncation" />
+                                <Label x:Name="AccountUsernameLabel" Style="{StaticResource DataLabel}" LineBreakMode="CharacterWrap" />
                                 <Label x:Name="AccountProfileStatus" Style="{StaticResource DataLabel}" />
                                 <Button x:Name="AccountRefreshButton" Text="Refresh profile" IsVisible="False"
-                                        HeightRequest="36" Padding="8,0" Clicked="OnAccountRefreshClicked" />
+                                        Style="{StaticResource TextButton}" HorizontalOptions="Start"
+                                        MinimumHeightRequest="44" Padding="0" Clicked="OnAccountRefreshClicked" />
                             </VerticalStackLayout>
                         </Grid>
 
-                        <Grid ColumnDefinitions="Auto, *, Auto" ColumnSpacing="10">
+                        <BoxView HeightRequest="1" Color="{AppThemeBinding Light={StaticResource BorderColorLight}, Dark={StaticResource BorderColorDark}}"/>
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
                             <Border x:Name="SessionDot"
                                     WidthRequest="10" HeightRequest="10"
                                     StrokeThickness="0"
@@ -85,7 +76,7 @@
                                     VerticalOptions="Center"/>
                             <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
                                 <Label x:Name="SessionStatusLabel"
-                                       Text="Checking..."
+                                       Text="Checking session…"
                                        Style="{StaticResource ValueLabel}"/>
                                 <Label x:Name="SessionLastCheckLabel"
                                        Text=""
@@ -93,22 +84,16 @@
                             </VerticalStackLayout>
                         </Grid>
 
-                        <Grid>
-                            <Button x:Name="LoginButton"
-                                    Text="Login to TikTok"
-                                    BackgroundColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"
-                                    TextColor="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource PrimaryDarkText}}"
-                                    FontFamily="InterSemiBold"
-                                    CornerRadius="14"
-                                    HeightRequest="48"
-                                    Clicked="OnLoginClicked"/>
-                        </Grid>
+                        <Button x:Name="LoginButton" Text="Log in to TikTok" IsVisible="False"
+                                BackgroundColor="{StaticResource Primary}" TextColor="White"
+                                FontFamily="InterSemiBold" CornerRadius="12" HeightRequest="48"
+                                Clicked="OnLoginClicked"/>
                     </VerticalStackLayout>
                 </Border>
 
                 <Border Style="{StaticResource SectionCard}">
                     <VerticalStackLayout Spacing="16">
-                        <Label Text="Settings" Style="{StaticResource SectionLabel}"/>
+                        <Label Text="Messaging" Style="{StaticResource SectionLabel}"/>
 
                         <!-- iOS: Shortcuts-only scheduling (no in-app alarms) -->
                         <VerticalStackLayout x:Name="IosShortcutsSettingsPanel"
@@ -175,8 +160,8 @@
                         <VerticalStackLayout x:Name="SharedRunSettingsPanel" Spacing="16">
                             <Grid ColumnDefinitions="*, Auto" ColumnSpacing="16">
                                 <VerticalStackLayout VerticalOptions="Center" Spacing="4">
-                                    <Label Text="Skip Unreachable" Style="{StaticResource ControlTitleLabel}"/>
-                                    <Label Text="Continue to remaining users when one is not found" Style="{StaticResource DataLabel}" LineBreakMode="WordWrap"/>
+                                    <Label Text="Skip unavailable chats" Style="{StaticResource ControlTitleLabel}"/>
+                                    <Label Text="Keep going if a chat can’t be found." Style="{StaticResource DataLabel}" LineBreakMode="WordWrap"/>
                                 </VerticalStackLayout>
                                 <Switch x:Name="SkipUnreachableSwitch"
                                         Grid.Column="1"
@@ -186,8 +171,8 @@
 
                             <Grid ColumnDefinitions="*, Auto" ColumnSpacing="16">
                                 <VerticalStackLayout VerticalOptions="Center" Spacing="4">
-                                    <Label Text="Randomize Messages" Style="{StaticResource ControlTitleLabel}"/>
-                                    <Label Text="Send a unique built-in streak message to each friend" Style="{StaticResource DataLabel}" LineBreakMode="WordWrap"/>
+                                    <Label Text="Randomize messages" Style="{StaticResource ControlTitleLabel}"/>
+                                    <Label Text="Choose a built-in message for each friend." Style="{StaticResource DataLabel}" LineBreakMode="WordWrap"/>
                                 </VerticalStackLayout>
                                 <Switch x:Name="RandomizeMessagesSwitch"
                                         Grid.Column="1"
@@ -195,10 +180,9 @@
                                         Toggled="OnRandomizeMessagesToggled"/>
                             </Grid>
 
-                            <Grid ColumnDefinitions="*, 150" ColumnSpacing="16">
+                            <Grid ColumnDefinitions="*, 136" ColumnSpacing="8">
                                 <VerticalStackLayout VerticalOptions="Center" Spacing="4">
-                                    <Label Text="Chat Priority" Style="{StaticResource ControlTitleLabel}"/>
-                                    <Label Text="Choose whether friends or groups are processed first" Style="{StaticResource DataLabel}" LineBreakMode="WordWrap"/>
+                                    <Label Text="Chat priority" Style="{StaticResource ControlTitleLabel}"/>
                                 </VerticalStackLayout>
                                 <Picker x:Name="ChatPriorityPicker"
                                         Grid.Column="1"
@@ -216,10 +200,12 @@
 
                         <!-- Android: in-app background scheduling -->
                         <VerticalStackLayout x:Name="AndroidSchedulingPanel" Spacing="16">
+                        <BoxView HeightRequest="1" Color="{AppThemeBinding Light={StaticResource BorderColorLight}, Dark={StaticResource BorderColorDark}}"/>
+                        <Label Text="Automation" Style="{StaticResource SectionLabel}"/>
                         <Grid x:Name="AutoRestoreRow" IsVisible="False" ColumnDefinitions="*, Auto" ColumnSpacing="16">
                             <VerticalStackLayout VerticalOptions="Center" Spacing="4">
                                 <Label Text="Auto-restore streaks" Style="{StaticResource ControlTitleLabel}"/>
-                                <Label Text="Use limited restores for eligible friends before sending. Groups are excluded."
+                                <Label Text="Use a limited restore before sending to eligible friends. Groups are excluded."
                                        Style="{StaticResource DataLabel}" LineBreakMode="WordWrap"/>
                             </VerticalStackLayout>
                             <Switch x:Name="AutoRestoreSwitch" Grid.Column="1" VerticalOptions="Center"
@@ -227,8 +213,8 @@
                         </Grid>
                         <Grid ColumnDefinitions="*, Auto" ColumnSpacing="16">
                             <VerticalStackLayout VerticalOptions="Center" Spacing="4">
-                                <Label x:Name="ScheduleTitleLabel" Text="Background Automation" Style="{StaticResource ControlTitleLabel}"/>
-                                <Label x:Name="ScheduleSubtitleLabel" Text="Keep streaks alive automatically" Style="{StaticResource DataLabel}" LineBreakMode="WordWrap"/>
+                                <Label x:Name="ScheduleTitleLabel" Text="Scheduled runs" Style="{StaticResource ControlTitleLabel}"/>
+                                <Label x:Name="ScheduleSubtitleLabel" Text="Send streak messages automatically." Style="{StaticResource DataLabel}" LineBreakMode="WordWrap"/>
                             </VerticalStackLayout>
                             <Switch x:Name="ScheduleSwitch"
                                     Grid.Column="1"
@@ -241,7 +227,7 @@
                             <Grid ColumnDefinitions="*, Auto" ColumnSpacing="16">
                                 <VerticalStackLayout VerticalOptions="Center" Spacing="4">
                                     <Label Text="Daily Schedule" Style="{StaticResource ControlTitleLabel}"/>
-                                    <Label Text="Run at the same time every day instead of every N hours" Style="{StaticResource DataLabel}" LineBreakMode="WordWrap"/>
+                                    <Label Text="Send at the same time each day." Style="{StaticResource DataLabel}" LineBreakMode="WordWrap"/>
                                 </VerticalStackLayout>
                                 <Switch x:Name="FixedTimeSwitch"
                                         Grid.Column="1"

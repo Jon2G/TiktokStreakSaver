@@ -24,8 +24,6 @@ public partial class FriendsPage : ContentPage
 #if ANDROID
         ImportTikTokButton.IsVisible = true;
         ImportTikTokButton.Clicked += OnImportTikTok;
-        ImportFileButton.Text = "File";
-        SemanticProperties.SetDescription(ImportFileButton, "Import from file");
 #endif
     }
 
@@ -53,11 +51,6 @@ public partial class FriendsPage : ContentPage
         SessionState.Changed -= OnSessionStateChanged;
         SessionState.Changed += OnSessionStateChanged;
 
-        this.Opacity = 0;
-        this.TranslationY = 12;
-        await Task.WhenAll(
-            this.FadeTo(1, 280, Easing.SinInOut),
-            this.TranslateTo(0, 0, 280, Easing.SinInOut));
         LoadLists();
         await RefreshLoginBannerAsync();
 
@@ -155,7 +148,7 @@ public partial class FriendsPage : ContentPage
         _importScan = scan;
         _lookup?.Cancel();
         ImportTikTokButton.IsEnabled = false;
-        ImportTikTokButton.Text = "Finding your streaks…";
+        ImportTikTokButton.Text = "Finding streaks…";
         try
         {
             var api = AndroidStreaks.Connect();
@@ -169,7 +162,7 @@ public partial class FriendsPage : ContentPage
                 PickFriend, scan.Token);
             if (discovered.NewFriends.Any(f => string.IsNullOrWhiteSpace(f.DisplayName)))
             {
-                ImportTikTokButton.Text = "Finding missing names…";
+                ImportTikTokButton.Text = "Finding names…";
                 await AndroidStreaks.FillFromInboxAsync(discovered, scan.Token);
                 if (!api.SameSession) throw new InvalidOperationException("TikTok session changed.");
             }
@@ -423,6 +416,8 @@ public partial class FriendsPage : ContentPage
 #endif
 
         // ── Friends ──
+        FriendCountLabel.Text = $"Friends ({friendsAll.Count})";
+        GroupCountLabel.Text = $"Groups ({groupsAll.Count})";
         SearchAndBulkRow.IsVisible = friendsAll.Count > 0;
         var friendSearch = SearchFriendEntry.Text?.Trim() ?? string.Empty;
         var friendsToShow = string.IsNullOrEmpty(friendSearch)
@@ -437,7 +432,7 @@ public partial class FriendsPage : ContentPage
 
         if (friendsAll.Count == 0)
         {
-            NoFriendsLabel.Text = "No friends added. Tap 'Add' to begin.";
+            NoFriendsLabel.Text = "No friends added. Tap + Add to begin.";
             NoFriendsLabel.IsVisible = true;
         }
         else if (friendsToShow.Count == 0 && !string.IsNullOrEmpty(friendSearch))
@@ -465,7 +460,7 @@ public partial class FriendsPage : ContentPage
 
         if (groupsAll.Count == 0)
         {
-            NoGroupsLabel.Text = "No groups added. Tap 'Add' to begin.";
+            NoGroupsLabel.Text = "No groups added. Tap + Add to begin.";
             NoGroupsLabel.IsVisible = true;
         }
         else if (groupsToShow.Count == 0 && !string.IsNullOrEmpty(groupSearch))
@@ -493,37 +488,26 @@ public partial class FriendsPage : ContentPage
 
     private View CreateEntryView(FriendConfig friend)
     {
-        var border = new Border
-        {
-            StrokeShape = new RoundRectangle { CornerRadius = 16 },
-            Stroke = Colors.Transparent,
-            Padding = new Thickness(14, 12),
-            Opacity = 0,
-            TranslationY = 10
-        };
-        border.SetAppThemeColor(Border.BackgroundColorProperty,
-            GetThemeColor("Gray100", "#F3F4F6"),
-            GetThemeColor("Gray900", "#111827"));
-        _ = border.FadeTo(1, 300, Easing.CubicOut);
-        _ = border.TranslateTo(0, 0, 300, Easing.CubicOut);
-
         var grid = new Grid
         {
-            ColumnDefinitions = new ColumnDefinitionCollection
-            {
-                new ColumnDefinition { Width = GridLength.Star },
-                new ColumnDefinition { Width = GridLength.Auto },
-                new ColumnDefinition { Width = GridLength.Auto },
-                new ColumnDefinition { Width = GridLength.Auto }
-            },
-            ColumnSpacing = 8
+            ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto),
+                new ColumnDefinition(GridLength.Auto) },
+            RowDefinitions = { new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto),
+                new RowDefinition(GridLength.Auto) },
+            Padding = new Thickness(0, 12), ColumnSpacing = 4, RowSpacing = 4
         };
 
         var infoStack = new VerticalStackLayout { Spacing = 3 };
         var displayName = string.IsNullOrEmpty(friend.DisplayName) ? friend.Username : friend.DisplayName;
-        infoStack.Children.Add(new Label { Text = displayName, FontSize = 15, FontFamily = "InterSemiBold" });
-        var subtitleText = friend.IsGroup ? "Group" : $"@{friend.Username}";
-        infoStack.Children.Add(new Label { Text = subtitleText, FontSize = 13, TextColor = GetThemeColor("Gray400", "#8B8F96") });
+        var hasName = !string.IsNullOrWhiteSpace(friend.DisplayName);
+        infoStack.Children.Add(new Label { Text = hasName || friend.IsGroup ? displayName : $"@{friend.Username}",
+            FontSize = 15, FontFamily = "InterSemiBold", MaxLines = 1, LineBreakMode = LineBreakMode.TailTruncation });
+        if (!friend.IsGroup && hasName)
+        {
+            var handle = new Label { Text = $"@{friend.Username}", FontSize = 13, LineBreakMode = LineBreakMode.CharacterWrap };
+            handle.SetAppThemeColor(Label.TextColorProperty, GetThemeColor("Gray500"), GetThemeColor("Gray300"));
+            infoStack.Add(handle);
+        }
 #if ANDROID
         if (!friend.IsGroup && !string.IsNullOrEmpty(friend.PreviousUsername))
         {
@@ -547,7 +531,8 @@ public partial class FriendsPage : ContentPage
             : friend.LastMessageSent.HasValue
                 ? $"Last sent: {friend.LastMessageSent.Value:MMM dd, HH:mm}"
                 : "Never sent";
-        var healthRow = new HorizontalStackLayout { Spacing = 6 };
+        var healthRow = new Grid { ColumnSpacing = 6,
+            ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star) } };
         healthRow.Children.Add(new Ellipse
         {
             WidthRequest = 8,
@@ -555,39 +540,39 @@ public partial class FriendsPage : ContentPage
             Fill = new SolidColorBrush(healthColor),
             VerticalOptions = LayoutOptions.Center
         });
-        healthRow.Children.Add(new Label
-        {
-            Text = healthText,
-            FontSize = 12,
-            TextColor = GetThemeColor("Gray400", "#8B8F96"),
-            VerticalOptions = LayoutOptions.Center
-        });
+        var status = new Label { Text = healthText, FontSize = 12 };
+        status.SetAppThemeColor(Label.TextColorProperty, GetThemeColor("Gray500"), GetThemeColor("Gray300"));
+        healthRow.Add(status, 1, 0);
         SemanticProperties.SetDescription(healthRow, healthText);
-        infoStack.Children.Add(healthRow);
+        grid.Add(healthRow, 0, 2);
+        Grid.SetColumnSpan(healthRow, 3);
         grid.Children.Add(infoStack);
 
-        var editButton = new Button { Text = "Edit", BackgroundColor = Colors.Transparent, FontSize = 12, Padding = new Thickness(8), HeightRequest = 44, VerticalOptions = LayoutOptions.Center, IsEnabled = !_lastIsRunning, Opacity = _lastIsRunning ? 0.6 : 1.0 };
-        editButton.SetAppThemeColor(Button.TextColorProperty, GetThemeColor("Gray400"), GetThemeColor("Gray400"));
-        editButton.Clicked += async (s, e) =>
+        var more = new Button { Text = "•••", BackgroundColor = Colors.Transparent, FontSize = 14,
+            Padding = 0, WidthRequest = 44, HeightRequest = 44, VerticalOptions = LayoutOptions.Center,
+            IsEnabled = !_lastIsRunning };
+        more.SetAppThemeColor(Button.TextColorProperty, GetThemeColor("Gray500"), GetThemeColor("Gray300"));
+        SemanticProperties.SetDescription(more, $"More actions for {displayName}");
+        more.Clicked += async (_, _) =>
         {
+            var action = await DisplayActionSheet(displayName, "Cancel", "Remove", "Edit");
+            if (_lastIsRunning) return;
+            if (action == "Remove")
+            {
+                var noun = friend.IsGroup ? "group" : "friend";
+                var confirm = await DisplayAlert($"Remove {noun}", $"Remove {displayName} from the list?", "Remove", "Cancel");
+                if (confirm && !_lastIsRunning) { _settingsService.RemoveFriend(friend.Id); LoadLists(); }
+                return;
+            }
+            if (action != "Edit") return;
             var promptTitle = friend.IsGroup ? "Edit Group" : "Edit Friend";
             var promptMessage = friend.IsGroup
                 ? "Enter the group name (must match the TikTok chat header):"
                 : "Enter new display name:";
             var newName = await DisplayPromptAsync(promptTitle, promptMessage, initialValue: friend.DisplayName ?? friend.Username);
-            if (newName != null) { friend.DisplayName = newName; _settingsService.UpdateFriend(friend); LoadLists(); }
+            if (newName != null && !_lastIsRunning) { friend.DisplayName = newName; _settingsService.UpdateFriend(friend); LoadLists(); }
         };
-        Grid.SetColumn(editButton, 1); grid.Children.Add(editButton);
-
-        var deleteButton = new Button { Text = "Delete", BackgroundColor = Colors.Transparent, FontSize = 12, Padding = new Thickness(8), HeightRequest = 44, VerticalOptions = LayoutOptions.Center, IsEnabled = !_lastIsRunning, Opacity = _lastIsRunning ? 0.6 : 1.0 };
-        deleteButton.TextColor = GetThemeColor("DeleteColor", "#EE1D52");
-        deleteButton.Clicked += async (s, e) =>
-        {
-            var noun = friend.IsGroup ? "group" : "friend";
-            var confirm = await DisplayAlert($"Remove {noun}", $"Remove {displayName} from the list?", "Remove", "Cancel");
-            if (confirm) { _settingsService.RemoveFriend(friend.Id); LoadLists(); }
-        };
-        Grid.SetColumn(deleteButton, 2); grid.Children.Add(deleteButton);
+        grid.Add(more, 2, 0);
 
         var toggleSwitch = new Switch { IsToggled = friend.IsEnabled, VerticalOptions = LayoutOptions.Center, IsEnabled = !_lastIsRunning, Opacity = _lastIsRunning ? 0.6 : 1.0 };
         toggleSwitch.SetAppThemeColor(Switch.ThumbColorProperty, GetThemeColor("White"), GetThemeColor("White"));
@@ -601,31 +586,21 @@ public partial class FriendsPage : ContentPage
                 DateTimeOffset.UtcNow.ToUnixTimeSeconds()) == true) LoadLists();
 #endif
         };
-        Grid.SetColumn(toggleSwitch, 3); grid.Children.Add(toggleSwitch);
+        SemanticProperties.SetDescription(toggleSwitch, $"Enable messages for {displayName}");
+        grid.Add(toggleSwitch, 1, 0);
 
 #if ANDROID
         if (!friend.IsGroup)
         {
-            // Keep controls beside the badge, leaving the first line for the name.
-            grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-            grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-            grid.RowSpacing = 4;
-            grid.ColumnSpacing = 4;
-            Grid.SetColumnSpan(infoStack, 3);
-            Grid.SetRow(editButton, 1);
-            Grid.SetRow(deleteButton, 1);
             var badge = new ContentView { Content = BuildBadge(friend) };
             _badgeSlots[friend.Username] = (badge, friend);
-            Grid.SetRow(badge, 1);
-            Grid.SetColumnSpan(badge, 2);
-            Grid.SetColumn(editButton, 2);
-            Grid.SetColumn(deleteButton, 3);
-            badge.VerticalOptions = LayoutOptions.Center;
-            grid.Children.Add(badge);
+            grid.Add(badge, 0, 1);
+            Grid.SetColumnSpan(badge, 3);
         }
 #endif
-        border.Content = grid;
-        return border;
+        var divider = new BoxView { HeightRequest = 1 };
+        divider.SetAppThemeColor(BoxView.ColorProperty, GetThemeColor("BorderColorLight"), GetThemeColor("BorderColorDark"));
+        return new VerticalStackLayout { Children = { divider, grid } };
     }
 
     // ─── Mode switching ──────────────────────────────────────────────────────
@@ -634,11 +609,14 @@ public partial class FriendsPage : ContentPage
     {
         if (!_isGroupMode) return;
         _isGroupMode = false;
+#if ANDROID
+        ImportTikTokButton.IsVisible = true;
+#endif
 
         FriendsModeTabBorder.BackgroundColor = GetThemeColor("Primary", "#FE2C55");
-        FriendsModeTabLabel.TextColor = GetThemeColor("White", "#FFFFFF");
+        FriendsModeTabLabel.SetAppThemeColor(Label.TextColorProperty, Colors.White, Colors.White);
         GroupsModeTabBorder.BackgroundColor = Colors.Transparent;
-        GroupsModeTabLabel.TextColor = GetThemeColor("Gray600", "#5F636A");
+        GroupsModeTabLabel.SetAppThemeColor(Label.TextColorProperty, GetThemeColor("Gray600"), GetThemeColor("Gray300"));
 
         FriendsModeContainer.IsVisible = true;
         GroupsModeContainer.IsVisible = false;
@@ -648,17 +626,37 @@ public partial class FriendsPage : ContentPage
     {
         if (_isGroupMode) return;
         _isGroupMode = true;
+        ImportTikTokButton.IsVisible = false;
 
         GroupsModeTabBorder.BackgroundColor = GetThemeColor("Primary", "#FE2C55");
-        GroupsModeTabLabel.TextColor = GetThemeColor("White", "#FFFFFF");
+        GroupsModeTabLabel.SetAppThemeColor(Label.TextColorProperty, Colors.White, Colors.White);
         FriendsModeTabBorder.BackgroundColor = Colors.Transparent;
-        FriendsModeTabLabel.TextColor = GetThemeColor("Gray600", "#5F636A");
+        FriendsModeTabLabel.SetAppThemeColor(Label.TextColorProperty, GetThemeColor("Gray600"), GetThemeColor("Gray300"));
 
         FriendsModeContainer.IsVisible = false;
         GroupsModeContainer.IsVisible = true;
     }
 
     // ─── Friends actions ─────────────────────────────────────────────────────
+
+    private async void OnListActions(object? sender, EventArgs e)
+    {
+        var groups = _isGroupMode;
+        var options = groups
+            ? new[] { "Enable all", "Disable all" }
+            : new[] { "Import from file", "Export to file", "Enable all", "Disable all" };
+        var choice = await DisplayActionSheet(groups ? "Groups" : "Friends", "Cancel", "Clear list", options);
+        if (_lastIsRunning || groups != _isGroupMode) return;
+        switch (choice)
+        {
+            case "Import from file": OnImportFriendsClicked(sender, e); break;
+            case "Export to file": OnExportFriendsClicked(sender, e); break;
+            case "Enable all": SetEnabledForAll(groups, true); break;
+            case "Disable all": SetEnabledForAll(groups, false); break;
+            case "Clear list" when groups: OnDeleteAllGroupsClicked(sender, e); break;
+            case "Clear list": OnDeleteAllFriendsClicked(sender, e); break;
+        }
+    }
 
     private void OnSearchFriendTextChanged(object? sender, TextChangedEventArgs e) => LoadLists();
 
@@ -693,8 +691,6 @@ public partial class FriendsPage : ContentPage
 #endif
     }
 
-    private void OnEnableAllClicked(object? sender, EventArgs e) => SetEnabledForAll(group: false, enabled: true);
-    private void OnDisableAllClicked(object? sender, EventArgs e) => SetEnabledForAll(group: false, enabled: false);
 
     private void SetEnabledForAll(bool group, bool enabled)
     {
@@ -761,8 +757,6 @@ public partial class FriendsPage : ContentPage
         LoadLists();
     }
 
-    private void OnEnableAllGroupsClicked(object? sender, EventArgs e) => SetEnabledForAll(group: true, enabled: true);
-    private void OnDisableAllGroupsClicked(object? sender, EventArgs e) => SetEnabledForAll(group: true, enabled: false);
 
     private async void OnDeleteAllGroupsClicked(object? sender, EventArgs e)
     {

@@ -63,12 +63,6 @@ public partial class ProfilePage : ContentPage
         SessionState.Changed -= OnSessionStateChanged;
         SessionState.Changed += OnSessionStateChanged;
 
-        this.Opacity = 0;
-        this.TranslationY = 12;
-        await Task.WhenAll(
-            this.FadeTo(1, 280, Easing.SinInOut),
-            this.TranslateTo(0, 0, 280, Easing.SinInOut));
-
 #if ANDROID
         if (!_profileVisible) return;
 #else
@@ -165,8 +159,9 @@ public partial class ProfilePage : ContentPage
     {
         ProfilePhoto.Source = null;
         ProfilePhoto.IsVisible = false;
-        ProfileEmoji.IsVisible = true;
-        AccountNameLabel.Text = "";
+        ProfileFallback.IsVisible = true;
+        AccountNameLabel.Text = "TikTok account";
+        AccountUsernameLabel.IsVisible = false;
         AccountUsernameLabel.Text = "";
         AccountProfileStatus.Text = status;
         AccountProfileStatus.IsVisible = true;
@@ -196,6 +191,7 @@ public partial class ProfilePage : ContentPage
             }
 
             AccountNameLabel.Text = account.DisplayName;
+            AccountUsernameLabel.IsVisible = true;
             AccountUsernameLabel.Text = "@" + account.Username;
             AccountProfileStatus.IsVisible = account.Photo == null;
             AccountProfileStatus.Text = account.Photo == null ? "Profile photo unavailable." : "";
@@ -205,7 +201,7 @@ public partial class ProfilePage : ContentPage
                 ProfilePhoto.Source = ImageSource.FromStream(() => new MemoryStream(photo, writable: false));
                 ProfilePhoto.Clip = new EllipseGeometry { Center = new Point(28, 28), RadiusX = 28, RadiusY = 28 };
                 ProfilePhoto.IsVisible = true;
-                ProfileEmoji.IsVisible = false;
+                ProfileFallback.IsVisible = false;
             }
         }
         catch (Exception)
@@ -235,7 +231,7 @@ public partial class ProfilePage : ContentPage
         {
             ProfilePhoto.Source = ImageSource.FromFile(photoPath);
             ProfilePhoto.IsVisible = true;
-            ProfileEmoji.IsVisible = false;
+            ProfileFallback.IsVisible = false;
             ProfilePhoto.Clip = new EllipseGeometry
             {
                 Center = new Point(28, 28),
@@ -246,7 +242,7 @@ public partial class ProfilePage : ContentPage
         else
         {
             ProfilePhoto.IsVisible = false;
-            ProfileEmoji.IsVisible = true;
+            ProfileFallback.IsVisible = true;
         }
     }
 
@@ -290,18 +286,15 @@ public partial class ProfilePage : ContentPage
     private async Task UpdateLoginButtonStateAsync()
     {
         bool runReady = await SessionRefreshHelper.RefreshAndGetRunReadyAsync(_sessionService);
-        await ApplyLoginButtonStateAsync(runReady);
+        UpdateLoginButtonState(runReady);
     }
 
-    private async Task ApplyLoginButtonStateAsync(bool isSessionValid)
+    private void UpdateLoginButtonState(bool isSessionValid)
     {
-        await LoginButton.FadeTo(0.5, 100);
+        LoginButton.IsVisible = !isSessionValid;
 
         if (isSessionValid)
         {
-            LoginButton.Text = "Session OK";
-            LoginButton.BackgroundColor = GetThemeColor("Success", "#22946E");
-            LoginButton.IsEnabled = false;
             SessionDot.BackgroundColor = GetThemeColor("Success", "#22946E");
             SessionStatusLabel.Text = "Session active";
             var lastCheck = _sessionService.GetLastCheckTime();
@@ -309,20 +302,10 @@ public partial class ProfilePage : ContentPage
         }
         else
         {
-            LoginButton.Text = "Login to TikTok";
-            LoginButton.BackgroundColor = GetThemeColor("Primary", "#FE2C55");
-            LoginButton.IsEnabled = true;
             SessionDot.BackgroundColor = GetThemeColor("Error", "#9C2121");
             SessionStatusLabel.Text = "Not logged in";
-            SessionLastCheckLabel.Text = "Tap below to login";
+            SessionLastCheckLabel.Text = "Sign in to send streak messages.";
         }
-
-        await LoginButton.FadeTo(1.0, 200);
-    }
-
-    private async void UpdateLoginButtonState(bool isSessionValid)
-    {
-        await ApplyLoginButtonStateAsync(isSessionValid);
     }
 
     private async void OnLoginClicked(object? sender, EventArgs e)

@@ -1,7 +1,7 @@
 namespace TiktokStreakSaver.Views;
 
 /// <summary>
-/// Custom floating pill navigation bar.
+/// Bottom navigation bar.
 /// Handles tab switching via Shell routing and manages visual active-state indicators.
 /// </summary>
 [Microsoft.Maui.Controls.Internals.Preserve(AllMembers = true)]
@@ -48,15 +48,15 @@ public partial class FloatingNavBar : ContentView
     private void UpdateVisualState(string activeTab)
     {
         var activeBg = GetThemeColor("PrimarySubtle", "#FFE4EA");
-        var activeText = GetThemeColor("Primary", "#FE2C55");
-        var inactiveText = GetThemeColor("Gray400", "#8B8F96");
+        var activeText = Color.FromArgb("#C71943");
+        var inactiveText = GetThemeColor("Gray500", "#5F636A");
 
         bool isDark = Application.Current?.RequestedTheme == AppTheme.Dark;
         if (isDark)
         {
             activeBg = Color.FromArgb("#3AFE2C55"); // subtle primary tint
-            activeText = GetThemeColor("PrimaryDark", "#FE2C55");
-            inactiveText = GetThemeColor("Gray500", "#5F636A");
+            activeText = Color.FromArgb("#FF819A");
+            inactiveText = GetThemeColor("Gray300", "#B0B4BA");
         }
 
         DashboardIndicator.BackgroundColor = Colors.Transparent;

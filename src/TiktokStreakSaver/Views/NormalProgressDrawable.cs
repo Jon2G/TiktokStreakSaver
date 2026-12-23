@@ -3,9 +3,7 @@ using Microsoft.Maui.Graphics;
 namespace TiktokStreakSaver.Views;
 
 /// <summary>
-/// Custom drawable for the Normal Mode progress bar.
-/// Renders a linear progress bar showing sent messages vs daily target,
-/// using the Primary pink color.
+/// Daily progress around the percentage shown on the dashboard.
 /// </summary>
 [Microsoft.Maui.Controls.Internals.Preserve(AllMembers = true)]
 public class NormalProgressDrawable : IDrawable
@@ -20,30 +18,20 @@ public class NormalProgressDrawable : IDrawable
 
     public void Draw(ICanvas canvas, RectF dirtyRect)
     {
-        var cornerRadius = dirtyRect.Height / 2f;
+        const float stroke = 9;
+        float diameter = Math.Min(dirtyRect.Width, dirtyRect.Height) - stroke;
+        if (diameter <= 0) return;
 
-        canvas.FillColor = IsDarkTheme ? TrackDark : TrackLight;
-        canvas.FillRoundedRectangle(dirtyRect, cornerRadius);
-
-        if (Progress > 0)
+        float x = dirtyRect.Center.X - diameter / 2;
+        float y = dirtyRect.Center.Y - diameter / 2;
+        canvas.StrokeSize = stroke;
+        canvas.StrokeLineCap = LineCap.Round;
+        canvas.StrokeColor = Progress >= 1 ? FillColor : IsDarkTheme ? TrackDark : TrackLight;
+        canvas.DrawEllipse(x, y, diameter, diameter);
+        if (Progress is > 0 and < 1)
         {
-            var fillWidth = Math.Max(cornerRadius * 2, dirtyRect.Width * Progress);
-            var fillRect = new RectF(dirtyRect.X, dirtyRect.Y, fillWidth, dirtyRect.Height);
-
-            canvas.SetShadow(new SizeF(0, 2), 6, FillColor.WithAlpha(0.5f));
-
-            var gradientPaint = new LinearGradientPaint
-            {
-                StartColor = Color.FromArgb("#FF5C7E"),
-                EndColor = FillColor,
-                StartPoint = new Point(0, 0.5),
-                EndPoint = new Point(1, 0.5)
-            };
-            canvas.SetFillPaint(gradientPaint, fillRect);
-
-            canvas.FillRoundedRectangle(fillRect, cornerRadius);
-
-            canvas.SetShadow(SizeF.Zero, 0, Colors.Transparent);
+            canvas.StrokeColor = FillColor;
+            canvas.DrawArc(x, y, diameter, diameter, 90, 90 - 360 * Progress, true, false);
         }
     }
 }
