@@ -7,6 +7,7 @@ using AndroidX.Core.App;
 using Android.Content.PM;
 using Java.Interop;
 using TiktokStreakSaver.Models;
+using TiktokStreakSaver.Streaks;
 using TiktokStreakSaver.Services;
 using TiktokStreakSaver.Platforms.Android;
 using WebView = Android.Webkit.WebView;
@@ -57,6 +58,12 @@ public class StreakService : Service
     public static bool IsRunning => _isRunning;
 
     private int _cooldownSkippedCount = 0;
+    private CancellationTokenSource? _restoreRun;
+    private string? _restoreSummary;
+    private StreakApi? _identitySession;
+    private readonly HashSet<string> _verifiedFriends = new();
+    private readonly HashSet<string> _verifyInInbox = new();
+    private readonly List<string> _renames = new();
 
     private int _failureAttemptsForCurrentFriend;
     private const int MaxSendAttemptsPerFriend = 4;
@@ -79,7 +86,7 @@ public class StreakService : Service
 
     private static void AppLog(string phase, string username, string message)
     {
-        var entry = $"[{DateTime.Now:HH:mm:ss}] [{phase}] [{username}] {message}";
+        var entry = $"[{DeviceClock.WithSeconds(DateTime.Now)}] [{phase}] [{username}] {message}";
         lock (LogLock)
             _logs.Add(entry);
         System.Diagnostics.Debug.WriteLine(entry);
@@ -167,6 +174,7 @@ public class StreakService : Service
 
     public override void OnDestroy()
     {
+        _restoreRun?.Cancel();
         // Safety net: release the run-level mutex if the service is destroyed
         // without CompleteService being called (e.g. system kill while WebView is loading).
         lock (_runLock)
@@ -279,6 +287,89 @@ public class StreakService : Service
         notificationManager?.Notify(NotificationId, builder.Build()!);
     }
 
+    private async Task VerifyFriendsAsync(List<FriendConfig> friends, CancellationToken token)
+    {
+        using var budget = CancellationTokenSource.CreateLinkedTokenSource(token);
+        budget.CancelAfter(TimeSpan.FromSeconds(90));
+        try
+        {
+            UpdateNotification("Verifying TikTok accounts…");
+            var api = _identitySession = AndroidStreaks.Connect();
+            var seen = new HashSet<string>();
+            // Manually entered usernames use the inbox until their first successful send.
+            foreach (var group in friends.Where(f => f.TikTokId != null).Chunk(3))
+            {
+                var verified = await Task.WhenAll(group.Select(f =>
+                    api.IdentityAsync(f.Username, f.TikTokId, budget.Token)));
+                budget.Token.ThrowIfCancellationRequested();
+                if (!api.SameSession) return;
+                foreach (var (friend, result) in group.Zip(verified))
+                {
+                    if (result is not { } account)
+                    {
+                        // The inbox can still verify a direct chat. Never downgrade a
+                        // saved ID to a username, or use this fallback for restores.
+                        if (StreakRecord.IsId(friend.TikTokId) && seen.Add(friend.TikTokId!))
+                            _verifyInInbox.Add(friend.Id);
+                        continue;
+                    }
+                    if (!seen.Add(account.Peer)) continue;
+                    var before = friend.Username;
+                    if (_settingsService?.SaveIdentity(friend, account.Peer, account.Handle) != true) continue;
+                    _verifiedFriends.Add(friend.Id);
+                    if (before == friend.Username) continue;
+                    _renames.Add($"@{before} → @{friend.Username}");
+                    AppLog("RENAME", before, $"Same TikTok account now uses @{friend.Username}");
+                }
+            }
+        }
+        catch (Exception)
+        {
+            AppLog("IDENTITY", "-", "Account check incomplete. Unverified chats will be skipped.");
+        }
+    }
+
+    private async Task CheckRestoresAsync(List<FriendConfig> friends, CancellationToken token)
+    {
+        using var budget = CancellationTokenSource.CreateLinkedTokenSource(token);
+        budget.CancelAfter(TimeSpan.FromSeconds(90));
+        int confirmed = 0, review = 0;
+        try
+        {
+            UpdateNotification("Checking eligible streaks…");
+            var api = _identitySession!;
+            var restorer = AndroidStreaks.Restorer(api);
+            var checks = await api.CheckAsync(friends.Select(f => f.Username), budget.Token,
+                pins: AndroidStreaks.Pins(friends));
+            foreach (var friend in checks.Values)
+            {
+                budget.Token.ThrowIfCancellationRequested();
+                if (_settingsService?.GetAutoRestore() != true) break;
+                if (friend.IsSaved || friend.At(DateTimeOffset.UtcNow.ToUnixTimeSeconds()) == Flame.Unknown)
+                {
+                    review++;
+                    AppLog("RESTORE", friend.Handle, "Could not verify this streak");
+                    continue;
+                }
+                bool StillEnabled() => !_isCancelRequested && _settingsService.GetAutoRestore() &&
+                    _settingsService.GetEnabledFriends().Any(f => !f.IsGroup &&
+                        f.TikTokId == friend.Peer && string.Equals(f.Username, friend.Handle, StringComparison.OrdinalIgnoreCase));
+                var outcome = await restorer.TryAsync(friend, StillEnabled, budget.Token);
+                if (outcome == RestoreResult.Skipped) continue;
+                AppLog("RESTORE", friend.Handle, outcome.ToString());
+                if (outcome == RestoreResult.Restored) confirmed++;
+                else review++;
+            }
+            _restoreSummary = $"{confirmed} restored" + (review > 0 ? $", {review} to check in TikTok" : "");
+        }
+        catch (Exception)
+        {
+            // A failed lookup or restore must not prevent normal messaging.
+            _restoreSummary = $"{confirmed} restored, streak check incomplete";
+        }
+        AppLog("RESTORE", "-", _restoreSummary);
+    }
+
     private async void StartWebViewAutomation()
     {
         try
@@ -289,6 +380,11 @@ public class StreakService : Service
             var isTargetedRetry = _targetFriendIds is { Count: > 0 };
             _runResult = new StreakRunResult { IsTargetedRetry = isTargetedRetry };
             _cooldownSkippedCount = 0;
+            _restoreSummary = null;
+            _verifiedFriends.Clear();
+            _verifyInInbox.Clear();
+            _renames.Clear();
+            _identitySession = null;
             ClearLogs();
 
             _friendsToProcess = new List<FriendConfig>();
@@ -311,7 +407,7 @@ public class StreakService : Service
                 {
                     _cooldownSkippedCount++;
                     AppLog("SKIP", $"@{friend.Username}",
-                        $"Already messaged today at {friend.LastMessageSent.Value:HH:mm}");
+                        $"Already messaged today at {DeviceClock.Time(friend.LastMessageSent.Value)}");
                 }
                 else
                 {
@@ -336,6 +432,33 @@ public class StreakService : Service
 
             AppLog("SYSTEM", "-",
                 $"Starting automation: {_friendsToProcess.Count} to process, {_cooldownSkippedCount} skipped (already sent today)");
+
+            // The send cooldown is independent of restoration. Respect targeted
+            // retries and never include a disabled friend or a group chat.
+            var autoRestore = _settingsService?.GetAutoRestore() == true;
+            var direct = (autoRestore ? allEnabled : _friendsToProcess).Where(f => !f.IsGroup).ToList();
+            if (direct.Count != 0)
+            {
+                if (!NetworkConnectivity.HasWifiOrCellularInternet(this))
+                {
+                    CompleteSkippedNoNetwork();
+                    return;
+                }
+                using var run = new CancellationTokenSource();
+                _restoreRun = run;
+                try
+                {
+                    await VerifyFriendsAsync(direct, run.Token);
+                    if (run.IsCancellationRequested || _isCancelRequested) return;
+                    if (autoRestore && _verifiedFriends.Count > 0)
+                        await CheckRestoresAsync(direct.Where(f => _verifiedFriends.Contains(f.Id)).ToList(), run.Token);
+                    if (run.IsCancellationRequested || _isCancelRequested) return;
+                }
+                finally
+                {
+                    if (_restoreRun == run) _restoreRun = null;
+                }
+            }
 
             if (_friendsToProcess.Count == 0)
             {
@@ -500,6 +623,13 @@ public class StreakService : Service
         if (_isCancelRequested) return;
 
         var friend = _friendsToProcess![_currentFriendIndex];
+        if (!friend.IsGroup && (_identitySession?.SameSession != true ||
+            (friend.TikTokId != null && !_verifiedFriends.Contains(friend.Id) && !_verifyInInbox.Contains(friend.Id))))
+        {
+            _allowSendRetries = false;
+            OnMessageResult(friend.Username, false, "Could not verify the original TikTok account. Message skipped.");
+            return;
+        }
         string message;
 
         if (_shuffledNormalMessages != null && _shuffledNormalMessages.Count > 0)
@@ -544,7 +674,7 @@ public class StreakService : Service
         }
 
         _allowSendRetries = true;
-        var js = GetFriendMessageScript(target, message, friend.IsGroup);
+        var js = GetFriendMessageScript(target, message, friend.IsGroup, friend.TikTokId);
         _webView?.EvaluateJavascript(js, null);
     }
 
@@ -575,7 +705,7 @@ public class StreakService : Service
         AppLog("SYSTEM", "-", $"Chat priority applied: {priority}");
     }
 
-    private string GetFriendMessageScript(string target, string message, bool isGroup)
+    private string GetFriendMessageScript(string target, string message, bool isGroup, string? peer)
     {
         // Escape special characters for JavaScript string literals
         target ??= string.Empty;
@@ -583,7 +713,8 @@ public class StreakService : Service
         var escapedTarget = target.Replace("\\", "\\\\").Replace("'", "\\'").Replace("\"", "\\\"");
         var escapedMessage = message.Replace("\\", "\\\\").Replace("'", "\\'").Replace("\"", "\\\"").Replace("\n", "\\n");
 
-        var automationScript = this._baseScript.Replace("[UserName]", escapedTarget);
+        var automationScript = this._baseScript.Replace("[PeerId]", isGroup ? "" : peer ?? "inbox");
+        automationScript = automationScript.Replace("[UserName]", escapedTarget);
         automationScript = automationScript.Replace("[Message]", escapedMessage);
         automationScript = automationScript.Replace("[IsGroup]", isGroup ? "true" : "false");
         return automationScript;
@@ -596,9 +727,10 @@ public class StreakService : Service
 
         // The JS callback reports the target it was given: a username for DMs, or the
         // display name for groups (groups have no @handle on TikTok).
-        var friend = _friendsToProcess.FirstOrDefault(f =>
-            (f.IsGroup && f.DisplayName.Equals(username, StringComparison.OrdinalIgnoreCase)) ||
-            (!f.IsGroup && f.Username.Equals(username, StringComparison.OrdinalIgnoreCase)));
+        if (_currentFriendIndex >= _friendsToProcess.Count) return;
+        var current = _friendsToProcess[_currentFriendIndex];
+        var friend = string.Equals(current.IsGroup ? current.DisplayName : current.Username,
+            username, StringComparison.OrdinalIgnoreCase) ? current : null;
 
         if (friend == null)
         {
@@ -638,7 +770,8 @@ public class StreakService : Service
         if (!success)
         {
             _failureAttemptsForCurrentFriend++;
-            if (_allowSendRetries && _failureAttemptsForCurrentFriend < MaxSendAttemptsPerFriend)
+            if (_allowSendRetries && error != "Send unconfirmed. Check TikTok before retrying." &&
+                _failureAttemptsForCurrentFriend < MaxSendAttemptsPerFriend)
             {
                 AppLog("RETRY", label,
                     $"Attempt {_failureAttemptsForCurrentFriend}/{MaxSendAttemptsPerFriend}: {error}");
@@ -689,7 +822,22 @@ public class StreakService : Service
             ErrorMessage = null
         });
 
+        if (!friend.IsGroup && friend.TikTokId == null && _identitySession is { } session)
+            _ = RememberSentAccountAsync(friend, session);
         AdvanceToNextFriend(username);
+    }
+
+    private async Task RememberSentAccountAsync(FriendConfig friend, StreakApi session)
+    {
+        try
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(12));
+            var account = await session.IdentityAsync(friend.Username, null, timeout.Token);
+            if (account is { } match && session.SameSession && !_isCancelRequested &&
+                _settingsService?.SaveIdentity(friend, match.Peer, match.Handle) == true) return;
+        }
+        catch (Exception) { /* A profile lookup must never retry a sent message. */ }
+        AppLog("IDENTITY", friend.Username, "Message sent. Account ID unavailable, keeping username lookup.");
     }
 
     private void AdvanceToNextFriend(string username)
@@ -778,6 +926,7 @@ public class StreakService : Service
 
     private void CompleteService(bool success, string message)
     {
+        _restoreRun?.Cancel();
         try
         {
             // Update run result
@@ -822,6 +971,8 @@ public class StreakService : Service
             string finalText = summaryParts.Count > 0
                 ? $"Done: {string.Join(", ", summaryParts)}"
                 : $"Stopped: {message}";
+            if (_restoreSummary != null) finalText += $" · {_restoreSummary}";
+            if (_renames.Count > 0) finalText += $" · Username changed: {string.Join(", ", _renames)}";
 
             var finalNotification = new NotificationCompat.Builder(this, StatusChannelId)
                 .SetContentTitle("TikTok Streak Saver")
@@ -949,7 +1100,7 @@ public class StreakService : Service
         [Export("log")]
         public void Log(string message)
         {
-            var entry = $"[{DateTime.Now:HH:mm:ss}] {message}";
+            var entry = $"[{DeviceClock.WithSeconds(DateTime.Now)}] {message}";
             lock (LogLock)
                 StreakService._logs.Add(entry);
             global::Android.Util.Log.Debug("StreakJS", message);

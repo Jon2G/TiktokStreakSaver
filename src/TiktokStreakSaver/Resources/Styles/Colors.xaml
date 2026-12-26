@@ -10,13 +10,9 @@
     <Color x:Key="Primary">#FE2C55</Color>
     <Color x:Key="PrimaryDark">#FE2C55</Color>
     <Color x:Key="PrimaryDarkText">#FFFFFF</Color>
-    <Color x:Key="Secondary">#25F4EE</Color>
-    <Color x:Key="SecondaryDarkText">#25F4EE</Color>
     <Color x:Key="Tertiary">#FE2C55</Color>
 
-    <!-- Softer primary for subtle tints and backgrounds -->
-    <Color x:Key="PrimaryLight">#FFF0F3</Color>
-    <Color x:Key="PrimarySubtle">#FFE4EA</Color>
+    <Color x:Key="PrimarySubtle">#F2F3F5</Color>
 
     <Color x:Key="White">White</Color>
     <Color x:Key="Black">Black</Color>
@@ -53,7 +49,6 @@
     <Color x:Key="OverlayDark">#CC000000</Color>
 
     <SolidColorBrush x:Key="PrimaryBrush" Color="{StaticResource Primary}"/>
-    <SolidColorBrush x:Key="SecondaryBrush" Color="{StaticResource Secondary}"/>
     <SolidColorBrush x:Key="TertiaryBrush" Color="{StaticResource Tertiary}"/>
     <SolidColorBrush x:Key="WhiteBrush" Color="{StaticResource White}"/>
     <SolidColorBrush x:Key="BlackBrush" Color="{StaticResource Black}"/>

@@ -123,7 +123,7 @@
                            Style="{StaticResource SectionLabel}" 
                            TextColor="{AppThemeBinding Light={StaticResource Gray600}, Dark={StaticResource Gray400}}" 
                            FontSize="12"/>
-                    <Label Text="All operations execute locally on your device. Zero credentials or messaging session keys are extracted or broadcasted remotely. Background automations require battery exemptions and exact-alarm scheduling to function reliably." 
+                    <Label Text="Settings and run history are stored on your device. TikTok receives your session cookie, required account/chat IDs, and configured message text when you use those features. GitHub receives update-check and download requests. The developer operates no servers and receives no app traffic. Android background runs may need battery and exact-alarm permissions."
                            Style="{StaticResource DataLabel}" 
                            LineBreakMode="WordWrap" 
                            FontSize="12"/>

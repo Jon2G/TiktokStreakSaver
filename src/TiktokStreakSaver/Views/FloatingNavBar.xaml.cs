@@ -1,7 +1,7 @@
 namespace TiktokStreakSaver.Views;
 
 /// <summary>
-/// Custom floating pill navigation bar.
+/// Bottom navigation bar.
 /// Handles tab switching via Shell routing and manages visual active-state indicators.
 /// </summary>
 [Microsoft.Maui.Controls.Internals.Preserve(AllMembers = true)]
@@ -24,6 +24,16 @@ public partial class FloatingNavBar : ContentView
     public FloatingNavBar()
     {
         InitializeComponent();
+        foreach (var tab in Tabs.Children.OfType<VerticalStackLayout>())
+        {
+            var index = Grid.GetColumn(tab);
+            var tap = new TapGestureRecognizer();
+            tap.Tapped += (_, _) => SelectTab(index);
+            var pan = new PanGestureRecognizer();
+            pan.PanUpdated += (_, e) => DragTab(index, tab.Width, e);
+            tab.GestureRecognizers.Add(tap);
+            tab.GestureRecognizers.Add(pan);
+        }
     }
 
     protected override void OnParentSet()
@@ -47,17 +57,9 @@ public partial class FloatingNavBar : ContentView
 
     private void UpdateVisualState(string activeTab)
     {
-        var activeBg = GetThemeColor("PrimarySubtle", "#FFE4EA");
-        var activeText = GetThemeColor("Primary", "#FE2C55");
-        var inactiveText = GetThemeColor("Gray400", "#8B8F96");
-
+        var accent = GetThemeColor("Primary", "#FE2C55");
         bool isDark = Application.Current?.RequestedTheme == AppTheme.Dark;
-        if (isDark)
-        {
-            activeBg = Color.FromArgb("#3AFE2C55"); // subtle primary tint
-            activeText = GetThemeColor("PrimaryDark", "#FE2C55");
-            inactiveText = GetThemeColor("Gray500", "#5F636A");
-        }
+        var inactiveText = isDark ? GetThemeColor("Gray300", "#B0B4BA") : GetThemeColor("Gray500", "#5F636A");
 
         DashboardIndicator.BackgroundColor = Colors.Transparent;
         HistoryIndicator.BackgroundColor = Colors.Transparent;
@@ -88,42 +90,54 @@ public partial class FloatingNavBar : ContentView
             default:
                 activeIndicator = DashboardIndicator; activeIcon = DashboardIcon; activeLabel = DashboardLabel; break;
         }
-        activeIndicator.BackgroundColor = activeBg;
-        activeIcon.Fill = new SolidColorBrush(activeText);
-        activeLabel.TextColor = activeText;
+        activeIndicator.BackgroundColor = accent;
+        activeIcon.Fill = new SolidColorBrush(Colors.White);
+        activeLabel.TextColor = isDark ? Colors.White : Colors.Black;
     }
 
-    private async void OnDashboardTapped(object? sender, TappedEventArgs e)
+    private static readonly string[] TabNames = ["Dashboard", "History", "Friends", "Profile"];
+    private int _preview = -1;
+
+    // Page swipes move one tab. The navigation bar can be dragged across several.
+    public void AttachSwipes(View surface)
     {
-        if (CurrentTab == "Dashboard") return;
-        await AnimatePress(DashboardIndicator);
-        await Shell.Current.GoToAsync("//DashboardPage");
+        foreach (var direction in new[] { SwipeDirection.Left, SwipeDirection.Right })
+        {
+            var swipe = new SwipeGestureRecognizer { Direction = direction, Threshold = 80 };
+            swipe.Swiped += (_, _) =>
+            {
+                var index = Array.IndexOf(TabNames, CurrentTab);
+                SelectTab(index + (direction == SwipeDirection.Left ? 1 : -1));
+            };
+            surface.GestureRecognizers.Add(swipe);
+        }
     }
 
-    private async void OnHistoryTapped(object? sender, TappedEventArgs e)
+    private void DragTab(int start, double width, PanUpdatedEventArgs e)
     {
-        if (CurrentTab == "History") return;
-        await AnimatePress(HistoryIndicator);
-        await Shell.Current.GoToAsync("//HistoryPage");
+        if (e.StatusType == GestureStatus.Running && width > 0)
+        {
+            if (_preview < 0 && Math.Abs(e.TotalX) <= Math.Abs(e.TotalY)) return;
+            var index = Math.Clamp(start + (int)Math.Round(e.TotalX / width), 0, TabNames.Length - 1);
+            if (_preview == index) return;
+            _preview = index;
+            UpdateVisualState(TabNames[index]);
+        }
+        else if (e.StatusType is GestureStatus.Completed or GestureStatus.Canceled)
+        {
+            var target = _preview;
+            _preview = -1;
+            UpdateVisualState(CurrentTab);
+            if (e.StatusType == GestureStatus.Completed && target >= 0) SelectTab(target);
+        }
     }
 
-    private async void OnFriendsTapped(object? sender, TappedEventArgs e)
+    private void SelectTab(int index)
     {
-        if (CurrentTab == "Friends") return;
-        await AnimatePress(FriendsIndicator);
-        await Shell.Current.GoToAsync("//FriendsPage");
-    }
-
-    private async void OnProfileTapped(object? sender, TappedEventArgs e)
-    {
-        if (CurrentTab == "Profile") return;
-        await AnimatePress(ProfileIndicator);
-        await Shell.Current.GoToAsync("//ProfilePage");
-    }
-
-    private static async Task AnimatePress(View target)
-    {
-        await target.ScaleTo(0.85, 60, Easing.CubicIn);
-        await target.ScaleTo(1.0, 100, Easing.CubicOut);
+        if (index < 0 || index >= TabNames.Length || TabNames[index] == CurrentTab) return;
+        var bar = Shell.Current.CurrentItem;
+        var target = bar.Items.FirstOrDefault(tab => tab.Items.Any(page => page.Route == TabNames[index] + "Page"));
+        if (target != null && bar.CurrentItem != target)
+            bar.CurrentItem = target;
     }
 }

@@ -15,6 +15,7 @@ public partial class HistoryPage : ContentPage
     public HistoryPage()
     {
         InitializeComponent();
+        BottomNav.AttachSwipes(PageBody);
         _settingsService = new SettingsService();
         _chartDrawable = new SuccessRateDrawable();
         SuccessChartView.Drawable = _chartDrawable;
@@ -27,30 +28,32 @@ public partial class HistoryPage : ContentPage
         return Color.FromArgb(fallbackHex);
     }
 
-    protected override async void OnAppearing()
+    protected override void OnAppearing()
     {
         base.OnAppearing();
-        this.Opacity = 0;
-        this.TranslationY = 12;
-        await Task.WhenAll(
-            this.FadeTo(1, 280, Easing.SinInOut),
-            this.TranslateTo(0, 0, 280, Easing.SinInOut));
-
-        LoadStats();
+#if ANDROID
+        DeviceClock.Changed -= LoadHistory;
+        DeviceClock.Changed += LoadHistory;
+#endif
         LoadHistory();
     }
 
+#if ANDROID
+    protected override void OnDisappearing()
+    {
+        DeviceClock.Changed -= LoadHistory;
+        base.OnDisappearing();
+    }
+#endif
+
     private void OnRefreshing(object? sender, EventArgs e)
     {
-        LoadStats();
         LoadHistory();
         MainRefreshView.IsRefreshing = false;
     }
 
-    private void LoadStats()
+    private void LoadStats(List<StreakRunResult> history)
     {
-        var history = _settingsService.GetRunHistory();
-
         int totalMessages = history.Sum(r => r.FriendResults?.Count ?? 0);
         int successMessages = history.Sum(r => r.FriendResults?.Count(f => f.Success) ?? 0);
         float rate = totalMessages > 0 ? (float)successMessages / totalMessages : 0;
@@ -97,9 +100,18 @@ public partial class HistoryPage : ContentPage
         }
     }
 
+    private (DateTime, bool, string?, int, int)[]? _renderedRuns;
+    private string? _renderedClock;
+
     private void LoadHistory()
     {
         var allHistory = _settingsService.GetRunHistory();
+        LoadStats(allHistory);
+        var rows = allHistory.Select(run => (run.RunTime, run.Success, run.ErrorMessage,
+            run.FriendResults.Count, run.FriendResults.Count(r => r.Success))).ToArray();
+        if (_renderedClock == DeviceClock.Pattern && _renderedRuns != null && rows.SequenceEqual(_renderedRuns)) return;
+        _renderedClock = DeviceClock.Pattern;
+        _renderedRuns = rows;
         var itemsToRemove = HistoryContainer.Children.Where(c => c != NoHistoryLabel).ToList();
         foreach (var item in itemsToRemove) HistoryContainer.Children.Remove(item);
         NoHistoryLabel.IsVisible = allHistory.Count == 0;
@@ -120,14 +132,8 @@ public partial class HistoryPage : ContentPage
     private View CreateHistoryView(StreakRunResult run)
     {
         var statusColor = run.Success ? Color.FromArgb("#22C55E") : GetThemeColor("Error", "#9C2121");
-        var border = new Border
-        {
-            StrokeThickness = 0,
-            StrokeShape = new RoundRectangle { CornerRadius = 16 },
-            Padding = new Thickness(14, 12),
-            Margin = new Thickness(0, 4)
-        };
-        border.SetAppThemeColor(Border.BackgroundColorProperty, GetThemeColor("Gray100", "#F3F4F6"), GetThemeColor("Gray900", "#111827"));
+        var divider = new BoxView { HeightRequest = 1 };
+        divider.SetAppThemeColor(BoxView.ColorProperty, GetThemeColor("BorderColorLight"), GetThemeColor("BorderColorDark"));
 
         var grid = new Grid
         {
@@ -151,7 +157,7 @@ public partial class HistoryPage : ContentPage
         };
         grid.Children.Add(statusDot);
         var infoStack = new VerticalStackLayout { Spacing = 3 };
-        infoStack.Children.Add(new Label { Text = run.RunTime.ToString("MMM dd, HH:mm"), FontSize = 15, FontFamily = "InterMedium" });
+        infoStack.Children.Add(new Label { Text = DeviceClock.WithDate(run.RunTime), FontSize = 15, FontFamily = "InterMedium" });
 
         var successCount = run.FriendResults.Count(r => r.Success);
         var totalCount = run.FriendResults.Count;
@@ -162,9 +168,9 @@ public partial class HistoryPage : ContentPage
             {
                 var hStack = new HorizontalStackLayout { Spacing = 16 };
                 var l1 = new Label { Text = $"{successCount}/{totalCount} sent", FontSize = 13 };
-                l1.SetAppThemeColor(Label.TextColorProperty, GetThemeColor("Gray400"), GetThemeColor("Gray400"));
+                l1.SetAppThemeColor(Label.TextColorProperty, GetThemeColor("Gray500"), GetThemeColor("Gray300"));
                 var l2 = new Label { Text = $"{skippedCount} skipped", FontSize = 13 };
-                l2.SetAppThemeColor(Label.TextColorProperty, GetThemeColor("Gray400"), GetThemeColor("Gray400"));
+                l2.SetAppThemeColor(Label.TextColorProperty, GetThemeColor("Gray500"), GetThemeColor("Gray300"));
                 hStack.Children.Add(l1);
                 hStack.Children.Add(l2);
                 infoStack.Children.Add(hStack);
@@ -172,7 +178,7 @@ public partial class HistoryPage : ContentPage
             else
             {
                 var infoLabel = new Label { Text = $"{successCount}/{totalCount} messages sent", FontSize = 13 };
-                infoLabel.SetAppThemeColor(Label.TextColorProperty, GetThemeColor("Gray400"), GetThemeColor("Gray400"));
+                infoLabel.SetAppThemeColor(Label.TextColorProperty, GetThemeColor("Gray500"), GetThemeColor("Gray300"));
                 infoStack.Children.Add(infoLabel);
             }
         }
@@ -184,8 +190,8 @@ public partial class HistoryPage : ContentPage
 
         Grid.SetColumn(infoStack, 1);
         grid.Children.Add(infoStack);
-        border.Content = grid;
-        return border;
+        grid.Padding = new Thickness(0, 14);
+        return new VerticalStackLayout { Children = { divider, grid } };
     }
 
     private async void OnClearHistoryClicked(object? sender, EventArgs e)
@@ -208,7 +214,6 @@ public partial class HistoryPage : ContentPage
         _settingsService.ClearRunHistory();
         ClearPlatformLogs();
         LoadHistory();
-        LoadStats();
     }
 
     private static bool HasLogsToClear()

@@ -46,7 +46,7 @@ public partial class LoginPage : ContentPage
 
         if (TikTokWebViewHelper.TryConfigureWebView(TikTokWebView, desktopUa))
         {
-            TikTokWebView.Source = TikTokWebViewHelper.LoginUrl;
+            OpenLoginPage();
             return;
         }
 
@@ -58,12 +58,27 @@ public partial class LoginPage : ContentPage
 
             TikTokWebView.HandlerChanged -= _webViewHandlerChanged;
             _webViewHandlerChanged = null;
-            TikTokWebView.Source = TikTokWebViewHelper.LoginUrl;
+            OpenLoginPage();
         };
         TikTokWebView.HandlerChanged += _webViewHandlerChanged;
 #else
         TikTokWebView.Source = TikTokWebViewHelper.LoginUrl;
 #endif
+    }
+
+    private void OpenLoginPage()
+    {
+#if ANDROID
+        // Fit the desktop sign-in header on narrow screens. Leave the sending WebView alone.
+        if (TikTokWebView.Handler?.PlatformView is Android.Webkit.WebView web)
+        {
+            web.Settings.UseWideViewPort = true;
+            web.Settings.LoadWithOverviewMode = true;
+            web.Settings.BuiltInZoomControls = true;
+            web.Settings.DisplayZoomControls = false;
+        }
+#endif
+        TikTokWebView.Source = TikTokWebViewHelper.LoginUrl;
     }
 
     private void OnWebViewNavigating(object? sender, WebNavigatingEventArgs e)

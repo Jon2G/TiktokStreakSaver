@@ -7,6 +7,24 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Added
+
+- Import selected one-to-one streaks from TikTok with friends' usernames and display names when available.
+- The Friends tab shows each streak's day count and flame, with separate totals for active and gray streaks.
+- When a status check fails, saved results show a “Last known” label and the time of the last successful check.
+- Restore eligible one-to-one streaks manually or automatically. Auto-restore is on by default and can be turned off in Profile.
+- See how many restores remain for each streak when TikTok provides a count.
+- Dashboard and Profile show the signed-in TikTok account's display name and photo. Profile also shows the username.
+
+### Changed
+
+- Streak Saver matches friends by TikTok user ID and flags username changes so messages stay with the same account.
+- The privacy policy explains how streak checks, imports, and restores use the TikTok session cookie.
+
+### Fixed
+
+- Standalone Debug APKs now include the app assemblies needed to launch without an IDE.
+
 ## [2.3.0] - 2026-12-07
 
 ### Added

@@ -56,7 +56,7 @@ public partial class AboutPopupPage : ContentPage
         string bg        = isDark ? "#121212" : "#F2F2F2";
         string fg        = isDark ? "#FFFFFF" : "#000000";
         string fgMuted   = isDark ? "#92979E" : "#666666";
-        string accent    = isDark ? "#FF6B7F" : "#FE2C55";
+        const string accent = "#FE2C55";
         string cardBg    = isDark ? "#282828" : "#FFFFFF";
         string divider   = isDark ? "#3F3F3F" : "#E1E8ED";
         string utilBg    = isDark ? "#1E1E1E" : "#F4F4F4";

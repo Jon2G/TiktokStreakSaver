@@ -24,6 +24,12 @@ namespace TiktokStreakSaver
             RequestNotificationPermission();
         }
 
+        protected override void OnResume()
+        {
+            base.OnResume();
+            Services.DeviceClock.Refresh();
+        }
+
         private void CreateNotificationChannel()
         {
             if (Build.VERSION.SdkInt >= BuildVersionCodes.O)

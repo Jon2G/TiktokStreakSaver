@@ -16,6 +16,13 @@ public class FriendConfig
     /// </summary>
     public string Username { get; set; } = string.Empty;
 
+#if ANDROID
+    // Local binding survives handle changes, cache eviction and sign-in refresh.
+    public string? TikTokId { get; set; }
+    public string? PreviousUsername { get; set; }
+    public long HandleCheckedAt { get; set; }
+#endif
+
     /// <summary>
     /// Display name for easier identification
     /// </summary>

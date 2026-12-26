@@ -2,7 +2,6 @@ using Microsoft.Maui.Controls.Shapes;
 using TiktokStreakSaver.Models;
 using TiktokStreakSaver.Services;
 using TiktokStreakSaver.Services.Storage;
-using TiktokStreakSaver.Views;
 
 namespace TiktokStreakSaver.Pages;
 
@@ -14,26 +13,27 @@ public partial class DashboardPage : ContentPage
 #if ANDROID
     private readonly UpdateService _updateService;
     private bool _isCheckingForUpdates = false;
+    private CancellationTokenSource? _greetingRequest;
 #endif
     private bool _isAppInForeground = false;
     private bool _suppressMessagePersist;
     private bool _messageSettingsLoaded;
     private string _messageDraft = string.Empty;
     private IDispatcherTimer? _statusTimer;
-    private readonly NormalProgressDrawable _normalProgressDrawable;
     private string _lastLiveLogText = string.Empty;
 
     public DashboardPage()
     {
         InitializeComponent();
+        BottomNav.AttachSwipes(PageBody);
         _settingsService = new SettingsService();
         _sessionService = new SessionService();
 #if ANDROID
         _updateService = new UpdateService();
+        GreetingLabel.Text = "Home";
+        GreetingLabel.LineBreakMode = LineBreakMode.TailTruncation;
+        GreetingLabel.MaxLines = 1;
 #endif
-
-        _normalProgressDrawable = new NormalProgressDrawable();
-        OverviewProgressGraphicsView.Drawable = _normalProgressDrawable;
     }
 
     private void OnSessionStateChanged(object? sender, EventArgs e)
@@ -75,20 +75,12 @@ public partial class DashboardPage : ContentPage
         NextRunTitleLabel.Text = "Automation";
 #endif
 
-        this.Opacity = 0;
-        this.TranslationY = 12;
-        await Task.WhenAll(
-            this.FadeTo(1, 280, Easing.SinInOut),
-            this.TranslateTo(0, 0, 280, Easing.SinInOut));
-
-        GreetingLabel.Text = $"Hi, {_sessionService.GetDisplayName()}";
-
-        LoadProfilePhoto();
         await RefreshSessionUiAsync();
         LoadSettings();
-        UpdateStatus();
+        OnStatusTimerTick(null, EventArgs.Empty);
 
         await EvaluatePermissionsAsync();
+        if (!_isAppInForeground) return;
 
         if (_statusTimer == null)
         {
@@ -97,7 +89,6 @@ public partial class DashboardPage : ContentPage
             _statusTimer.Tick += OnStatusTimerTick;
         }
         _statusTimer.Start();
-        OnStatusTimerTick(null, EventArgs.Empty);
 
         _ = CheckStartupPopupAsync();
     }
@@ -110,6 +101,10 @@ public partial class DashboardPage : ContentPage
         PersistMessageText();
         base.OnDisappearing();
         _isAppInForeground = false;
+#if ANDROID
+        _greetingRequest?.Cancel();
+        _greetingRequest = null;
+#endif
         SessionState.Changed -= OnSessionStateChanged;
         if (_statusTimer != null)
         {
@@ -119,6 +114,40 @@ public partial class DashboardPage : ContentPage
         }
     }
 
+#if ANDROID
+    private async Task LoadGreetingAsync(bool signedIn, bool refresh)
+    {
+        _greetingRequest?.Cancel();
+        using var request = new CancellationTokenSource();
+        _greetingRequest = request;
+        try
+        {
+            if (!refresh || !signedIn)
+            {
+                GreetingLabel.Text = "Home";
+                ProfileAvatarImage.Source = null;
+                ProfileAvatarImage.IsVisible = false;
+                ProfileAvatarFallback.IsVisible = true;
+            }
+            if (!signedIn) return;
+            var account = await Platforms.Android.Services.AndroidTikTokAccount.LoadAsync(request.Token, refresh);
+            if (request.IsCancellationRequested || account == null) return;
+            GreetingLabel.Text = $"Hi, {account.DisplayName}";
+            ProfileAvatarImage.Source = account.Photo is { } bytes
+                ? ImageSource.FromStream(() => new MemoryStream(bytes, writable: false)) : null;
+            ProfileAvatarImage.IsVisible = account.Photo != null;
+            ProfileAvatarFallback.IsVisible = account.Photo == null;
+        }
+        catch (Exception)
+        {
+            // Profile availability must never block the dashboard or the scheduler.
+        }
+        finally
+        {
+            if (_greetingRequest == request) _greetingRequest = null;
+        }
+    }
+#else
     private void LoadProfilePhoto()
     {
         var photoPath = _sessionService.GetProfileImagePath();
@@ -126,7 +155,7 @@ public partial class DashboardPage : ContentPage
         {
             ProfileAvatarImage.Source = ImageSource.FromFile(photoPath);
             ProfileAvatarImage.IsVisible = true;
-            ProfileAvatarEmoji.IsVisible = false;
+            ProfileAvatarFallback.IsVisible = false;
             ProfileAvatarImage.Clip = new EllipseGeometry
             {
                 Center = new Point(22, 22),
@@ -137,9 +166,10 @@ public partial class DashboardPage : ContentPage
         else
         {
             ProfileAvatarImage.IsVisible = false;
-            ProfileAvatarEmoji.IsVisible = true;
+            ProfileAvatarFallback.IsVisible = true;
         }
     }
+#endif
 
     private void UpdateSessionIndicator(bool runReady)
     {
@@ -148,10 +178,16 @@ public partial class DashboardPage : ContentPage
         MasterRunButton.Text = runReady ? "Run Now" : "Login Required";
     }
 
-    private async Task RefreshSessionUiAsync()
+    private async Task RefreshSessionUiAsync(bool refreshProfile = false)
     {
         bool runReady = await SessionRefreshHelper.RefreshAndGetRunReadyAsync(_sessionService);
         UpdateSessionIndicator(runReady);
+#if ANDROID
+        if (_isAppInForeground) _ = LoadGreetingAsync(runReady, refreshProfile);
+#else
+        GreetingLabel.Text = $"Hi, {_sessionService.GetDisplayName()}";
+        LoadProfilePhoto();
+#endif
     }
 
     private void OnStatusTimerTick(object? sender, EventArgs e)
@@ -328,7 +364,7 @@ public partial class DashboardPage : ContentPage
             var timeSince = DateTime.Now - lastRun.Value;
             if (timeSince.TotalMinutes < 60) LastRunLabel.Text = $"{(int)timeSince.TotalMinutes} minutes ago";
             else if (timeSince.TotalHours < 24) LastRunLabel.Text = $"{(int)timeSince.TotalHours} hours ago";
-            else LastRunLabel.Text = lastRun.Value.ToString("MMM dd, HH:mm");
+            else LastRunLabel.Text = DeviceClock.WithDate(lastRun.Value);
         }
         else LastRunLabel.Text = "Never";
 
@@ -384,17 +420,9 @@ public partial class DashboardPage : ContentPage
         }
 
         int remainingToday = Math.Max(0, currentEnabledFriends.Count - sentToday);
-        string progressText = $"{sentToday}/{currentEnabledFriends.Count}";
-        float progressFraction = currentEnabledFriends.Count > 0 ? (float)sentToday / currentEnabledFriends.Count : 0f;
-
         OverviewSentLabel.Text = sentToday.ToString();
         OverviewSuccessLabel.Text = ranToday ? $"{successPercent}%" : "--";
         OverviewRemainingLabel.Text = remainingToday.ToString();
-
-        OverviewProgressLabel.Text = progressText;
-        _normalProgressDrawable.Progress = progressFraction;
-        _normalProgressDrawable.IsDarkTheme = Application.Current?.RequestedTheme == AppTheme.Dark;
-        OverviewProgressGraphicsView.Invalidate();
 
 #if ANDROID
         RetryFailedButton.IsVisible = GetRetryableFailedFriendIds(history, currentEnabledFriends).Count > 0;
@@ -445,7 +473,7 @@ public partial class DashboardPage : ContentPage
         if (timeUntil.TotalMinutes < 60)
             return $"In {(int)timeUntil.TotalMinutes} min";
 
-        var time = nextRun.ToString("HH:mm");
+        var time = DeviceClock.Time(nextRun);
         var nextDate = nextRun.Date;
         var today = now.Date;
 
@@ -596,9 +624,7 @@ public partial class DashboardPage : ContentPage
 
     private async void OnRefreshing(object? sender, EventArgs e)
     {
-        GreetingLabel.Text = $"Hi, {_sessionService.GetDisplayName()}";
-        LoadProfilePhoto();
-        await RefreshSessionUiAsync();
+        await RefreshSessionUiAsync(refreshProfile: true);
         LoadSettings();
         UpdateStatus();
         await EvaluatePermissionsAsync();

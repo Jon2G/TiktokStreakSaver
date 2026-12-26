@@ -19,6 +19,8 @@
 
   <ItemGroup>
     <Compile Include="..\TiktokStreakSaver\Services\ScheduleTimeCalculator.cs" Link="ScheduleTimeCalculator.cs" />
+    <Compile Include="..\TiktokStreakSaver\Platforms\Android\Services\Streaks\*.cs"
+             Exclude="..\TiktokStreakSaver\Platforms\Android\Services\Streaks\AndroidStreaks.cs" />
   </ItemGroup>
 
 </Project>

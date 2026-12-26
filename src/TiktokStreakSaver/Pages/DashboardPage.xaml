@@ -13,20 +13,16 @@
 
         <RefreshView x:Name="MainRefreshView" Refreshing="OnRefreshing">
             <ScrollView x:Name="DashboardScrollView">
-            <VerticalStackLayout Padding="20" Spacing="16">
+            <VerticalStackLayout x:Name="PageBody" Padding="20" Spacing="16">
 
                 <!-- ─── Header ─── -->
-                <Grid ColumnDefinitions="*, Auto" Margin="0,8,0,0">
+                <Grid ColumnDefinitions="*, Auto" ColumnSpacing="12" Margin="0,8,0,2">
                     <VerticalStackLayout Grid.Column="0" Spacing="2">
                         <Label x:Name="GreetingLabel"
-                               Text="Hi, User"
+                               Text="Home"
                                Style="{StaticResource PageTitleLabel}"
                                HorizontalOptions="Start"/>
-                        <Label Text="TikTok Streak Automation"
-                               FontFamily="InterRegular"
-                               FontSize="13"
-                               TextColor="{AppThemeBinding Light={StaticResource Gray400}, Dark={StaticResource Gray400}}"
-                               HorizontalOptions="Start"/>
+                        <Label Text="Streak Saver" Style="{StaticResource DataLabel}"/>
                     </VerticalStackLayout>
 
                     <Grid Grid.Column="1" WidthRequest="44" HeightRequest="44" VerticalOptions="Center">
@@ -41,10 +37,11 @@
                                    Aspect="AspectFill"
                                    WidthRequest="44" HeightRequest="44"/>
                         </Border>
-                        <Label x:Name="ProfileAvatarEmoji"
-                               Text="🎵" FontSize="20"
-                               HorizontalOptions="Center" VerticalOptions="Center"
-                               IsVisible="False"/>
+                        <Path x:Name="ProfileAvatarFallback"
+                               Data="M12,2 A5,5 0 1 1 12,12 A5,5 0 1 1 12,2 M2,22 C2,11 22,11 22,22 Z"
+                               Fill="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray300}}"
+                               Aspect="Uniform" WidthRequest="22" HeightRequest="22"
+                               HorizontalOptions="Center" VerticalOptions="Center"/>
                     </Grid>
                 </Grid>
 
@@ -52,66 +49,77 @@
                 <VerticalStackLayout Spacing="16">
 
                     <!-- Daily Automation Progress -->
-                    <Border Style="{StaticResource SectionCard}">
-                        <VerticalStackLayout Spacing="14">
-                            <Grid ColumnDefinitions="*, Auto">
-                                <Label Text="Daily Automation Progress" Style="{StaticResource SectionLabel}"/>
-                                <Border Grid.Column="1"
-                                        StrokeThickness="0"
-                                        StrokeShape="RoundRectangle 8"
-                                        BackgroundColor="{AppThemeBinding Light=#FFF0F2, Dark=#3D1C22}"
-                                        Padding="8,4">
-                                    <Label x:Name="OverviewProgressLabel"
-                                           Text="0/--"
-                                           FontFamily="InterSemiBold" FontSize="12"
-                                           TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"/>
-                                </Border>
+                    <Border Style="{StaticResource SectionCard}" StrokeThickness="0"
+                            StrokeShape="RoundRectangle 22" Padding="20,22">
+                        <VerticalStackLayout Spacing="20">
+                            <Label Text="Daily Automation Progress" Style="{StaticResource SectionLabel}"/>
+                            <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="6">
+                                <Label Text="Sent Today" Style="{StaticResource DataLabel}"/>
+                                <Label Grid.Column="1" Text="Success" Style="{StaticResource DataLabel}"/>
+                                <Label Grid.Column="2" Text="Remaining" Style="{StaticResource DataLabel}"/>
+                                <Label Grid.Row="1" x:Name="OverviewSentLabel" Text="0" Style="{StaticResource ValueLabel}"/>
+                                <Label Grid.Row="1" Grid.Column="1" x:Name="OverviewSuccessLabel" Text="--" Style="{StaticResource ValueLabel}"/>
+                                <Label Grid.Row="1" Grid.Column="2" x:Name="OverviewRemainingLabel" Text="--" Style="{StaticResource ValueLabel}"/>
                             </Grid>
-
-                            <GraphicsView x:Name="OverviewProgressGraphicsView"
-                                          HeightRequest="12"
-                                          HorizontalOptions="Fill" />
-
-                            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
-                                <VerticalStackLayout Spacing="4">
-                                    <Label Text="Sent Today" Style="{StaticResource DataLabel}"/>
-                                    <Label x:Name="OverviewSentLabel" Text="0" Style="{StaticResource ValueLabel}"/>
-                                </VerticalStackLayout>
-                                <VerticalStackLayout Grid.Column="1" Spacing="4">
-                                    <Label Text="Success" Style="{StaticResource DataLabel}"/>
-                                    <Label x:Name="OverviewSuccessLabel" Text="--" Style="{StaticResource ValueLabel}"/>
-                                </VerticalStackLayout>
-                                <VerticalStackLayout Grid.Column="2" Spacing="4">
-                                    <Label Text="Remaining" Style="{StaticResource DataLabel}"/>
-                                    <Label x:Name="OverviewRemainingLabel" Text="--" Style="{StaticResource ValueLabel}"/>
-                                </VerticalStackLayout>
-                            </Grid>
-
-                            <Grid ColumnDefinitions="*, Auto">
-                                <VerticalStackLayout Spacing="4" VerticalOptions="Center">
-                                    <Label x:Name="NextRunTitleLabel" Text="Next Scheduled Run" Style="{StaticResource DataLabel}"/>
-                                    <Label x:Name="NextRunLabel" Text="Not scheduled" FontFamily="InterSemiBold" FontSize="16" TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"/>
-                                </VerticalStackLayout>
-                                <VerticalStackLayout Grid.Column="1" Spacing="4" VerticalOptions="Center" HorizontalOptions="End">
-                                    <Label Text="Last Run" Style="{StaticResource DataLabel}" HorizontalTextAlignment="End"/>
-                                    <Label x:Name="LastRunLabel" Text="Never" Style="{StaticResource ValueLabel}" HorizontalTextAlignment="End"/>
-                                </VerticalStackLayout>
+                            <Grid ColumnDefinitions="3*,2*" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="6">
+                                <Label x:Name="NextRunTitleLabel" Text="Next Scheduled Run" Style="{StaticResource DataLabel}"/>
+                                <Label Grid.Column="1" Text="Last Run" Style="{StaticResource DataLabel}" HorizontalTextAlignment="End"/>
+                                <Label Grid.Row="1" x:Name="NextRunLabel" Text="Not scheduled" FontFamily="InterSemiBold"
+                                       FontSize="16" TextColor="{StaticResource Primary}"/>
+                                <Label Grid.Row="1" Grid.Column="1" x:Name="LastRunLabel" Text="Never"
+                                       Style="{StaticResource ValueLabel}" HorizontalTextAlignment="End"/>
                             </Grid>
                         </VerticalStackLayout>
                     </Border>
 
+                    <VerticalStackLayout x:Name="PermissionsPanel" IsVisible="False" Spacing="8">
+                        <Label Text="Allow these permissions for scheduled runs."
+                               Style="{StaticResource DataLabel}"
+                               LineBreakMode="WordWrap"/>
+                        <Button x:Name="BtnExactAlarm"
+                                Text="Allow Exact Scheduling"
+                                Style="{StaticResource TonalAction}"
+                                Clicked="OnRequestExactAlarmClicked"/>
+                        <Button x:Name="BtnBatteryOpt"
+                                Text="Disable Battery Restrictions"
+                                Style="{StaticResource TonalAction}"
+                                Clicked="OnRequestBatteryOptimizationClicked"/>
+                        <Button x:Name="BtnNotification"
+                                Text="Allow Status Notifications"
+                                Style="{StaticResource TonalAction}"
+                                Clicked="OnRequestNotificationClicked"/>
+                    </VerticalStackLayout>
+
+                    <Grid x:Name="RunButtonsContainer"
+                          RowDefinitions="Auto,Auto">
+                        <Button x:Name="MasterRunButton"
+                                Text="Run Now" Style="{StaticResource FilledAction}" MinimumHeightRequest="56" FontSize="16"
+                                Clicked="OnMasterRunClicked"/>
+                        <Button x:Name="RetryFailedButton"
+                                Grid.Row="1"
+                                Text="Retry Failed"
+                                IsVisible="False" Margin="0,8,0,0" Style="{StaticResource TonalAction}"
+                                Clicked="OnRetryFailedClicked"/>
+                    </Grid>
+
+                    <Button x:Name="StopServiceButton"
+                            Text="Stop Processing"
+                            IsVisible="False" Style="{StaticResource FilledAction}"
+                            BackgroundColor="#BA1A1A" TextColor="White"
+                            Clicked="OnStopServiceClicked"/>
+
                     <!-- Run Configuration Card -->
                     <Border Style="{StaticResource SectionCard}">
                         <VerticalStackLayout Spacing="12">
-                            <Label Text="Run Configuration" Style="{StaticResource SectionLabel}"/>
+                            <Label Text="Streak message" Style="{StaticResource SectionLabel}"/>
                             <Label x:Name="RandomizeModeHint"
-                                   Text="Randomized messages enabled — 50 built-in variants"
+                                   Text="Random messages are on. Each friend gets one of 50 built-in messages."
                                    Style="{StaticResource DataLabel}"
                                    LineBreakMode="WordWrap"
                                    IsVisible="False"/>
                             <VerticalStackLayout x:Name="CustomMessagePanel" Spacing="4">
                                 <Label x:Name="MessageEditorHint"
-                                       Text="Message sent to each friend during a streak run"
+                                       Text="Sent to each enabled chat."
                                        Style="{StaticResource DataLabel}"
                                        LineBreakMode="WordWrap"/>
                                 <Border x:Name="MessageEditorBorder" StrokeThickness="0"
@@ -134,7 +142,7 @@
                             Style="{StaticResource SectionCard}"
                             IsVisible="False">
                         <VerticalStackLayout Spacing="10">
-                            <Label Text="Live Activity" Style="{StaticResource SectionLabel}"/>
+                            <Label Text="Live activity" Style="{StaticResource SectionLabel}"/>
                             <ScrollView x:Name="LiveLogScrollView"
                                         HeightRequest="160">
                                 <Label x:Name="LiveLogLabel"
@@ -151,90 +159,17 @@
                        Text="Pull down to check for updates"
                        FontFamily="InterRegular"
                        FontSize="12"
-                       TextColor="{AppThemeBinding Light={StaticResource Gray300}, Dark={StaticResource Gray600}}"
+                       TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray300}}"
                        HorizontalOptions="Center"
                        Margin="0,8,0,0"/>
 
-                <BoxView HeightRequest="200" BackgroundColor="Transparent"/>
+                <BoxView HeightRequest="90" BackgroundColor="Transparent"/>
 
             </VerticalStackLayout>
             </ScrollView>
         </RefreshView>
 
-        <!-- ═══ Control Dock Overlay ═══ -->
-        <Border x:Name="ControlDockBorder"
-                VerticalOptions="End"
-                StrokeThickness="0"
-                StrokeShape="RoundRectangle 24"
-                Padding="20,16"
-                Margin="24,0,24,100"
-                BackgroundColor="{AppThemeBinding Light=#E6FFFFFF, Dark=#E61A1B1E}">
-            <Border.Shadow>
-                <Shadow Brush="{AppThemeBinding Light=#14000000, Dark=#00000000}" Offset="0,4" Radius="16" Opacity="1"/>
-            </Border.Shadow>
-
-            <VerticalStackLayout Spacing="12">
-                <VerticalStackLayout x:Name="PermissionsPanel" IsVisible="False" Spacing="8">
-                    <Label Text="To automate streaks reliably in the background, your device requires the following:"
-                           Style="{StaticResource DataLabel}"
-                           LineBreakMode="WordWrap"/>
-                    <Button x:Name="BtnExactAlarm"
-                            Text="Allow Exact Scheduling"
-                            BackgroundColor="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray800}}"
-                            TextColor="{AppThemeBinding Light={StaticResource Gray900}, Dark={StaticResource White}}"
-                            CornerRadius="12" HeightRequest="44"
-                            Clicked="OnRequestExactAlarmClicked"/>
-                    <Button x:Name="BtnBatteryOpt"
-                            Text="Disable Battery Restrictions"
-                            BackgroundColor="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray800}}"
-                            TextColor="{AppThemeBinding Light={StaticResource Gray900}, Dark={StaticResource White}}"
-                            CornerRadius="12" HeightRequest="44"
-                            Clicked="OnRequestBatteryOptimizationClicked"/>
-                    <Button x:Name="BtnNotification"
-                            Text="Allow Status Notifications"
-                            BackgroundColor="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray800}}"
-                            TextColor="{AppThemeBinding Light={StaticResource Gray900}, Dark={StaticResource White}}"
-                            CornerRadius="12" HeightRequest="44"
-                            Clicked="OnRequestNotificationClicked"/>
-                </VerticalStackLayout>
-
-                <Grid x:Name="RunButtonsContainer"
-                      RowDefinitions="Auto,Auto"
-                      RowSpacing="8">
-                    <Button x:Name="MasterRunButton"
-                            Text="Run Now"
-                            BackgroundColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"
-                            TextColor="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource PrimaryDarkText}}"
-                            FontFamily="InterSemiBold"
-                            FontSize="16"
-                            CornerRadius="16"
-                            HeightRequest="54"
-                            Clicked="OnMasterRunClicked"/>
-                    <Button x:Name="RetryFailedButton"
-                            Grid.Row="1"
-                            Text="Retry Failed"
-                            IsVisible="False"
-                            BackgroundColor="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray800}}"
-                            TextColor="{AppThemeBinding Light={StaticResource Gray900}, Dark={StaticResource White}}"
-                            FontFamily="InterSemiBold"
-                            CornerRadius="14"
-                            HeightRequest="46"
-                            Clicked="OnRetryFailedClicked"/>
-                </Grid>
-
-                <Button x:Name="StopServiceButton"
-                        Text="Stop Processing"
-                        IsVisible="False"
-                        BackgroundColor="{AppThemeBinding Light={StaticResource DeleteColor}, Dark={StaticResource DeleteColor}}"
-                        TextColor="White"
-                        FontFamily="InterSemiBold"
-                        CornerRadius="16"
-                        HeightRequest="54"
-                        Clicked="OnStopServiceClicked"/>
-            </VerticalStackLayout>
-        </Border>
-
         <!-- ═══ Floating Nav Bar ═══ -->
-        <views:FloatingNavBar CurrentTab="Dashboard" VerticalOptions="End"/>
+        <views:FloatingNavBar x:Name="BottomNav" CurrentTab="Dashboard" VerticalOptions="End"/>
     </Grid>
 </ContentPage>
