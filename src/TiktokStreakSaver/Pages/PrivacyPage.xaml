@@ -23,7 +23,7 @@
                            TextColor="{AppThemeBinding Light={StaticResource Gray400}, Dark={StaticResource Gray400}}"
                            HorizontalOptions="Start"/>
                     <Label x:Name="EffectiveDateLabel"
-                           Text="Effective date: December 23, 2026"
+                           Text="Effective date: December 26, 2026"
                            Style="{StaticResource ControlSubLabel}"
                            Margin="0,4,0,0"/>
                 </VerticalStackLayout>
@@ -31,7 +31,7 @@
                 <Border Style="{StaticResource SectionCard}">
                     <VerticalStackLayout Spacing="10">
                         <Label Text="TL;DR" Style="{StaticResource SectionLabel}"/>
-                        <Label Text="Streak Saver stores the information listed below in app-private storage. It sends information directly to TikTok when you use TikTok features and contacts GitHub for update checks and downloads. The developer operates no intermediary servers and does not receive this traffic. The app has no analytics, advertising, or third-party tracking SDKs."
+                        <Label Text="Streak Saver keeps your settings and run history on your device. It uses your TikTok session to look up chats, send messages, and manage streaks. It contacts GitHub for updates. The developer receives none of this traffic. The app has no analytics, advertising, or third-party tracking SDKs."
                                Style="{StaticResource ValueLabel}"
                                LineBreakMode="WordWrap"/>
                     </VerticalStackLayout>
@@ -40,15 +40,15 @@
                 <Border Style="{StaticResource SectionCard}">
                     <VerticalStackLayout Spacing="10">
                         <Label Text="What the app stores on your device" Style="{StaticResource SectionLabel}"/>
-                        <Label Text="The app stores information in platform preferences, app-private files, and the system WebView cookie store. On iOS, cookies and settings needed by background features may also be stored in the app's shared container. Data sent to TikTok or GitHub is described under Network connections."
+                        <Label Text="The app stores the following information in platform preferences, private app files, and the system WebView cookie store. On iOS, background features may also use the app's shared container."
                                Style="{StaticResource ValueLabel}"
                                LineBreakMode="WordWrap"/>
                         <VerticalStackLayout Spacing="6">
                             <Label Text="• TikTok session data: cookies and the browser user-agent string captured at login, so background runs can send streak messages without re-logging in."
                                    Style="{StaticResource ValueLabel}" LineBreakMode="WordWrap"/>
-                            <Label Text="• The friends and groups list you add: TikTok user IDs, usernames, display names, group names, enable/disable state, and counters such as last-sent time and success/failure counts."
+                            <Label Text="• The friends/groups list you add: TikTok user IDs, usernames, display names, group names, enable/disable state, and counters (last-sent timestamp, success/failure counts)."
                                    Style="{StaticResource ValueLabel}" LineBreakMode="WordWrap"/>
-                            <Label Text="• Cached streak status and remaining restores, when available."
+                            <Label Text="• On Android, cached conversation IDs, streak status, and remaining restores when available. The app keeps a record of restore attempts to avoid repeats."
                                    Style="{StaticResource ValueLabel}" LineBreakMode="WordWrap"/>
                             <Label Text="• Your custom message text and the randomized-messages toggle."
                                    Style="{StaticResource ValueLabel}" LineBreakMode="WordWrap"/>
@@ -56,10 +56,12 @@
                                    Style="{StaticResource ValueLabel}" LineBreakMode="WordWrap"/>
                             <Label Text="• Run history: per-run results (success/failure per friend), capped to the most recent 50 runs."
                                    Style="{StaticResource ValueLabel}" LineBreakMode="WordWrap"/>
+                            <Label Text="• Diagnostic logs can include usernames, group names, and message excerpts. In History, Clear removes the in-app logs and run history. Export creates a text file you can share with an app you choose."
+                                   Style="{StaticResource ValueLabel}" LineBreakMode="WordWrap"/>
                             <Label Text="• Optional display name and profile photo you set in the app. The photo, if any, is stored as a file in the app's private storage."
                                    Style="{StaticResource ValueLabel}" LineBreakMode="WordWrap"/>
                         </VerticalStackLayout>
-                        <Label Text="'Logout / Clear Session' removes TikTok cookies and session state and clears cached profile data. On Android, it also clears cached streak data and turns off auto-restore. It does not remove your friends/groups, custom messages, scheduling preferences, or run history. To erase all app data, clear the app's storage through device settings where available or uninstall the app."
+                        <Label Text="Tapping 'Logout / Clear Session' on the Profile page clears TikTok cookies and session state. On Android, it also clears the cached TikTok profile and streak data and turns off auto-restore. It does not remove your friends, groups, custom messages, scheduling preferences, or run history. To erase all local app data, clear the app's storage through device settings where available or uninstall the app."
                                Style="{StaticResource ValueLabel}"
                                LineBreakMode="WordWrap"
                                Margin="0,4,0,0"/>
@@ -69,33 +71,33 @@
                 <Border Style="{StaticResource SectionCard}">
                     <VerticalStackLayout Spacing="10">
                         <Label Text="Network connections" Style="{StaticResource SectionLabel}"/>
-                        <Label Text="Requests go directly from your device to the services below. The developer does not operate an intermediary server and does not see this traffic:"
+                        <Label Text="The app communicates directly with the following services from your device. The developer does not operate any intermediary server and does not see this traffic."
                                Style="{StaticResource ValueLabel}"
                                LineBreakMode="WordWrap"/>
                         <VerticalStackLayout Spacing="10">
                             <VerticalStackLayout Spacing="2">
                                 <Label Text="1. TikTok (tiktok.com and subdomains)"
                                        Style="{StaticResource ControlTitleLabel}"/>
-                                <Label Text="The app uses your cookies in an in-app WebView to show your profile, open chats, and send your configured messages. Chat participants and message text are sent to TikTok as part of these features. The app may request public profile pages and profile photos without sending your session cookie. TikTok's privacy policy applies to your use of TikTok."
+                                <Label Text="The app uses your cookies in an in-app WebView to show your profile, open chats, and send your configured messages. TikTok receives the recipient and message text. On Android, the app looks up public profiles by username or user ID and downloads your profile photo from TikTok's image servers without sending your session cookie on those requests. TikTok's privacy policy applies."
                                        Style="{StaticResource ValueLabel}"
                                        LineBreakMode="WordWrap"/>
                             </VerticalStackLayout>
                             <VerticalStackLayout Spacing="2">
-                                <Label Text="2. TikTok mobile API (Android only) — api-va.tiktokv.com"
+                                <Label Text="2. TikTok mobile API (Android only, api-va.tiktokv.com)"
                                        Style="{StaticResource ControlTitleLabel}"/>
-                                <Label Text="For streak checks, imports, and restore eligibility or requests, the app sends your sessionid cookie directly to TikTok's unofficial mobile API over HTTPS. Requests include TikTok user or conversation IDs when needed; a restore request includes the other person's TikTok user ID. Automatic restore is on by default on Android and can be turned off in Profile. When enabled, Run Now and scheduled runs may use a restore for eligible individual friends; groups are excluded."
+                                <Label Text="The app sends your sessionid cookie directly to TikTok's unofficial mobile API over HTTPS to check, import, or restore streaks. To check restore eligibility, it sends the friend's user ID and the conversation ID. Manual and automatic restore requests include the friend's user ID. Auto-restore is on by default. Run Now and scheduled runs can use one of your limited restores for eligible friends. Groups are excluded. You can turn it off in Profile."
                                        Style="{StaticResource ValueLabel}"
                                        LineBreakMode="WordWrap"/>
                             </VerticalStackLayout>
                             <VerticalStackLayout Spacing="2">
-                                <Label Text="3. GitHub (api.github.com, github.com, and release-asset URLs)"
+                                <Label Text="3. GitHub (api.github.com, github.com, and release download URLs)"
                                        Style="{StaticResource ControlTitleLabel}"/>
-                                <Label Text="For the in-app 'Check for updates' feature. The app calls the public GitHub Releases API for repo Jon2G/TiktokStreakSaver and downloads APK files from release assets. It adds the header 'User-Agent: TiktokStreakSaver/1.0'; it does not send your TikTok session or account details to GitHub."
+                                <Label Text="The app checks public releases for Jon2G/TiktokStreakSaver and can download updates. It sends User-Agent: TiktokStreakSaver/1.0. It does not send your TikTok cookies, contact list, or messages to GitHub."
                                        Style="{StaticResource ValueLabel}"
                                        LineBreakMode="WordWrap"/>
                             </VerticalStackLayout>
                         </VerticalStackLayout>
-                        <Label Text="These are the app's outbound connections. There are no analytics, crash-reporting, or advertising endpoints."
+                        <Label Text="Streak Saver has no analytics, crash-reporting, or advertising endpoints."
                                Style="{StaticResource ValueLabel}"
                                LineBreakMode="WordWrap"
                                Margin="0,4,0,0"/>
@@ -161,7 +163,7 @@
                 <Border Style="{StaticResource SectionCard}">
                     <VerticalStackLayout Spacing="10">
                         <Label Text="Third parties" Style="{StaticResource SectionLabel}"/>
-                        <Label Text="The app does not embed any third-party advertising, analytics, attribution, marketing, or social SDKs. The only services it talks to are TikTok (your own account) and GitHub (public release metadata), each with their own privacy practices, which apply to your direct interaction with them."
+                        <Label Text="The app does not embed any third-party advertising, analytics, attribution, marketing, or social SDKs. The only services it talks to are TikTok (your own account) and GitHub (updates and downloads), each with their own privacy practices, which apply to your direct interaction with them."
                                Style="{StaticResource ValueLabel}"
                                LineBreakMode="WordWrap"/>
                     </VerticalStackLayout>
@@ -170,7 +172,7 @@
                 <Border Style="{StaticResource SectionCard}">
                     <VerticalStackLayout Spacing="10">
                         <Label Text="Security" Style="{StaticResource SectionLabel}"/>
-                        <Label Text="Local data is kept in app-private storage protected by the device's app-sandboxing model. Requests to TikTok and GitHub go directly from your device; the developer does not operate servers that store this traffic. Local data may still be exposed if your device or account is compromised."
+                        <Label Text="The device's app sandbox protects private app files. On Android, diagnostic messages can also appear in the system log. Clearing in-app logs does not remove system logs or copies you have already shared."
                                Style="{StaticResource ValueLabel}"
                                LineBreakMode="WordWrap"/>
                     </VerticalStackLayout>
@@ -179,7 +181,7 @@
                 <Border Style="{StaticResource SectionCard}">
                     <VerticalStackLayout Spacing="10">
                         <Label Text="Changes" Style="{StaticResource SectionLabel}"/>
-                        <Label Text="Updates to this policy are committed to PRIVACY.md in the repository and reflected in the in-app Privacy screen in the same app update. The effective date above changes whenever the policy text changes."
+                        <Label Text="The Privacy screen shows the policy included with your version of Streak Saver. View on GitHub opens the original project's PRIVACY.md, which may differ. Updates to the in-app policy take effect when you install a new version."
                                Style="{StaticResource ValueLabel}"
                                LineBreakMode="WordWrap"/>
                     </VerticalStackLayout>

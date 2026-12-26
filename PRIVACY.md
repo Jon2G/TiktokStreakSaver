@@ -1,6 +1,6 @@
 # Privacy Policy — Streak Saver
 
-**Effective date:** December 23, 2026
+**Effective date:** December 26, 2026
 
 Streak Saver ("the app") is an open-source mobile app maintained by Jon2G and
 contributors. It runs on Android and iOS. This policy explains what data the
@@ -8,12 +8,10 @@ app handles and what it does NOT do.
 
 ## TL;DR
 
-The app stores settings and run data on your device. When you use TikTok
-features, your session cookie, required TikTok account/chat details, and
-configured messages go directly to TikTok; GitHub receives update-check and
-release-download requests. The developer operates no intermediary servers
-and does not receive this traffic. There are no analytics, advertising, or
-third-party tracking SDKs.
+Streak Saver keeps your settings and run history on your device. It uses
+your TikTok session to look up chats, send messages, and manage streaks.
+It contacts GitHub for updates. The developer receives none of this traffic.
+The app has no analytics, advertising, or third-party tracking SDKs.
 
 ## What the app stores on your device
 
@@ -26,55 +24,54 @@ also use the app's shared container.
 - The friends/groups list you add: TikTok user IDs, usernames, display names,
   group names, enable/disable state, and counters (last-sent timestamp,
   success/failure counts).
-- Cached streak status and remaining restores, when available.
+- On Android, cached conversation IDs, streak status, and remaining restores
+  when available. The app keeps a record of restore attempts to avoid repeats.
 - Your custom message text and the randomized-messages toggle.
 - Scheduling preferences: interval or fixed daily time, retry counter for
   the day, the "Send streaks if battery is running low" toggle, and similar
   app settings.
 - Run history: per-run results (success/failure per friend), capped to the
   most recent 50 runs.
+- Diagnostic logs can include usernames, group names, and message excerpts.
+  In History, Clear removes the in-app logs and run history. Export creates
+  a text file you can share with an app you choose.
 - Optional display name and profile photo you set in the app. The photo,
   if any, is stored as a file in the app's private storage.
 
 Tapping "Logout / Clear Session" on the Profile page clears TikTok cookies
-and session state. On Android, it also clears cached streak data and turns
-off auto-restore. It does not remove your friends/groups, custom messages,
-scheduling preferences, or run history. To erase all app data, clear the
-app's storage through device settings where available or uninstall the app.
+and session state. On Android, it also clears the cached TikTok profile and
+streak data and turns off auto-restore. It does not remove your friends,
+groups, custom messages, scheduling preferences, or run history.
+To erase all local app data, clear the app's storage through device settings
+where available or uninstall the app.
 
 ## Network connections
 
 The app communicates directly with the following services from your device.
 The developer does not operate any intermediary server and does not see
-this traffic:
+this traffic.
 
 1. **TikTok** (`tiktok.com` and subdomains) — the app uses your cookies in
    an in-app WebView to show your profile, open chats, and send your
-   configured messages. Chat participants and message text are sent to TikTok
-   as part of these features. TikTok's privacy policy applies to your use of
-   TikTok.
-   The app downloads your profile photo from TikTok's image servers without
-   sending your session cookie.
+   configured messages. TikTok receives the recipient and message text.
+   On Android, the app looks up public profiles by username or user ID
+   and downloads your profile photo from TikTok's image servers without
+   sending your session cookie on those requests. TikTok's privacy policy applies.
+2. **TikTok mobile API** (Android only, `api-va.tiktokv.com`) — the app sends
+   your `sessionid` cookie directly to TikTok's unofficial mobile API over
+   HTTPS to check, import, or restore streaks. To check restore eligibility,
+   it sends the friend's user ID and the conversation ID. Manual and automatic
+   restore requests include the friend's user ID. Auto-restore is on by
+   default. Run Now and scheduled runs can use one of your limited restores
+   for eligible friends. Groups are excluded. You can turn it off in Profile.
+3. **GitHub** (`api.github.com`, `github.com`, and release download URLs) —
+   the app checks public releases for `Jon2G/TiktokStreakSaver` and can
+   download updates. It sends `User-Agent: TiktokStreakSaver/1.0`. It does
+   not send your TikTok cookies, contact list, or messages to GitHub.
 
-   On Android, to check or import streaks and check restore eligibility or
-   restore a streak, the app sends your `sessionid` cookie directly to
-   TikTok's unofficial mobile API (`api-va.tiktokv.com`) over HTTPS. Requests
-   include TikTok user or conversation IDs when needed; a restore request
-   includes the other person's TikTok user ID. Automatic restore is on by
-   default on Android and can be turned off in Profile. When enabled, Run Now
-   and scheduled runs may use a restore for eligible individual friends;
-   groups are excluded.
-2. **GitHub** (`api.github.com`, `github.com`, and release-asset download
-   URLs) — for the in-app "Check for updates" feature. The app calls the
-   public GitHub Releases API for repo `Jon2G/TiktokStreakSaver` and
-   downloads APK files from release assets. The only header sent is
-   `User-Agent: TiktokStreakSaver/1.0`. No account, device, or personal
-   identifiers are sent.
+Streak Saver has no analytics, crash-reporting, or advertising endpoints.
 
-That is the entire set of outbound connections. There are no analytics
-endpoints, no crash-reporting endpoints, no advertising endpoints.
-
-## Permissions and why they are requested (Android)
+## Android permissions and why they are requested
 
 | Permission | Purpose |
 |---|---|
@@ -97,21 +94,20 @@ requirements for TikTok.
 
 The app does not embed any third-party advertising, analytics, attribution,
 marketing, or social SDKs. The only services it talks to are TikTok (your
-own account) and GitHub (public release metadata), each with their own
+own account) and GitHub (updates and downloads), each with their own
 privacy practices, which apply to your direct interaction with them.
 
 ## Security
 
-Local data is kept inside the app's private storage, protected by Android's
-standard app-sandboxing model. Because nothing is transmitted to a
-developer-controlled server, there is no remote breach risk on the
-developer's side.
+The device's app sandbox protects private app files. On Android, diagnostic
+messages can also appear in the system log. Clearing in-app logs does not
+remove system logs or copies you have already shared.
 
 ## Changes
 
-Updates to this policy are committed to `PRIVACY.md` in the repository and
-reflected in the in-app Privacy screen on the next app update. The
-"Effective date" above changes whenever the text changes.
+The Privacy screen shows the policy included with your version of Streak Saver.
+View on GitHub opens the original project's `PRIVACY.md`, which may differ.
+Updates to the in-app policy take effect when you install a new version.
 
 ## Contact
 
