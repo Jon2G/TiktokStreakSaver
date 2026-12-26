@@ -51,6 +51,10 @@ public partial class FriendsPage : ContentPage
         base.OnAppearing();
         SessionState.Changed -= OnSessionStateChanged;
         SessionState.Changed += OnSessionStateChanged;
+#if ANDROID
+        DeviceClock.Changed -= RefreshClock;
+        DeviceClock.Changed += RefreshClock;
+#endif
 
         LoadLists(reuseRows: true);
         await RefreshLoginBannerAsync();
@@ -72,6 +76,7 @@ public partial class FriendsPage : ContentPage
     {
         base.OnDisappearing();
 #if ANDROID
+        DeviceClock.Changed -= RefreshClock;
         _lookup?.Cancel();
         _lookup = null;
         _importScan?.Cancel();
@@ -137,6 +142,7 @@ public partial class FriendsPage : ContentPage
     private bool _restoring;
     private Dictionary<string, FriendStreak> _badges = new(StringComparer.OrdinalIgnoreCase);
     private string _lookupStatus = "Refresh to check your streaks.";
+    private DateTime? _updatedAt;
 
     private async void OnImportTikTok(object? sender, EventArgs e)
     {
@@ -199,6 +205,7 @@ public partial class FriendsPage : ContentPage
     private async Task RefreshStreaksAsync(bool checkNames = false)
     {
         if (_importScan != null || _lookup != null) return;
+        _updatedAt = null;
         using var lookup = new CancellationTokenSource(TimeSpan.FromSeconds(60));
         _lookup = lookup;
         var friends = _settingsService.GetFriendsList().Where(f => !f.IsGroup).ToList();
@@ -250,7 +257,7 @@ public partial class FriendsPage : ContentPage
                 Render(batch.Select(i => i.Handle));
             }, pins);
             lookup.Token.ThrowIfCancellationRequested();
-            _lookupStatus = $"Updated at {DateTime.Now:HH:mm}.";
+            _updatedAt = DateTime.Now;
             // Keep name verification separate from the fast bulk status lookup.
             var due = friends.Where(f => f.TikTokId != null && pins.ContainsKey(f.Username) &&
                 DateTimeOffset.UtcNow.ToUnixTimeSeconds() - f.HandleCheckedAt > (checkNames ? 300 : 21600));
@@ -277,6 +284,7 @@ public partial class FriendsPage : ContentPage
             if (_lookup == lookup)
             {
                 if (api == null || !api.SameSession) _badges.Clear();
+                _updatedAt = null;
                 _lookupStatus = lookup.IsCancellationRequested
                     ? "Some checks didn’t finish." : "TikTok didn’t return a full update.";
             }
@@ -311,7 +319,8 @@ public partial class FriendsPage : ContentPage
         int cached = friends.Count(f => _badges.GetValueOrDefault(f.Username)?.IsSaved == true);
         BrightTotal.Text = unknown == states.Count ? "— active" : $"{states.Count(s => s == Flame.Bright)} active";
         GrayTotal.Text = unknown == states.Count ? "— gray" : $"{states.Count(s => s == Flame.Gray)} gray";
-        FlameDetails.Text = _lookupStatus + (cached > 0 ? $" {cached} last known." : "") +
+        var status = _updatedAt is DateTime updated ? $"Updated at {DeviceClock.Time(updated)}." : _lookupStatus;
+        FlameDetails.Text = status + (cached > 0 ? $" {cached} last known." : "") +
             (unknown > 0 && _lookup == null ? $" {unknown} unavailable." : "");
     }
 
@@ -339,7 +348,7 @@ public partial class FriendsPage : ContentPage
             _ => _lookup == null ? "Unavailable" : "Checking…"
         };
         if (badge?.IsSaved == true)
-            text += $" · Last known {DateTimeOffset.FromUnixTimeSeconds(badge.CheckedAt).ToLocalTime():MMM d HH:mm}";
+            text += $" · Last known {DeviceClock.WithDate(DateTimeOffset.FromUnixTimeSeconds(badge.CheckedAt).LocalDateTime)}";
         else if (kind is Flame.Bright or Flame.Gray or Flame.Ended)
             text += badge!.Record!.Remaining switch
             {
@@ -410,6 +419,8 @@ public partial class FriendsPage : ContentPage
 
 #if ANDROID
     private List<FriendConfig>? _renderedFriends;
+    private string? _renderedClock;
+    private void RefreshClock() => LoadLists();
 #endif
 
     private void LoadLists(bool reuseRows = false)
@@ -421,12 +432,14 @@ public partial class FriendsPage : ContentPage
         UpdateFlames(friendsAll);
         // Only reuse rows when returning to the tab. Searches, edits and run
         // state changes still rebuild the controls and their event handlers.
-        if (reuseRows && _renderedFriends is { } previous && previous.Count == allItems.Count &&
+        if (reuseRows && _renderedClock == DeviceClock.Pattern &&
+            _renderedFriends is { } previous && previous.Count == allItems.Count &&
             previous.Zip(allItems).All(pair => SameFriend(pair.First, pair.Second)))
         {
             UpdateStatsCard(allItems);
             return;
         }
+        _renderedClock = DeviceClock.Pattern;
         _renderedFriends = allItems;
         _badgeSlots.Clear();
 
@@ -551,9 +564,9 @@ public partial class FriendsPage : ContentPage
         };
         var healthText = friend.ConsecutiveFailures > 0
             ? $"{friend.ConsecutiveFailures} consecutive failure{(friend.ConsecutiveFailures == 1 ? string.Empty : "s")}" +
-              (friend.LastMessageSent.HasValue ? $" • Last success: {friend.LastMessageSent.Value:MMM dd, HH:mm}" : string.Empty)
+              (friend.LastMessageSent.HasValue ? $" • Last success: {DeviceClock.WithDate(friend.LastMessageSent.Value)}" : string.Empty)
             : friend.LastMessageSent.HasValue
-                ? $"Last sent: {friend.LastMessageSent.Value:MMM dd, HH:mm}"
+                ? $"Last sent: {DeviceClock.WithDate(friend.LastMessageSent.Value)}"
                 : "Never sent";
         var healthRow = new Grid { ColumnSpacing = 6,
             ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star) } };

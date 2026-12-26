@@ -59,6 +59,9 @@ public partial class ProfilePage : ContentPage
         base.OnAppearing();
 #if ANDROID
         _profileVisible = true;
+        DeviceClock.Changed -= RefreshClock;
+        DeviceClock.Changed += RefreshClock;
+        ScheduleTimePicker.Format = DeviceClock.Pattern;
         _ = RefreshTikTokAccountAsync();
 #endif
         SessionState.Changed -= OnSessionStateChanged;
@@ -150,6 +153,7 @@ public partial class ProfilePage : ContentPage
         SessionState.Changed -= OnSessionStateChanged;
 #if ANDROID
         _profileVisible = false;
+        DeviceClock.Changed -= RefreshClock;
         _accountProfileCts?.Cancel();
         _accountProfileCts = null;
 #endif
@@ -290,6 +294,20 @@ public partial class ProfilePage : ContentPage
         UpdateLoginButtonState(runReady);
     }
 
+#if ANDROID
+    private void RefreshClock()
+    {
+        ScheduleTimePicker.Format = DeviceClock.Pattern;
+        if (!LoginButton.IsVisible) UpdateVerifiedTime();
+    }
+#endif
+
+    private void UpdateVerifiedTime()
+    {
+        var lastCheck = _sessionService.GetLastCheckTime();
+        SessionLastCheckLabel.Text = lastCheck.HasValue ? $"Verified {DeviceClock.WithDate(lastCheck.Value)}" : "";
+    }
+
     private void UpdateLoginButtonState(bool isSessionValid)
     {
         LoginButton.IsVisible = !isSessionValid;
@@ -298,8 +316,7 @@ public partial class ProfilePage : ContentPage
         {
             SessionDot.BackgroundColor = GetThemeColor("Success", "#22946E");
             SessionStatusLabel.Text = "Session active";
-            var lastCheck = _sessionService.GetLastCheckTime();
-            SessionLastCheckLabel.Text = lastCheck.HasValue ? $"Verified {lastCheck.Value:MMM dd, HH:mm}" : "";
+            UpdateVerifiedTime();
         }
         else
         {

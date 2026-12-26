@@ -32,16 +32,23 @@ public sealed class FlexibleNullableDateTimeConverter : JsonConverter<DateTime?>
         if (reader.TokenType == JsonTokenType.Null)
             return null;
 
+        DateTime value;
         if (reader.TokenType == JsonTokenType.String)
         {
             var s = reader.GetString();
-            return string.IsNullOrEmpty(s) ? null : DateTime.Parse(s, null, System.Globalization.DateTimeStyles.RoundtripKind);
+            if (string.IsNullOrEmpty(s)) return null;
+            value = DateTime.Parse(s, null, System.Globalization.DateTimeStyles.RoundtripKind);
         }
+        else if (reader.TokenType == JsonTokenType.Number && reader.TryGetDouble(out var num))
+            value = AppleReferenceUtc.AddSeconds(num);
+        else
+            throw new JsonException($"Unexpected token for DateTime?: {reader.TokenType}");
 
-        if (reader.TokenType == JsonTokenType.Number && reader.TryGetDouble(out var num))
-            return AppleReferenceUtc.AddSeconds(num);
-
-        throw new JsonException($"Unexpected token for DateTime?: {reader.TokenType}");
+#if ANDROID
+        // History, Last sent and daily send limits use the device's local date.
+        if (value.Kind == DateTimeKind.Utc) return value.ToLocalTime();
+#endif
+        return value;
     }
 
     public override void Write(Utf8JsonWriter writer, DateTime? value, JsonSerializerOptions options)

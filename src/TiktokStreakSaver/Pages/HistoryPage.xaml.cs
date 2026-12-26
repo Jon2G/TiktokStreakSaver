@@ -31,8 +31,20 @@ public partial class HistoryPage : ContentPage
     protected override void OnAppearing()
     {
         base.OnAppearing();
+#if ANDROID
+        DeviceClock.Changed -= LoadHistory;
+        DeviceClock.Changed += LoadHistory;
+#endif
         LoadHistory();
     }
+
+#if ANDROID
+    protected override void OnDisappearing()
+    {
+        DeviceClock.Changed -= LoadHistory;
+        base.OnDisappearing();
+    }
+#endif
 
     private void OnRefreshing(object? sender, EventArgs e)
     {
@@ -89,6 +101,7 @@ public partial class HistoryPage : ContentPage
     }
 
     private (DateTime, bool, string?, int, int)[]? _renderedRuns;
+    private string? _renderedClock;
 
     private void LoadHistory()
     {
@@ -96,7 +109,8 @@ public partial class HistoryPage : ContentPage
         LoadStats(allHistory);
         var rows = allHistory.Select(run => (run.RunTime, run.Success, run.ErrorMessage,
             run.FriendResults.Count, run.FriendResults.Count(r => r.Success))).ToArray();
-        if (_renderedRuns != null && rows.SequenceEqual(_renderedRuns)) return;
+        if (_renderedClock == DeviceClock.Pattern && _renderedRuns != null && rows.SequenceEqual(_renderedRuns)) return;
+        _renderedClock = DeviceClock.Pattern;
         _renderedRuns = rows;
         var itemsToRemove = HistoryContainer.Children.Where(c => c != NoHistoryLabel).ToList();
         foreach (var item in itemsToRemove) HistoryContainer.Children.Remove(item);
@@ -143,7 +157,7 @@ public partial class HistoryPage : ContentPage
         };
         grid.Children.Add(statusDot);
         var infoStack = new VerticalStackLayout { Spacing = 3 };
-        infoStack.Children.Add(new Label { Text = run.RunTime.ToString("MMM dd, HH:mm"), FontSize = 15, FontFamily = "InterMedium" });
+        infoStack.Children.Add(new Label { Text = DeviceClock.WithDate(run.RunTime), FontSize = 15, FontFamily = "InterMedium" });
 
         var successCount = run.FriendResults.Count(r => r.Success);
         var totalCount = run.FriendResults.Count;

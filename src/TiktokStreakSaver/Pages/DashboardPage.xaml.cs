@@ -364,7 +364,7 @@ public partial class DashboardPage : ContentPage
             var timeSince = DateTime.Now - lastRun.Value;
             if (timeSince.TotalMinutes < 60) LastRunLabel.Text = $"{(int)timeSince.TotalMinutes} minutes ago";
             else if (timeSince.TotalHours < 24) LastRunLabel.Text = $"{(int)timeSince.TotalHours} hours ago";
-            else LastRunLabel.Text = lastRun.Value.ToString("MMM dd, HH:mm");
+            else LastRunLabel.Text = DeviceClock.WithDate(lastRun.Value);
         }
         else LastRunLabel.Text = "Never";
 
@@ -473,7 +473,7 @@ public partial class DashboardPage : ContentPage
         if (timeUntil.TotalMinutes < 60)
             return $"In {(int)timeUntil.TotalMinutes} min";
 
-        var time = nextRun.ToString("HH:mm");
+        var time = DeviceClock.Time(nextRun);
         var nextDate = nextRun.Date;
         var today = now.Date;
 

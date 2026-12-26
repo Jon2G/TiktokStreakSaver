@@ -240,7 +240,6 @@
                                            Style="{StaticResource ControlTitleLabel}"/>
                                     <TimePicker x:Name="ScheduleTimePicker"
                                                 Grid.Column="1"
-                                                Format="HH:mm"
                                                 VerticalOptions="Center"
                                                 PropertyChanged="OnTimePickerChanged"/>
                                 </Grid>

@@ -86,7 +86,7 @@ public class StreakService : Service
 
     private static void AppLog(string phase, string username, string message)
     {
-        var entry = $"[{DateTime.Now:HH:mm:ss}] [{phase}] [{username}] {message}";
+        var entry = $"[{DeviceClock.WithSeconds(DateTime.Now)}] [{phase}] [{username}] {message}";
         lock (LogLock)
             _logs.Add(entry);
         System.Diagnostics.Debug.WriteLine(entry);
@@ -407,7 +407,7 @@ public class StreakService : Service
                 {
                     _cooldownSkippedCount++;
                     AppLog("SKIP", $"@{friend.Username}",
-                        $"Already messaged today at {friend.LastMessageSent.Value:HH:mm}");
+                        $"Already messaged today at {DeviceClock.Time(friend.LastMessageSent.Value)}");
                 }
                 else
                 {
@@ -1100,7 +1100,7 @@ public class StreakService : Service
         [Export("log")]
         public void Log(string message)
         {
-            var entry = $"[{DateTime.Now:HH:mm:ss}] {message}";
+            var entry = $"[{DeviceClock.WithSeconds(DateTime.Now)}] {message}";
             lock (LogLock)
                 StreakService._logs.Add(entry);
             global::Android.Util.Log.Debug("StreakJS", message);
