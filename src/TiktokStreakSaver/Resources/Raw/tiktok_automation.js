@@ -12,6 +12,7 @@
     var scrollAttempts = 0;
     var checkedUsernames = {};
     var newItemsFound = 0;
+    var chatsIdentified = 0;
 
     var log = function (msg) {
         if (typeof StreakApp == 'undefined') {
@@ -142,8 +143,9 @@
     // ── Chat Item Discovery ──────────────────────────────────────────────────
 
     var findChatItems = function () {
-        // Primary: current TikTok DM selectors
-        var items = document.querySelectorAll("[data-e2e*='dm-new-conversation-item'], [data-e2e*='conversation-item'], [data-e2e*='conversation']");
+        // Primary: current TikTok DM rows. Match rows only: a broad *='conversation'
+        // also matches the list, avatar, nickname and menu nodes inside each row.
+        var items = document.querySelectorAll("[data-e2e='dm-new-conversation-item'], [data-e2e*='conversation-item']");
         if (items.length > 0) {
             log('[FIND] Found ' + items.length + ' items via: conversation selectors');
             return items;
@@ -191,19 +193,27 @@
         return null;
     };
 
+    // The service auto-disables friends on "User not found in chat list", so only
+    // report that when at least one chat could actually be identified.
+    var reportNotFound = function () {
+        reportError(chatsIdentified > 0
+            ? 'User not found in chat list'
+            : 'Could not read any chat header (TikTok layout may have changed)');
+    };
+
     // ── Scroll & Retry ───────────────────────────────────────────────────────
 
     var scrollAndRetry = function () {
         scrollAttempts++;
         if (scrollAttempts > maxScrollAttempts) {
             log('[SCROLL] Max scroll attempts reached (' + maxScrollAttempts + ')');
-            reportError('User not found in chat list');
+            reportNotFound();
             return;
         }
         var container = findChatListContainer();
         if (!container) {
             log('[SCROLL] No scrollable chat container found');
-            reportError('User not found in chat list');
+            reportNotFound();
             return;
         }
         var prevScrollTop = container.scrollTop;
@@ -218,7 +228,7 @@
 
             if (container.scrollTop <= prevScrollTop) {
                 log('[SCROLL] Scroll did not move — end of list');
-                reportError('User not found in chat list');
+                reportNotFound();
                 return;
             }
 
@@ -236,56 +246,27 @@
 
     // ── Username Detection ───────────────────────────────────────────────────
 
+    var findCurrentChatUniqueId = function () {
+        var el = document.querySelector('[data-e2e="chat-uniqueid"]');
+        return el ? (el.textContent || '').trim().replace(/^@/, '') : '';
+    };
+
+    // Only read the open chat's header. Profile links elsewhere on the page belong
+    // to the logged-in user or to notifications, never reliably to the open chat.
     var findCurrentChatUsername = function () {
+        var uniqueId = findCurrentChatUniqueId();
+        if (uniqueId) return uniqueId;
+
         var chatHeader = document.querySelector('[data-e2e="chat-header"]') ||
             document.querySelector('[class*="ChatHeader"]') ||
-            document.querySelector('[class*="chatHeader"]') ||
-            document.querySelector('[class*="DivChatHeader"]');
-
-        if (chatHeader) {
-            var headerLink = chatHeader.querySelector('a[href*="/@"]');
-            if (headerLink) {
-                var href = headerLink.getAttribute('href') || '';
-                var match = href.match(/\/@([^\/]+)/);
-                return match ? match[1] : '';
-            }
-            log('[HEADER] ChatHeader found but no a[href*="/@"] link inside it');
-        } else {
-            log('[HEADER] No ChatHeader element found on page');
+            document.querySelector('[class*="chatHeader"]');
+        var headerLink = chatHeader && chatHeader.querySelector('a[href*="/@"]');
+        if (headerLink) {
+            var match = (headerLink.getAttribute('href') || '').match(/\/@([^\/?]+)/);
+            if (match) return match[1];
         }
 
-        // Fallback: any profile link in the chat panel area
-        var links = document.querySelectorAll('[class*="StyledLink"]');
-        for (var i = 0; i < links.length; i++) {
-            var link = links[i];
-            var parent = link.closest('[data-e2e]');
-            var parentAttr = parent ? parent.getAttribute('data-e2e') : '';
-
-            if (!parentAttr || parentAttr === 'chat-header') {
-                var href = link.getAttribute('href') || '';
-                var match = href.match(/\/@([^\/]+)/);
-                if (match && match[1]) {
-                    return match[1];
-                }
-            }
-        }
-
-        // Last resort: any a[href*="/@"] in the chat panel (right side), not in nav or chat list
-        var allProfileLinks = document.querySelectorAll('a[href*="/@"]');
-        for (var j = 0; j < allProfileLinks.length; j++) {
-            var pLink = allProfileLinks[j];
-            // Skip links inside the chat list sidebar
-            if (pLink.closest('[data-e2e*="conversation-item"]') || pLink.closest('[data-e2e*="chat-list"]') || pLink.closest('[data-e2e*="dm-new-conversation"]')) continue;
-            // Skip links in the nav bar (these are the logged-in user's own profile)
-            if (pLink.closest('[data-e2e*="nav-"]') || pLink.closest('[data-e2e="profile-icon"]') || pLink.closest('nav')) continue;
-            var href = pLink.getAttribute('href') || '';
-            var match = href.match(/\/@([^\/]+)/);
-            if (match && match[1]) {
-                log('[HEADER] Found username via last-resort profile link: ' + match[1]);
-                return match[1];
-            }
-        }
-
+        log('[HEADER] No username found in the chat header');
         return '';
     };
 
@@ -300,6 +281,11 @@
 
     // Get the header text for group matching (no profile link needed)
     var findCurrentChatName = function () {
+        var nickname = document.querySelector('[data-e2e="dm-new-chat-nickname"]');
+        if (nickname) {
+            return findCurrentChatUniqueId() ? '' : (nickname.textContent || '').trim();
+        }
+
         var header = document.querySelector('[data-e2e="chat-header"]') ||
             document.querySelector('[class*="ChatHeader"]') ||
             document.querySelector('[class*="chatHeader"]') ||
@@ -337,7 +323,8 @@
     // ── Message Input & Sending ──────────────────────────────────────────────
 
     var findMessageInput = function () {
-        var editor = document.querySelector('[class*="DraftEditor-editorContainer"] [contenteditable="true"]') ||
+        var editor = document.querySelector('[data-e2e="message-input-area"] [contenteditable="true"]') ||
+            document.querySelector('[class*="DraftEditor-editorContainer"] [contenteditable="true"]') ||
             document.querySelector('[class*="DraftEditor-root"] [contenteditable="true"]') ||
             document.querySelector('div[contenteditable="true"][role="textbox"]') ||
             document.querySelector('div[contenteditable="true"]');
@@ -430,9 +417,9 @@
     };
 
     var sendMessage = function (messageInput) {
-        var sendBtn = document.querySelector('[data-e2e*="send"]') ||
-            document.querySelector('[data-e2e*="Send"]') ||
-            document.querySelector('button[type="submit"]');
+        // No generic button[type=submit] here: on the current page that is the search button.
+        var sendBtn = document.querySelector('[data-e2e="dm-new-send-btn"]') ||
+            document.querySelector('[data-e2e*="send-btn"]');
 
         if (sendBtn) {
             log('[SEND] Found send button, clicking...');
@@ -576,6 +563,7 @@
                 } else {
                     // Has a profile link — this is a DM, skip it
                     var dmUser = findCurrentChatUsername();
+                    if (dmUser) chatsIdentified++;
                     log('[CHAT] Skipping DM: @' + dmUser);
                     if (dmUser) checkedUsernames[dmUser.toLowerCase()] = true;
                     chatIndex++;
@@ -599,6 +587,7 @@
             if (nameKey) {
                 checkedUsernames[nameKey] = true;
                 newItemsFound++;
+                chatsIdentified++;
             }
 
             if (isTargetUser(currentName)) {
