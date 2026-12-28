@@ -1,3 +1,4 @@
+using TiktokStreakSaver.Localization;
 using Microsoft.Maui.Controls.Shapes;
 using TiktokStreakSaver.Models;
 using TiktokStreakSaver.Services;
@@ -65,9 +66,9 @@ public partial class HistoryPage : ContentPage
         if (history.Count > 0)
         {
             SuccessRateLabel.Text = totalMessages > 0
-                ? $"{successMessages} of {totalMessages} messages successful"
-                : $"{history.Count(r => r.Success)} of {history.Count} runs successful";
-            TotalRunsLabel.Text = $"Last {Math.Min(history.Count, 50)} runs tracked";
+                ? L.F("S_0_of_1_messages_successful", successMessages, totalMessages)
+                : L.F("S_0_of_1_runs_successful", history.Count(r => r.Success), history.Count);
+            TotalRunsLabel.Text = L.F("Last_0_runs_tracked", Math.Min(history.Count, 50));
 
             var lastRun = history.FirstOrDefault();
             if (lastRun != null && lastRun.Duration.HasValue)
@@ -75,25 +76,25 @@ public partial class HistoryPage : ContentPage
                 var dur = lastRun.Duration.Value;
                 if (dur.TotalSeconds < 1)
                 {
-                    AvgDurationLabel.Text = "Last run: < 1s";
+                    AvgDurationLabel.Text = L.T("Last_run_1s");
                 }
                 else
                 {
                     AvgDurationLabel.Text = dur.TotalMinutes >= 1
-                        ? $"Last run: ~{(int)dur.TotalMinutes}m {dur.Seconds}s"
-                        : $"Last run: ~{(int)dur.TotalSeconds}s";
+                        ? L.F("Last_run_0_m_1", (int)dur.TotalMinutes, dur.Seconds)
+                        : L.F("Last_run_0_s", (int)dur.TotalSeconds);
                 }
             }
             else
             {
-                AvgDurationLabel.Text = "Last run: N/A";
+                AvgDurationLabel.Text = L.T("Last_run_N_A");
             }
         }
         else
         {
-            SuccessRateLabel.Text = "No data yet";
+            SuccessRateLabel.Text = L.T("No_data_yet");
             TotalRunsLabel.Text = "";
-            AvgDurationLabel.Text = "N/A";
+            AvgDurationLabel.Text = L.T("N_A");
         }
     }
 
@@ -109,17 +110,17 @@ public partial class HistoryPage : ContentPage
     private string ShortenErrorMessage(string? originalMsg)
     {
         if (string.IsNullOrEmpty(originalMsg)) return "";
-        if (originalMsg.Contains("login required", StringComparison.OrdinalIgnoreCase)) return "Login required";
-        if (originalMsg.Contains("navigate to", StringComparison.OrdinalIgnoreCase)) return "Navigation failed";
-        if (originalMsg.Contains("No network", StringComparison.OrdinalIgnoreCase)) return "No network";
-        if (originalMsg.Contains("stopped by user", StringComparison.OrdinalIgnoreCase)) return "Stopped by user";
-        if (originalMsg.Contains("WebView", StringComparison.OrdinalIgnoreCase)) return "WebView error";
+        if (originalMsg.Contains("login required", StringComparison.OrdinalIgnoreCase)) return L.T("Login_required_2");
+        if (originalMsg.Contains("navigate to", StringComparison.OrdinalIgnoreCase)) return L.T("Navigation_failed");
+        if (originalMsg.Contains("No network", StringComparison.OrdinalIgnoreCase)) return L.T("No_network");
+        if (originalMsg.Contains("stopped by user", StringComparison.OrdinalIgnoreCase)) return L.T("Stopped_by_user");
+        if (originalMsg.Contains("WebView", StringComparison.OrdinalIgnoreCase)) return L.T("WebView_error");
         return originalMsg;
     }
 
     private View CreateHistoryView(StreakRunResult run)
     {
-        var statusColor = run.Success ? Color.FromArgb("#22C55E") : GetThemeColor("Error", "#9C2121");
+        var statusColor = run.Success ? Color.FromArgb("#22C55E") : GetThemeColor(L.T("Error"), "#9C2121");
         var border = new Border
         {
             StrokeThickness = 0,
@@ -161,9 +162,9 @@ public partial class HistoryPage : ContentPage
             if (skippedCount > 0)
             {
                 var hStack = new HorizontalStackLayout { Spacing = 16 };
-                var l1 = new Label { Text = $"{successCount}/{totalCount} sent", FontSize = 13 };
+                var l1 = new Label { Text = L.F("S_0_1_sent", successCount, totalCount), FontSize = 13 };
                 l1.SetAppThemeColor(Label.TextColorProperty, GetThemeColor("Gray400"), GetThemeColor("Gray400"));
-                var l2 = new Label { Text = $"{skippedCount} skipped", FontSize = 13 };
+                var l2 = new Label { Text = L.F("S_0_skipped", skippedCount), FontSize = 13 };
                 l2.SetAppThemeColor(Label.TextColorProperty, GetThemeColor("Gray400"), GetThemeColor("Gray400"));
                 hStack.Children.Add(l1);
                 hStack.Children.Add(l2);
@@ -171,7 +172,7 @@ public partial class HistoryPage : ContentPage
             }
             else
             {
-                var infoLabel = new Label { Text = $"{successCount}/{totalCount} messages sent", FontSize = 13 };
+                var infoLabel = new Label { Text = L.F("S_0_1_messages_sent", successCount, totalCount), FontSize = 13 };
                 infoLabel.SetAppThemeColor(Label.TextColorProperty, GetThemeColor("Gray400"), GetThemeColor("Gray400"));
                 infoStack.Children.Add(infoLabel);
             }
@@ -193,15 +194,15 @@ public partial class HistoryPage : ContentPage
         var history = _settingsService.GetRunHistory();
         if (history.Count == 0 && !HasLogsToClear())
         {
-            await DisplayAlert("Nothing to Clear", "There is no activity or log data to clear.", "OK");
+            await DisplayAlert(L.T("Nothing_to_Clear"), L.T("There_is_no_activity_or"), L.T("OK"));
             return;
         }
 
         bool confirm = await DisplayAlert(
-            "Clear Activity",
-            "This will clear run history and diagnostic logs from this device.",
-            "Clear",
-            "Cancel");
+            L.T("Clear_Activity"),
+            L.T("This_will_clear_run_history"),
+            L.T("Clear"),
+            L.T("Cancel"));
         if (!confirm)
             return;
 
@@ -249,11 +250,11 @@ public partial class HistoryPage : ContentPage
 #if IOS
                 var paths = string.Join(Environment.NewLine, TiktokStreakSaver.Platforms.iOS.Services.AppGroupPaths.GetAllRunLogsFilePaths());
                 await DisplayAlert(
-                    "Export Logs",
-                    $"No logs to export.{Environment.NewLine}{Environment.NewLine}Checked paths:{Environment.NewLine}{paths}",
-                    "OK");
+                    L.T("Export_Logs"),
+                    L.F("No_logs_to_export_n", paths),
+                    L.T("OK"));
 #else
-                await DisplayAlert("Export Logs", "No logs to export.", "OK");
+                await DisplayAlert(L.T("Export_Logs"), L.T("No_logs_to_export"), L.T("OK"));
 #endif
                 return;
             }
@@ -261,9 +262,9 @@ public partial class HistoryPage : ContentPage
             var fileName = $"streak_logs_{DateTime.Now:yyyyMMdd_HHmm}.txt";
             var filePath = System.IO.Path.Combine(FileSystem.CacheDirectory, fileName);
             await System.IO.File.WriteAllTextAsync(filePath, textContent);
-            await Share.Default.RequestAsync(new ShareFileRequest { Title = "Export System Logs", File = new ShareFile(filePath, "text/plain") });
+            await Share.Default.RequestAsync(new ShareFileRequest { Title = L.T("Export_System_Logs"), File = new ShareFile(filePath, "text/plain") });
         }
-        catch (Exception ex) { await DisplayAlert("Export Failed", $"Could not export logs: {ex.Message}", "OK"); }
+        catch (Exception ex) { await DisplayAlert(L.T("Export_Failed"), L.F("Could_not_export_logs_0", ex.Message), L.T("OK")); }
         finally { _isExportingLogs = false; }
     }
 }

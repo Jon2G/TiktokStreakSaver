@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:l="clr-namespace:TiktokStreakSaver.Localization"
              x:Class="TiktokStreakSaver.AboutPopupPage"
              BackgroundColor="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource OffBlack}}"
              Shell.PresentationMode="ModalAnimated">
@@ -10,7 +11,7 @@
         <!-- Header -->
         <VerticalStackLayout Grid.Row="0" Spacing="4" HorizontalOptions="Center" Margin="0, 16, 0, 0">
             <Label x:Name="HeaderTitle"
-                   Text="Welcome to Streak Saver"
+                   Text="{l:Tr Welcome_to_Streak_Saver}"
                    Style="{StaticResource PageTitleLabel}"
                    HorizontalOptions="Center"
                    HorizontalTextAlignment="Center"/>
@@ -20,7 +21,7 @@
                    HorizontalOptions="Center"
                    HorizontalTextAlignment="Center"/>
             <Label x:Name="SubHeaderLabel" 
-                   Text="Keep your streaks alive, automatically." 
+                   Text="{l:Tr Keep_your_streaks_alive_automatically}" 
                    Style="{StaticResource DataLabel}" 
                    HorizontalOptions="Center"
                    HorizontalTextAlignment="Center"/>
@@ -43,15 +44,15 @@
 
                 <!-- App Information -->
                 <VerticalStackLayout Spacing="8">
-                    <Label Text="About this app" Style="{StaticResource SectionLabel}"/>
-                    <Label Text="Streak Saver is designed to automate and protect your TikTok streaks. It runs natively in the background on a schedule you configure, finding and messaging your friends so you are less likely to miss a day." 
+                    <Label Text="{l:Tr About_this_app}" Style="{StaticResource SectionLabel}"/>
+                    <Label Text="{l:Tr Streak_Saver_is_designed_to}" 
                            Style="{StaticResource ValueLabel}" 
                            LineBreakMode="WordWrap"/>
                 </VerticalStackLayout>
 
                 <!-- Project & author -->
                 <VerticalStackLayout Spacing="4">
-                    <Label Text="Open source" Style="{StaticResource SectionLabel}" Margin="0, 0, 0, 4"/>
+                    <Label Text="{l:Tr Open_source}" Style="{StaticResource SectionLabel}" Margin="0, 0, 0, 4"/>
                     <Label Text="Streak Saver by Jon2G" Style="{StaticResource ValueLabel}"/>
                     <Label Text="https://github.com/Jon2G/TiktokStreakSaver"
                            TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}"
@@ -59,11 +60,11 @@
                 </VerticalStackLayout>
 
                 <VerticalStackLayout Spacing="6">
-                    <Label Text="Credits" Style="{StaticResource SectionLabel}" Margin="0, 8, 0, 4"/>
+                    <Label Text="{l:Tr Credits}" Style="{StaticResource SectionLabel}" Margin="0, 8, 0, 4"/>
                     <Label Style="{StaticResource ValueLabel}" LineBreakMode="WordWrap">
                         <Label.FormattedText>
                             <FormattedString>
-                                <Span Text="The current UI and most of the stability work in this version are a direct port of the rewrite that " />
+                                <Span Text="{l:Tr The_current_UI_and_most}" />
                                 <Span Text="eulfn"
                                       TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"
                                       TextDecorations="Underline">
@@ -71,7 +72,7 @@
                                         <TapGestureRecognizer Tapped="OnFeenerCreditTapped" />
                                     </Span.GestureRecognizers>
                                 </Span>
-                                <Span Text=" did in his fork " />
+                                <Span Text="{l:Tr did_in_his_fork}" />
                                 <Span Text="streak-tiktok"
                                       TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"
                                       TextDecorations="Underline">
@@ -79,31 +80,31 @@
                                         <TapGestureRecognizer Tapped="OnFeenerCreditTapped" />
                                     </Span.GestureRecognizers>
                                 </Span>
-                                <Span Text=" (project name &quot;Feener&quot;). Massive thanks to him and contributors." />
+                                <Span Text="{l:Tr project_name_Feener_Massive_thanks}" />
                             </FormattedString>
                         </Label.FormattedText>
                     </Label>
-                    <Label Text="Specifically credited:"
+                    <Label Text="{l:Tr Specifically_credited}"
                            Style="{StaticResource DataLabel}"
                            Margin="0, 6, 0, 0"/>
                     <Label Style="{StaticResource DataLabel}" LineBreakMode="WordWrap">
                         <Label.FormattedText>
                             <FormattedString>
-                                <Span Text="• Multi-page architecture (Dashboard / Friends / History / Profile)&#10;" />
-                                <Span Text="• Custom FloatingNavBar and progress drawables&#10;" />
-                                <Span Text="• Theme tokens, Inter font family, Android 12+ splash screen&#10;" />
-                                <Span Text="• WebView viewport fix (renders TikTok's virtualized chat list)&#10;" />
-                                <Span Text="• Session-stored user agent + cookie-based login helper&#10;" />
-                                <Span Text="• Randomized streak messages and per-friend bounded retry&#10;" />
-                                <Span Text="• Improved tiktok_automation.js (virtualized scroll, checkpoint retry)&#10;" />
-                                <Span Text="• OnDestroy mutex reset and other run-stability fixes" />
+                                <Span Text="{l:Tr Multi_page_architecture_Dashboard_Friends}" />
+                                <Span Text="{l:Tr Custom_FloatingNavBar_and_progress_drawables}" />
+                                <Span Text="{l:Tr Theme_tokens_Inter_font_family}" />
+                                <Span Text="{l:Tr WebView_viewport_fix_renders_TikTok}" />
+                                <Span Text="{l:Tr Session_stored_user_agent_cookie}" />
+                                <Span Text="{l:Tr Randomized_streak_messages_and_per}" />
+                                <Span Text="{l:Tr Improved_tiktok_automation_js_virtualized}" />
+                                <Span Text="{l:Tr OnDestroy_mutex_reset_and_other}" />
                             </FormattedString>
                         </Label.FormattedText>
                     </Label>
                     <Label Style="{StaticResource ValueLabel}" LineBreakMode="WordWrap" Margin="0, 8, 0, 0">
                         <Label.FormattedText>
                             <FormattedString>
-                                <Span Text="Login and inbox fixes for the open crash and “friend skipped” reports come from " />
+                                <Span Text="{l:Tr Login_and_inbox_fixes_for}" />
                                 <Span Text="RusdiEneri"
                                       TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"
                                       TextDecorations="Underline">
@@ -111,7 +112,7 @@
                                         <TapGestureRecognizer Tapped="OnRusdiCreditTapped" />
                                     </Span.GestureRecognizers>
                                 </Span>
-                                <Span Text=" (commit cca1651): custom-scheme login guard, density-scaled messages WebView, tighter chat selectors, and a 3-miss auto-disable." />
+                                <Span Text="{l:Tr commit_cca1651_custom_scheme_login}" />
                             </FormattedString>
                         </Label.FormattedText>
                     </Label>
@@ -119,11 +120,11 @@
 
                 <!-- Data & Permissions Notice -->
                 <VerticalStackLayout Spacing="8" Margin="0, 0, 0, 12">
-                    <Label Text="Privacy &amp; System Permissions" 
+                    <Label Text="{l:Tr Privacy_System_Permissions}" 
                            Style="{StaticResource SectionLabel}" 
                            TextColor="{AppThemeBinding Light={StaticResource Gray600}, Dark={StaticResource Gray400}}" 
                            FontSize="12"/>
-                    <Label Text="All operations execute locally on your device. Zero credentials or messaging session keys are extracted or broadcasted remotely. Background automations require battery exemptions and exact-alarm scheduling to function reliably." 
+                    <Label Text="{l:Tr All_operations_execute_locally_on}" 
                            Style="{StaticResource DataLabel}" 
                            LineBreakMode="WordWrap" 
                            FontSize="12"/>
@@ -148,7 +149,7 @@
                   IsVisible="False">
                 <Button x:Name="LaterButton"
                         Grid.Column="0"
-                        Text="Later"
+                        Text="{l:Tr Later}"
                         BackgroundColor="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray800}}"
                         TextColor="{AppThemeBinding Light={StaticResource Gray600}, Dark={StaticResource Gray200}}"
                         CornerRadius="12"
@@ -156,7 +157,7 @@
                         Clicked="OnLaterClicked"/>
                 <Button x:Name="InstallButton"
                         Grid.Column="2"
-                        Text="Install"
+                        Text="{l:Tr Install}"
                         BackgroundColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"
                         TextColor="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource PrimaryDarkText}}"
                         FontFamily="InterSemiBold"
@@ -167,7 +168,7 @@
 
             <!-- Continue button: shown only for onboarding (non-update) popups -->
             <Button x:Name="CloseButton"
-                    Text="Continue"
+                    Text="{l:Tr Continue}"
                     BackgroundColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"
                     TextColor="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource PrimaryDarkText}}"
                     FontFamily="InterSemiBold"

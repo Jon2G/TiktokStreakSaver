@@ -58,7 +58,7 @@ public class SettingsService
     /// <summary>
     /// Default message to send (kept from original; do NOT change to "Streak").
     /// </summary>
-    public const string DefaultMessage = "Hey! Keeping our streak alive! \uD83D\uDD25";
+    public static string DefaultMessage => Localization.L.T("Default_streak_message");
 
     /// <summary>
     /// Default interval in hours.
@@ -340,9 +340,20 @@ public class SettingsService
     private const string RandomizeNormalMessagesKey = "randomize_normal_messages";
 
     /// <summary>
+    /// Built-in streak messages matching the app language (Spanish, French, otherwise English).
+    /// </summary>
+    public static List<string> BuiltInStreakMessages =>
+        System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName switch
+        {
+            "es" => SpanishStreakMessages,
+            "fr" => FrenchStreakMessages,
+            _ => EnglishStreakMessages
+        };
+
+    /// <summary>
     /// 50 built-in short streak messages for randomized normal-mode sends.
     /// </summary>
-    public static readonly List<string> BuiltInStreakMessages = new()
+    public static readonly List<string> EnglishStreakMessages = new()
     {
         "Streak",
         "streak",
@@ -394,6 +405,120 @@ public class SettingsService
         "daily streak",
         "streak streak",
         "ayo streak"
+    };
+
+    /// <summary>
+    /// 50 short streak messages popular in Spanish.
+    /// </summary>
+    public static readonly List<string> SpanishStreakMessages = new()
+    {
+        "Racha",
+        "racha",
+        "rachaa",
+        "rachitaa",
+        "la racha",
+        "va la racha",
+        "racha del día",
+        "aquí va la racha",
+        "no se pierda la racha",
+        "rachaaa jaja",
+        "holaa racha",
+        "hey racha",
+        "buenas, racha",
+        "buenos días, racha",
+        "buenas noches, racha",
+        "qué onda, racha",
+        "qué tal, racha",
+        "qué rollo, racha",
+        "qué hubo, racha",
+        "y la racha?",
+        "paso por la racha",
+        "racha y me voy",
+        "racha rápida",
+        "racha express",
+        "cumpliendo con la racha",
+        "la rachita de hoy",
+        "no rompas la racha",
+        "seguimos con la racha",
+        "racha sagrada",
+        "ándale, la racha",
+        "va que va, racha",
+        "sale la racha",
+        "aquí reportándome",
+        "presente",
+        "pasando lista",
+        "saludooos",
+        "holiii",
+        "holaaa",
+        "quiubo",
+        "qué onda",
+        "ey, tú",
+        "toy aquí",
+        "no me olvides",
+        "te toca, racha",
+        "racha o muere",
+        "racha nivel pro",
+        "un día más",
+        "otro día de racha",
+        "la del día",
+        "rachaaa 🔥"
+    };
+
+    /// <summary>
+    /// 50 short streak messages popular in French.
+    /// </summary>
+    public static readonly List<string> FrenchStreakMessages = new()
+    {
+        "Flamme",
+        "flamme",
+        "la flamme",
+        "flammes",
+        "flammee",
+        "petite flamme",
+        "la flamme du jour",
+        "voilà ta flamme",
+        "flamme quotidienne",
+        "on garde la flamme",
+        "flamme avant d'oublier",
+        "coucou flamme",
+        "salut, flamme",
+        "hello flamme",
+        "bonjour, flamme",
+        "bonsoir, flamme",
+        "ça dit quoi, flamme",
+        "wesh la flamme",
+        "yo la flamme",
+        "flamme rapide",
+        "juste la flamme",
+        "je passe pour la flamme",
+        "flamme et je file",
+        "casse pas la flamme",
+        "on lâche rien",
+        "flamme sacrée",
+        "un jour de plus",
+        "encore une",
+        "la voilà",
+        "présent",
+        "coucouuu",
+        "salut salut",
+        "hellooo",
+        "yo",
+        "wesh",
+        "ça va ?",
+        "quoi de neuf",
+        "petit coucou",
+        "bisous",
+        "m'oublie pas",
+        "à toi",
+        "allez, flamme",
+        "flamme express",
+        "flamme mdr",
+        "ptdr la flamme",
+        "hop, flamme",
+        "et une flamme",
+        "flamme du soir",
+        "flamme du matin",
+        "flammeee 🔥"
     };
 
     /// <summary>

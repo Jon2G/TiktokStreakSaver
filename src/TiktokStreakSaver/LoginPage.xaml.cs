@@ -1,3 +1,4 @@
+using TiktokStreakSaver.Localization;
 using TiktokStreakSaver.Services;
 using TiktokStreakSaver.Services.Storage;
 
@@ -183,8 +184,8 @@ public partial class LoginPage : ContentPage
             if (!_sessionService.TrySetSessionValid(true, out var persistError))
             {
                 _completionInProgress = false;
-                await DisplayAlert("Could Not Save Session",
-                    persistError ?? "Login succeeded but session state did not persist on this device.", "OK");
+                await DisplayAlert(L.T("Could_Not_Save_Session"),
+                    persistError ?? L.T("Login_succeeded_but_session_state"), L.T("OK"));
                 return;
             }
 
@@ -206,12 +207,12 @@ public partial class LoginPage : ContentPage
             {
                 var body = justEnabled
 #if IOS
-                    ? "You're logged in to TikTok! Set up a daily Shortcut (see Profile) to run streaks automatically."
+                    ? L.T("You_re_logged_in_to")
 #else
-                    ? "You're logged in to TikTok! Background automation has been enabled — your streaks will run on the schedule set in Profile."
+                    ? L.T("You_re_logged_in_to_2")
 #endif
-                    : "You're logged in to TikTok! The app will use this session for streak messaging.";
-                await DisplayAlert("Logged In", body, "OK");
+                    : L.T("You_re_logged_in_to_3");
+                await DisplayAlert(L.T("Logged_In"), body, L.T("OK"));
             }
 
             await LeaveLoginPageAsync();
@@ -219,8 +220,8 @@ public partial class LoginPage : ContentPage
         else
         {
             _sessionService.TrySetSessionValid(false, out _);
-            await DisplayAlert("Not Logged In",
-                "Please login to TikTok first before continuing.", "OK");
+            await DisplayAlert(L.T("Not_Logged_In_2"),
+                L.T("Please_login_to_TikTok_first"), L.T("OK"));
             _completionInProgress = false;
         }
     }

@@ -7,6 +7,20 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Added
+
+- Spanish and French translations; the app follows the device language (and the Android 13+ per-app language setting). English is the fallback.
+- 50 popular Spanish and 50 French phrases for **Randomize Messages**, picked according to the app language.
+
+### Changed
+
+- Bottom navigation redesigned as a One UI style floating capsule with a sliding selection highlight.
+
+### Fixed
+
+- **Run Interval** used the native stepper, which rendered two oversized buttons; replaced with a compact control.
+- Friends/Groups toolbar buttons no longer get clipped with longer labels.
+
 ## [2.3.0] - 2026-12-07
 
 ### Added

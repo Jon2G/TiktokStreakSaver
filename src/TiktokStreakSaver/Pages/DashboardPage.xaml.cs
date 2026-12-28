@@ -1,3 +1,4 @@
+using TiktokStreakSaver.Localization;
 using Microsoft.Maui.Controls.Shapes;
 using TiktokStreakSaver.Models;
 using TiktokStreakSaver.Services;
@@ -72,7 +73,7 @@ public partial class DashboardPage : ContentPage
 
 #if IOS
         PullToRefreshHintLabel.IsVisible = false;
-        NextRunTitleLabel.Text = "Automation";
+        NextRunTitleLabel.Text = L.T("Automation");
 #endif
 
         this.Opacity = 0;
@@ -81,7 +82,7 @@ public partial class DashboardPage : ContentPage
             this.FadeTo(1, 280, Easing.SinInOut),
             this.TranslateTo(0, 0, 280, Easing.SinInOut));
 
-        GreetingLabel.Text = $"Hi, {_sessionService.GetDisplayName()}";
+        GreetingLabel.Text = L.F("Hi_0", _sessionService.GetDisplayName());
 
         LoadProfilePhoto();
         await RefreshSessionUiAsync();
@@ -145,7 +146,7 @@ public partial class DashboardPage : ContentPage
     {
         MasterRunButton.IsEnabled = true;
         MasterRunButton.Opacity = 1.0;
-        MasterRunButton.Text = runReady ? "Run Now" : "Login Required";
+        MasterRunButton.Text = runReady ? L.T("Run_Now") : L.T("Login_Required");
     }
 
     private async Task RefreshSessionUiAsync()
@@ -264,7 +265,7 @@ public partial class DashboardPage : ContentPage
             {
                 await MainThread.InvokeOnMainThreadAsync(async () =>
                     await Navigation.PushModalAsync(new AboutPopupPage(
-                        "Welcome to Streak Saver", currentVersion, string.Empty, false)));
+                        L.T("Welcome_to_Streak_Saver"), currentVersion, string.Empty, false)));
                 return;
             }
 
@@ -301,7 +302,7 @@ public partial class DashboardPage : ContentPage
 
             await MainThread.InvokeOnMainThreadAsync(async () =>
                 await Navigation.PushModalAsync(new AboutPopupPage(
-                    "Update Available!", remoteVersion, updateCheck.Changelog, true, updateCheck.ApkDownloadUrl)));
+                    L.T("Update_Available"), remoteVersion, updateCheck.Changelog, true, updateCheck.ApkDownloadUrl)));
         }
         catch { }
         finally { _isCheckingForUpdates = false; }
@@ -326,32 +327,32 @@ public partial class DashboardPage : ContentPage
         if (lastRun.HasValue)
         {
             var timeSince = DateTime.Now - lastRun.Value;
-            if (timeSince.TotalMinutes < 60) LastRunLabel.Text = $"{(int)timeSince.TotalMinutes} minutes ago";
-            else if (timeSince.TotalHours < 24) LastRunLabel.Text = $"{(int)timeSince.TotalHours} hours ago";
+            if (timeSince.TotalMinutes < 60) LastRunLabel.Text = L.F("S_0_minutes_ago", (int)timeSince.TotalMinutes);
+            else if (timeSince.TotalHours < 24) LastRunLabel.Text = L.F("S_0_hours_ago", (int)timeSince.TotalHours);
             else LastRunLabel.Text = lastRun.Value.ToString("MMM dd, HH:mm");
         }
-        else LastRunLabel.Text = "Never";
+        else LastRunLabel.Text = L.T("Never");
 
         if (isScheduled)
         {
 #if IOS
-            NextRunTitleLabel.Text = "Automation";
-            NextRunLabel.Text = "Shortcuts app";
+            NextRunTitleLabel.Text = L.T("Automation");
+            NextRunLabel.Text = L.T("Shortcuts_app");
 #else
             var nextLabel = FormatNextRun(_settingsService.GetNextRunTime());
             NextRunLabel.Text = _settingsService.GetLastRunFailed()
-                ? $"Retry · {nextLabel}"
+                ? L.F("Retry_0", nextLabel)
                 : nextLabel;
 #endif
         }
 #if IOS
         else
         {
-            NextRunTitleLabel.Text = "Automation";
-            NextRunLabel.Text = "Set up in Profile";
+            NextRunTitleLabel.Text = L.T("Automation");
+            NextRunLabel.Text = L.T("Set_up_in_Profile");
         }
 #else
-        else NextRunLabel.Text = "Not scheduled";
+        else NextRunLabel.Text = L.T("Not_scheduled");
 #endif
 
         var history = _settingsService.GetRunHistory();
@@ -441,20 +442,20 @@ public partial class DashboardPage : ContentPage
         if (timeUntil.TotalSeconds < 30)
             return "Now";
         if (timeUntil.TotalMinutes < 1)
-            return "In <1 min";
+            return L.T("In_1_min");
         if (timeUntil.TotalMinutes < 60)
-            return $"In {(int)timeUntil.TotalMinutes} min";
+            return L.F("In_0_min", (int)timeUntil.TotalMinutes);
 
         var time = nextRun.ToString("HH:mm");
         var nextDate = nextRun.Date;
         var today = now.Date;
 
         if (nextDate == today)
-            return $"Today at {time}";
+            return L.F("Today_at_0", time);
         if (nextDate == today.AddDays(1))
-            return $"Tomorrow at {time}";
+            return L.F("Tomorrow_at_0", time);
 
-        return nextRun.ToString("ddd, MMM dd") + $" at {time}";
+        return L.F("S_0_at_1", nextRun.ToString("ddd, MMM dd"), time);
     }
 
     private void OnMessageChanged(object? sender, TextChangedEventArgs e)
@@ -494,14 +495,14 @@ public partial class DashboardPage : ContentPage
         var friends = _settingsService.GetEnabledFriends();
         if (friends.Count == 0)
         {
-            await DisplayAlert("No Friends", "Please add at least one friend before running.", "OK");
+            await DisplayAlert(L.T("No_Friends"), L.T("Please_add_at_least_one"), L.T("OK"));
             return;
         }
 
         var confirm = await DisplayAlert(
-            "Run Now",
-            $"This will send your streak message to {friends.Count} friend{(friends.Count != 1 ? "s" : "")}. Continue?",
-            "Run", "Cancel");
+            L.T("Run_Now"),
+            friends.Count == 1 ? L.T("This_will_send_your_streak") : L.F("This_will_send_your_streak_2", friends.Count),
+            "Run", L.T("Cancel"));
         if (!confirm) return;
 
         _messageDraft = MessageEditor.Text ?? _messageDraft;
@@ -515,12 +516,12 @@ public partial class DashboardPage : ContentPage
         bool started = TiktokStreakSaver.Platforms.Android.StreakScheduler.RunNow(context);
         if (started)
         {
-            await DisplayAlert("Started", "Streak run started. Check the notification for progress.", "OK");
+            await DisplayAlert(L.T("Started"), L.T("Streak_run_started_Check_the"), L.T("OK"));
             UpdateStatus();
         }
         else
         {
-            await DisplayAlert("Already Running", "A process is already running. Please wait for it to finish.", "OK");
+            await DisplayAlert(L.T("Already_Running"), L.T("A_process_is_already_running"), L.T("OK"));
         }
 #elif IOS
         await Platforms.iOS.Services.IosNotificationService.RequestPermissionAsync();
@@ -529,7 +530,7 @@ public partial class DashboardPage : ContentPage
         await ShowIosRunResultAsync(result);
         UpdateStatus();
 #else
-        await DisplayAlert("Info", "This feature is only available on Android", "OK");
+        await DisplayAlert(L.T("Info"), L.T("This_feature_is_only_available"), L.T("OK"));
 #endif
     }
 
@@ -550,15 +551,15 @@ public partial class DashboardPage : ContentPage
         if (failedIds.Count == 0)
         {
             RetryFailedButton.IsVisible = false;
-            await DisplayAlert("Nothing to Retry", "There are no enabled failed targets from today.", "OK");
+            await DisplayAlert(L.T("Nothing_to_Retry"), L.T("There_are_no_enabled_failed"), L.T("OK"));
             return;
         }
 
         var confirm = await DisplayAlert(
-            "Retry Failed",
-            $"Retry {failedIds.Count} failed target{(failedIds.Count == 1 ? string.Empty : "s")} now?",
+            L.T("Retry_Failed"),
+            failedIds.Count == 1 ? L.T("Retry_1_failed_target_now") : L.F("Retry_0_failed_targets_now", failedIds.Count),
             "Retry",
-            "Cancel");
+            L.T("Cancel"));
         if (!confirm)
             return;
 
@@ -572,15 +573,15 @@ public partial class DashboardPage : ContentPage
         bool started = TiktokStreakSaver.Platforms.Android.StreakScheduler.RunFailedTargets(context, failedIds);
         if (started)
         {
-            await DisplayAlert("Started", "Retry started for failed targets. Check the notification for progress.", "OK");
+            await DisplayAlert(L.T("Started"), L.T("Retry_started_for_failed_targets"), L.T("OK"));
             UpdateStatus();
         }
         else
         {
-            await DisplayAlert("Already Running", "A process is already running or no retry targets remain.", "OK");
+            await DisplayAlert(L.T("Already_Running"), L.T("A_process_is_already_running_2"), L.T("OK"));
         }
 #else
-        await DisplayAlert("Unavailable", "Targeted retry is currently available on Android.", "OK");
+        await DisplayAlert(L.T("Unavailable"), L.T("Targeted_retry_is_currently_available"), L.T("OK"));
 #endif
     }
 
@@ -596,7 +597,7 @@ public partial class DashboardPage : ContentPage
 
     private async void OnRefreshing(object? sender, EventArgs e)
     {
-        GreetingLabel.Text = $"Hi, {_sessionService.GetDisplayName()}";
+        GreetingLabel.Text = L.F("Hi_0", _sessionService.GetDisplayName());
         LoadProfilePhoto();
         await RefreshSessionUiAsync();
         LoadSettings();
@@ -674,7 +675,7 @@ public partial class DashboardPage : ContentPage
             var status = await Permissions.RequestAsync<Permissions.PostNotifications>();
             if (status != PermissionStatus.Granted)
             {
-                await DisplayAlert("Permission Required", "Notification permission is required to show status while sending streaks.", "OK");
+                await DisplayAlert(L.T("Permission_Required"), L.T("Notification_permission_is_required_to"), L.T("OK"));
                 return false;
             }
         }
@@ -690,21 +691,21 @@ public partial class DashboardPage : ContentPage
         var (title, message) = result.Status switch
         {
             Platforms.iOS.Services.IosRunStatus.Completed =>
-                ("Done", result.Message ?? "Streak run finished."),
+                (L.T("Done"), result.Message ?? L.T("Streak_run_finished")),
             Platforms.iOS.Services.IosRunStatus.AlreadyRunning =>
-                ("Already Running", result.Message ?? "A streak run is already in progress."),
+                (L.T("Already_Running"), result.Message ?? L.T("A_streak_run_is_already")),
             Platforms.iOS.Services.IosRunStatus.NoCookies =>
-                ("Login Required", result.Message ?? "Sign in to TikTok again."),
+                (L.T("Login_Required"), result.Message ?? L.T("Sign_in_to_TikTok_again")),
             Platforms.iOS.Services.IosRunStatus.Offline =>
-                ("Offline", result.Message ?? "No network connection."),
+                (L.T("Offline"), result.Message ?? L.T("No_network_connection")),
             Platforms.iOS.Services.IosRunStatus.NoFriendsDue =>
-                ("No Friends Due", result.Message ?? "No friends need a message today."),
+                (L.T("No_Friends_Due"), result.Message ?? L.T("No_friends_need_a_message")),
             Platforms.iOS.Services.IosRunStatus.TimedOut =>
-                ("Timed Out", result.Message ?? "The streak run timed out."),
+                (L.T("Timed_Out"), result.Message ?? L.T("The_streak_run_timed_out")),
             Platforms.iOS.Services.IosRunStatus.EngineMissing =>
-                ("Unavailable", result.Message ?? "Native streak engine is missing."),
+                (L.T("Unavailable"), result.Message ?? "Native streak engine is missing."),
             _ =>
-                ("Run Failed", result.Message ?? "Streak run failed.")
+                (L.T("Run_Failed"), result.Message ?? L.T("Streak_run_failed"))
         };
 
         if ((result.Status is Platforms.iOS.Services.IosRunStatus.Failed
@@ -716,13 +717,13 @@ public partial class DashboardPage : ContentPage
 
         if (result.Status == Platforms.iOS.Services.IosRunStatus.NoCookies)
         {
-            bool signIn = await DisplayAlert(title, message, "Sign In", "OK");
+            bool signIn = await DisplayAlert(title, message, L.T("Sign_In"), L.T("OK"));
             if (signIn)
                 await Navigation.PushAsync(new LoginPage());
             return;
         }
 
-        await DisplayAlert(title, message, "OK");
+        await DisplayAlert(title, message, L.T("OK"));
     }
 
     private static string FormatIosRunAlertMessage(string primary, string details)

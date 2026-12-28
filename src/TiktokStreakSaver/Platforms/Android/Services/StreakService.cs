@@ -1,3 +1,4 @@
+using TiktokStreakSaver.Localization;
 using Android.App;
 using Android.Content;
 using Android.OS;
@@ -145,7 +146,7 @@ public class StreakService : Service
     {
         try
         {
-            var notification = CreateNotification("Preparing to send streaks...");
+            var notification = CreateNotification(L.T("Preparing_to_send_streaks"));
 
             if (Build.VERSION.SdkInt >= BuildVersionCodes.Q)
             {
@@ -205,9 +206,9 @@ public class StreakService : Service
             var existingChannel = notificationManager.GetNotificationChannel(ChannelId);
             if (existingChannel != null) return;
 
-            var channel = new NotificationChannel(ChannelId, ChannelName, NotificationImportance.Low)
+            var channel = new NotificationChannel(ChannelId, L.T("Streak_Service"), NotificationImportance.Low)
             {
-                Description = "Notification channel for streak service"
+                Description = L.T("Notification_channel_for_streak_service")
             };
             channel.SetShowBadge(false);
 
@@ -224,9 +225,9 @@ public class StreakService : Service
 
             if (notificationManager.GetNotificationChannel(StatusChannelId) != null) return;
 
-            var channel = new NotificationChannel(StatusChannelId, StatusChannelName, NotificationImportance.Default)
+            var channel = new NotificationChannel(StatusChannelId, L.T("Streak_status"), NotificationImportance.Default)
             {
-                Description = "Run results and connection issues"
+                Description = L.T("Run_results_and_connection_issues")
             };
             notificationManager.CreateNotificationChannel(channel);
         }
@@ -354,7 +355,7 @@ public class StreakService : Service
                 return;
             }
 
-            UpdateNotification("Preparing automation...");
+            UpdateNotification(L.T("Preparing_automation"));
 
             using var resourceStream = await FileSystem.OpenAppPackageFileAsync("tiktok_automation.js");
             using var reader = new StreamReader(resourceStream);
@@ -451,7 +452,7 @@ public class StreakService : Service
             if (_automationStarted) return;
             _automationStarted = true;
 
-            UpdateNotification("Connecting to TikTok...");
+            UpdateNotification(L.T("Connecting_to_TikTok"));
             AppLog("NAVIGATION", "-", "Messages page ready");
             // Wait a bit for the page to fully render, then start automation
             _mainHandler?.PostDelayed(ProcessNextFriend, 3000);
@@ -669,7 +670,7 @@ public class StreakService : Service
 
             _failureAttemptsForCurrentFriend = 0;
             _currentFriendIndex++;
-            UpdateNotification($"{_currentFriendIndex}/{_friendsToProcess.Count} : Failed: {label}", _currentFriendIndex, _friendsToProcess.Count);
+            UpdateNotification(L.F("S_0_1_Failed_2", _currentFriendIndex, _friendsToProcess.Count, label), _currentFriendIndex, _friendsToProcess.Count);
             _mainHandler?.PostDelayed(ProcessNextFriend, 3000);
             return;
         }
@@ -702,7 +703,7 @@ public class StreakService : Service
         _failureAttemptsForCurrentFriend = 0;
         var completedCount = _currentFriendIndex;
         var totalCount = _friendsToProcess?.Count ?? 0;
-        var resultText = $"{completedCount}/{totalCount} : Sent to {sentLabel}";
+        var resultText = L.F("S_0_1_Sent_to_2", completedCount, totalCount, sentLabel);
         UpdateNotification(resultText, completedCount, totalCount);
 
         if (_currentFriendIndex < totalCount)
@@ -739,15 +740,15 @@ public class StreakService : Service
             string body;
             if (attempt > 0)
             {
-                title = "TikTok Streak Saver — offline";
-                body = $"No Wi‑Fi or mobile data. Streak run skipped; retrying in 1 hour (attempt {attempt}/{max}).";
-                UpdateNotification($"No Wi‑Fi or mobile data — retry in 1 hour ({attempt}/{max})");
+                title = L.T("TikTok_Streak_Saver_offline");
+                body = L.F("No_Wi_Fi_or_mobile", attempt, max);
+                UpdateNotification(L.F("No_Wi_Fi_or_mobile_2", attempt, max));
             }
             else
             {
-                title = "TikTok Streak Saver — gave up for today";
-                body = $"No Wi‑Fi or mobile data after {max} retries. Will try again on the next scheduled run.";
-                UpdateNotification($"No Wi‑Fi or mobile data — {max} retries exhausted");
+                title = L.T("TikTok_Streak_Saver_gave_up");
+                body = L.F("No_Wi_Fi_or_mobile_3", max);
+                UpdateNotification(L.F("No_Wi_Fi_or_mobile_4", max));
             }
 
             var finalNotification = new NotificationCompat.Builder(this, StatusChannelId)
@@ -797,7 +798,7 @@ public class StreakService : Service
 
             var summaryParts = new List<string>();
             if (totalAttempted > 0)
-                summaryParts.Add($"{successCount}/{totalAttempted} sent");
+                summaryParts.Add(L.F("S_0_1_sent", successCount, totalAttempted));
 
             if (failedResults.Count > 0)
             {
@@ -810,18 +811,18 @@ public class StreakService : Service
                 var remaining = Math.Max(0, failedNames.Count - 5);
                 var namesText = string.IsNullOrEmpty(visibleNames)
                     ? string.Empty
-                    : $" ({visibleNames}{(remaining > 0 ? $", +{remaining} more" : string.Empty)})";
-                summaryParts.Add($"{failedResults.Count} failed{namesText}");
+                    : $" ({visibleNames}{(remaining > 0 ? L.F("S_0_more", remaining) : string.Empty)})";
+                summaryParts.Add(L.F("S_0_failed_1", failedResults.Count, namesText));
             }
 
             if (_disabledUsernames.Count > 0)
-                summaryParts.Add($"{_disabledUsernames.Count} disabled");
+                summaryParts.Add(L.F("S_0_disabled", _disabledUsernames.Count));
             if (_cooldownSkippedCount > 0)
-                summaryParts.Add($"{_cooldownSkippedCount} already sent today");
+                summaryParts.Add(L.F("S_0_already_sent_today", _cooldownSkippedCount));
 
             string finalText = summaryParts.Count > 0
-                ? $"Done: {string.Join(", ", summaryParts)}"
-                : $"Stopped: {message}";
+                ? L.F("Done_0", string.Join(", ", summaryParts))
+                : L.F("Stopped_0", message);
 
             var finalNotification = new NotificationCompat.Builder(this, StatusChannelId)
                 .SetContentTitle("TikTok Streak Saver")

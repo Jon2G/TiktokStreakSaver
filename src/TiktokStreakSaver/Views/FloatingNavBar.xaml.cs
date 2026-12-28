@@ -24,19 +24,27 @@ public partial class FloatingNavBar : ContentView
     public FloatingNavBar()
     {
         InitializeComponent();
+        Loaded += OnBarLoaded;
     }
 
-    protected override void OnParentSet()
-    {
-        base.OnParentSet();
-        UpdateVisualState(CurrentTab);
-    }
+    private const double ItemWidth = 78;
+
+    // Each page owns its own bar, so remember where the pill was to slide it from there.
+    private static int _lastIndex;
 
     private static void OnCurrentTabChanged(BindableObject bindable, object oldValue, object newValue)
     {
         if (bindable is FloatingNavBar nav && newValue is string tab)
             nav.UpdateVisualState(tab);
     }
+
+    private static int IndexOf(string tab) => tab switch
+    {
+        "History" => 1,
+        "Friends" => 2,
+        "Profile" => 3,
+        _ => 0
+    };
 
     private Color GetThemeColor(string key, string fallbackHex)
     {
@@ -47,77 +55,69 @@ public partial class FloatingNavBar : ContentView
 
     private void UpdateVisualState(string activeTab)
     {
-        var activeBg = GetThemeColor("PrimarySubtle", "#FFE4EA");
-        var activeText = GetThemeColor("Primary", "#FE2C55");
-        var inactiveText = GetThemeColor("Gray400", "#8B8F96");
-
         bool isDark = Application.Current?.RequestedTheme == AppTheme.Dark;
-        if (isDark)
+        var activeColor = GetThemeColor("Primary", "#FE2C55");
+        var inactiveColor = isDark
+            ? GetThemeColor("Gray300", "#B0B4BA")
+            : GetThemeColor("Gray600", "#3F4147");
+
+        var items = new (Microsoft.Maui.Controls.Shapes.Path Icon, Label Label)[]
         {
-            activeBg = Color.FromArgb("#3AFE2C55"); // subtle primary tint
-            activeText = GetThemeColor("PrimaryDark", "#FE2C55");
-            inactiveText = GetThemeColor("Gray500", "#5F636A");
+            (DashboardIcon, DashboardLabel),
+            (HistoryIcon, HistoryLabel),
+            (FriendsIcon, FriendsLabel),
+            (ProfileIcon, ProfileLabel)
+        };
+
+        var activeIndex = IndexOf(activeTab);
+        for (var i = 0; i < items.Length; i++)
+        {
+            var color = i == activeIndex ? activeColor : inactiveColor;
+            items[i].Icon.Fill = new SolidColorBrush(color);
+            items[i].Label.TextColor = color;
         }
 
-        DashboardIndicator.BackgroundColor = Colors.Transparent;
-        HistoryIndicator.BackgroundColor = Colors.Transparent;
-        FriendsIndicator.BackgroundColor = Colors.Transparent;
-        ProfileIndicator.BackgroundColor = Colors.Transparent;
+        Grid.SetColumn(SelectionPill, activeIndex);
+    }
 
-        DashboardIcon.Fill = new SolidColorBrush(inactiveText);
-        HistoryIcon.Fill = new SolidColorBrush(inactiveText);
-        FriendsIcon.Fill = new SolidColorBrush(inactiveText);
-        ProfileIcon.Fill = new SolidColorBrush(inactiveText);
+    private async void OnBarLoaded(object? sender, EventArgs e)
+    {
+        UpdateVisualState(CurrentTab);
 
-        DashboardLabel.TextColor = inactiveText;
-        HistoryLabel.TextColor = inactiveText;
-        FriendsLabel.TextColor = inactiveText;
-        ProfileLabel.TextColor = inactiveText;
+        var index = IndexOf(CurrentTab);
+        var from = _lastIndex;
+        _lastIndex = index;
+        if (from == index) return;
 
-        Border activeIndicator;
-        Microsoft.Maui.Controls.Shapes.Path activeIcon;
-        Label activeLabel;
-        switch (activeTab)
-        {
-            case "History":
-                activeIndicator = HistoryIndicator; activeIcon = HistoryIcon; activeLabel = HistoryLabel; break;
-            case "Friends":
-                activeIndicator = FriendsIndicator; activeIcon = FriendsIcon; activeLabel = FriendsLabel; break;
-            case "Profile":
-                activeIndicator = ProfileIndicator; activeIcon = ProfileIcon; activeLabel = ProfileLabel; break;
-            default:
-                activeIndicator = DashboardIndicator; activeIcon = DashboardIcon; activeLabel = DashboardLabel; break;
-        }
-        activeIndicator.BackgroundColor = activeBg;
-        activeIcon.Fill = new SolidColorBrush(activeText);
-        activeLabel.TextColor = activeText;
+        SelectionPill.TranslationX = (from - index) * ItemWidth;
+        await SelectionPill.TranslateTo(0, 0, 260, Easing.CubicOut);
     }
 
     private async void OnDashboardTapped(object? sender, TappedEventArgs e)
     {
         if (CurrentTab == "Dashboard") return;
-        await AnimatePress(DashboardIndicator);
+        await AnimatePress(DashboardItem);
         await Shell.Current.GoToAsync("//DashboardPage");
     }
 
     private async void OnHistoryTapped(object? sender, TappedEventArgs e)
     {
         if (CurrentTab == "History") return;
-        await AnimatePress(HistoryIndicator);
+        await AnimatePress(HistoryItem);
         await Shell.Current.GoToAsync("//HistoryPage");
     }
 
     private async void OnFriendsTapped(object? sender, TappedEventArgs e)
     {
         if (CurrentTab == "Friends") return;
-        await AnimatePress(FriendsIndicator);
+        await AnimatePress(FriendsItem);
         await Shell.Current.GoToAsync("//FriendsPage");
     }
 
     private async void OnProfileTapped(object? sender, TappedEventArgs e)
     {
         if (CurrentTab == "Profile") return;
-        await AnimatePress(ProfileIndicator);
+        await AnimatePress(ProfileItem);
         await Shell.Current.GoToAsync("//ProfilePage");
     }
 
