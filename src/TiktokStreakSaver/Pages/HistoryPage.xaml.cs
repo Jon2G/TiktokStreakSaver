@@ -60,7 +60,7 @@ public partial class HistoryPage : ContentPage
         _chartDrawable.IsDarkTheme = isDark;
         _chartDrawable.SuccessRate = rate;
         _chartDrawable.RateText = totalMessages > 0 ? $"{(int)(rate * 100)}%" : "—";
-        _chartDrawable.SubText = totalMessages > 0 ? "success" : "";
+        _chartDrawable.SubText = totalMessages > 0 ? L.T("Success").ToLower() : "";
         SuccessChartView.Invalidate();
 
         if (history.Count > 0)

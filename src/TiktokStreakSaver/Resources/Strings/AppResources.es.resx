@@ -362,4 +362,6 @@ Rutas revisadas:
   <data name="Please_login_to_TikTok_first" xml:space="preserve"><value>Inicia sesión en TikTok antes de continuar.</value></data>
   <data name="Open_Link" xml:space="preserve"><value>Abrir enlace</value></data>
   <data name="Default_streak_message" xml:space="preserve"><value>¡Ey! ¡Que no se apague la racha! 🔥</value></data>
+  <data name="Edit" xml:space="preserve"><value>Editar</value></data>
+  <data name="Delete" xml:space="preserve"><value>Eliminar</value></data>
 </root>

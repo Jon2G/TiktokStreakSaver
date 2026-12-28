@@ -362,4 +362,6 @@ Checked paths:
   <data name="Please_login_to_TikTok_first" xml:space="preserve"><value>Please login to TikTok first before continuing.</value></data>
   <data name="Open_Link" xml:space="preserve"><value>Open Link</value></data>
   <data name="Default_streak_message" xml:space="preserve"><value>Hey! Keeping our streak alive! 🔥</value></data>
+  <data name="Edit" xml:space="preserve"><value>Edit</value></data>
+  <data name="Delete" xml:space="preserve"><value>Delete</value></data>
 </root>

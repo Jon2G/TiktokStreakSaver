@@ -170,8 +170,8 @@
                                 </Grid>
 
                                 <Grid x:Name="SearchAndBulkRow" IsVisible="False"
-                                      ColumnDefinitions="*, Auto, Auto" ColumnSpacing="8" Margin="0,4,0,0">
-                                    <Border Grid.Column="0"
+                                      ColumnDefinitions="*, *" RowDefinitions="Auto, Auto" ColumnSpacing="8" RowSpacing="4" Margin="0,4,0,0">
+                                    <Border Grid.ColumnSpan="2"
                                             StrokeThickness="0"
                                             StrokeShape="RoundRectangle 16"
                                             BackgroundColor="{AppThemeBinding Light={StaticResource Gray100}, Dark={StaticResource Gray900}}">
@@ -183,12 +183,12 @@
                                                BackgroundColor="Transparent"
                                                TextChanged="OnSearchFriendTextChanged"/>
                                     </Border>
-                                    <Button Grid.Column="1"
+                                    <Button Grid.Row="1" Grid.Column="0"
                                             Text="{l:Tr Enable_All}"
                                             Style="{StaticResource TextButton}"
                                             FontSize="12" Padding="8,0" HeightRequest="40"
                                             Clicked="OnEnableAllClicked"/>
-                                    <Button Grid.Column="2"
+                                    <Button Grid.Row="1" Grid.Column="1"
                                             Text="{l:Tr Disable_All}"
                                             Style="{StaticResource TextButton}"
                                             FontSize="12" Padding="8,0" HeightRequest="40"
@@ -260,8 +260,8 @@
                                 </Grid>
 
                                 <Grid x:Name="GroupBulkRow" IsVisible="False"
-                                      ColumnDefinitions="*, Auto, Auto" ColumnSpacing="8" Margin="0,4,0,0">
-                                    <Border Grid.Column="0"
+                                      ColumnDefinitions="*, *" RowDefinitions="Auto, Auto" ColumnSpacing="8" RowSpacing="4" Margin="0,4,0,0">
+                                    <Border Grid.ColumnSpan="2"
                                             StrokeThickness="0"
                                             StrokeShape="RoundRectangle 16"
                                             BackgroundColor="{AppThemeBinding Light={StaticResource Gray100}, Dark={StaticResource Gray900}}">
@@ -273,12 +273,12 @@
                                                BackgroundColor="Transparent"
                                                TextChanged="OnSearchGroupTextChanged"/>
                                     </Border>
-                                    <Button Grid.Column="1"
+                                    <Button Grid.Row="1" Grid.Column="0"
                                             Text="{l:Tr Enable_All}"
                                             Style="{StaticResource TextButton}"
                                             FontSize="12" Padding="8,0" HeightRequest="40"
                                             Clicked="OnEnableAllGroupsClicked"/>
-                                    <Button Grid.Column="2"
+                                    <Button Grid.Row="1" Grid.Column="1"
                                             Text="{l:Tr Disable_All}"
                                             Style="{StaticResource TextButton}"
                                             FontSize="12" Padding="8,0" HeightRequest="40"

@@ -362,4 +362,6 @@ Chemins vérifiés :
   <data name="Please_login_to_TikTok_first" xml:space="preserve"><value>Connectez-vous d'abord à TikTok.</value></data>
   <data name="Open_Link" xml:space="preserve"><value>Ouvrir le lien</value></data>
   <data name="Default_streak_message" xml:space="preserve"><value>Coucou ! On garde la flamme ! 🔥</value></data>
+  <data name="Edit" xml:space="preserve"><value>Modifier</value></data>
+  <data name="Delete" xml:space="preserve"><value>Supprimer</value></data>
 </root>

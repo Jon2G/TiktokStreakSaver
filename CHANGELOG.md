@@ -18,6 +18,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Fixed
 
+- Saved dates are read back in local time. Before, sends made in the evening (in timezones behind UTC) counted as the next day, so that friend could be skipped on the following run, and History showed UTC times.
+- History now shows the duration of the last run on Android.
+- Friend list search box is no longer clipped, and the Edit/Delete buttons and the success chart label are translated.
 - **Run Interval** used the native stepper, which rendered two oversized buttons; replaced with a compact control.
 - Friends/Groups toolbar buttons no longer get clipped with longer labels.
 
