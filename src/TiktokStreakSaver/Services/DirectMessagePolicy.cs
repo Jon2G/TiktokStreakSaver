@@ -42,11 +42,15 @@ public static class DirectMessagePolicy
     public const string ErrorProfileLoadTimeout = "Profile page did not load in time";
     public const string ErrorDirectChatTimeout = "Direct chat did not load in time";
     public const string ErrorMessageInputNotFound = "Message input not found";
+    public const string ErrorMessageNotSubmitted = "Message stayed in input box (send did not submit)";
+    public const string ErrorMessageBlockedByPrivacy = "Message blocked by TikTok privacy settings";
+    public const string ErrorMessageSendFailed = "Message failed to send on TikTok";
 
     private const string TerminalProfileNotFoundPrefix = "Profile not found";
     private const string TerminalAccountPrivatePrefix = "This account is private";
     private const string TerminalMessageButtonPrefix = "Direct message button not found";
     private const string TerminalChatMismatchPrefix = "Opened chat does not match";
+    private const string TerminalPrivacyBlockedPrefix = "Message blocked by TikTok privacy settings";
 
     public static bool TryNormalizeUsername(
         string? raw,
@@ -233,7 +237,8 @@ public static class DirectMessagePolicy
             trimmed.StartsWith(TerminalProfileNotFoundPrefix, StringComparison.OrdinalIgnoreCase) ||
             trimmed.StartsWith(TerminalAccountPrivatePrefix, StringComparison.OrdinalIgnoreCase) ||
             trimmed.StartsWith(TerminalMessageButtonPrefix, StringComparison.OrdinalIgnoreCase) ||
-            trimmed.StartsWith(TerminalChatMismatchPrefix, StringComparison.OrdinalIgnoreCase))
+            trimmed.StartsWith(TerminalChatMismatchPrefix, StringComparison.OrdinalIgnoreCase) ||
+            trimmed.StartsWith(TerminalPrivacyBlockedPrefix, StringComparison.OrdinalIgnoreCase))
         {
             return DirectFailureKind.Terminal;
         }

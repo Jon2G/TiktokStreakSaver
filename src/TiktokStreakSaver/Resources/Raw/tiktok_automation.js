@@ -419,15 +419,91 @@
         }
     };
 
-    var sendMessage = function (messageInput) {
-        // No generic button[type=submit] here: on the current page that is the search button.
-        var sendBtn = document.querySelector('[data-e2e="dm-new-send-btn"]') ||
+    var normalizeComposerText = function (value) {
+        return (value || '').replace(/[\u200B-\u200D\uFEFF]/g, '').trim();
+    };
+
+    var findSendButton = function () {
+        return document.querySelector('[data-e2e="dm-new-send-btn"]') ||
             document.querySelector('[data-e2e*="send-btn"]');
+    };
+
+    var isSendButtonDisabled = function (btn) {
+        if (!btn) {
+            return false;
+        }
+        return !!btn.disabled || (btn.getAttribute && btn.getAttribute('aria-disabled') === 'true');
+    };
+
+    var matchChatSendError = function (rawText) {
+        var text = (rawText || '').toLowerCase();
+        if (!text) {
+            return '';
+        }
+        var privacyPhrases = [
+            'you can only send messages to friends',
+            'due to this user\'s privacy settings',
+            'cannot send messages to this user',
+            'cannot send more messages',
+            'you can\'t send messages',
+            'solo puedes enviar mensajes a amigos',
+            'debido a la configuración de privacidad',
+            'no puedes enviar mensajes',
+            'vous ne pouvez envoyer des messages qu\'à vos amis',
+            'en raison des paramètres de confidentialité',
+            'vous ne pouvez pas envoyer de messages'
+        ];
+        var failedPhrases = [
+            'couldn\'t send',
+            'could not send',
+            'failed to send',
+            'message not sent',
+            'no se pudo enviar',
+            'error al enviar',
+            'impossible d\'envoyer',
+            'échec de l\'envoi'
+        ];
+        var i;
+        for (i = 0; i < privacyPhrases.length; i++) {
+            if (text.indexOf(privacyPhrases[i]) !== -1) {
+                return 'Message blocked by TikTok privacy settings';
+            }
+        }
+        for (i = 0; i < failedPhrases.length; i++) {
+            if (text.indexOf(failedPhrases[i]) !== -1) {
+                return 'Message failed to send on TikTok';
+            }
+        }
+        return '';
+    };
+
+    var getChatAreaText = function () {
+        var area = document.querySelector('[data-e2e="dm-new-message-list"], [data-e2e="message-list"], [data-e2e="chat-room"], main');
+        if (area) {
+            return area.innerText || area.textContent || '';
+        }
+        return (document.body && document.body.innerText) || '';
+    };
+
+    var countFailureIndicators = function () {
+        return document.querySelectorAll('[data-e2e*="send-fail"], [data-e2e*="message-fail"], [data-e2e*="error-icon"], [class*="FailedIcon"], [class*="SendFail"]').length;
+    };
+
+    var sendMessage = function (messageInput) {
+        var sendBtn = findSendButton();
 
         if (sendBtn) {
+            if (isSendButtonDisabled(sendBtn)) {
+                log('[SEND] Send button is disabled (aria-disabled=' + sendBtn.getAttribute('aria-disabled') + ')');
+                return 'disabled';
+            }
             log('[SEND] Found send button, clicking...');
-            sendBtn.dispatchEvent(new Event('click', { bubbles: true }));
-            return;
+            if (typeof sendBtn.click === 'function') {
+                sendBtn.click();
+            } else {
+                sendBtn.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+            }
+            return 'clicked';
         }
 
         log('[SEND] No send button found, pressing Enter...');
@@ -447,6 +523,43 @@
             which: 13,
             bubbles: true
         }));
+        return 'enter';
+    };
+
+    var verifyMessageSent = function (messageInput, preFailCount, preChatError) {
+        var checkpoints = [800, 1800, 3000];
+        var checkAt = function (index, prevMs) {
+            var targetMs = checkpoints[index];
+            setTimeout(function () {
+                var isFinal = (index === checkpoints.length - 1);
+                var currentChatError = matchChatSendError(getChatAreaText());
+                if (currentChatError && currentChatError !== preChatError) {
+                    log('[VERIFY] New chat error detected after send: ' + currentChatError);
+                    reportError(currentChatError);
+                    return;
+                }
+                var postFailCount = countFailureIndicators();
+                if (postFailCount > preFailCount) {
+                    log('[VERIFY] Failure indicator count increased (' + preFailCount + ' -> ' + postFailCount + ')');
+                    reportError('Message failed to send on TikTok');
+                    return;
+                }
+                var remaining = normalizeComposerText(messageInput.textContent || '');
+                log('[VERIFY] Checkpoint ' + targetMs + 'ms remainingLen=' + remaining.length);
+                if (remaining.length === 0) {
+                    reportSuccess();
+                    return;
+                }
+                if (isFinal) {
+                    var btn = findSendButton();
+                    log('[VERIFY] Composer still contains text after ' + targetMs + 'ms (sendBtnDisabled=' + isSendButtonDisabled(btn) + ')');
+                    reportError('Message stayed in input box (send did not submit)');
+                    return;
+                }
+                checkAt(index + 1, targetMs);
+            }, targetMs - prevMs);
+        };
+        checkAt(0, 0);
     };
 
     // ── Result Reporting ─────────────────────────────────────────────────────
@@ -468,13 +581,32 @@
     // ── Chat Processing ──────────────────────────────────────────────────────
 
     var sendMessageViaButton = function () {
+        var preChatError = matchChatSendError(getChatAreaText());
+        if (preChatError === 'Message blocked by TikTok privacy settings') {
+            log('[CHAT] Privacy block detected before send: ' + preChatError);
+            reportError(preChatError);
+            return;
+        }
+
         var messageInput = findMessageInput();
 
         if (messageInput) {
             log('[CHAT] Found message input, typing...');
             typeMessage(messageInput, function () {
-                sendMessage(messageInput);
-                setTimeout(reportSuccess, 1000);
+                var pasted = normalizeComposerText(messageInput.textContent || '');
+                if (pasted.length === 0) {
+                    log('[TYPE] Composer is empty after typing; aborting send');
+                    reportError('Message stayed in input box (send did not submit)');
+                    return;
+                }
+                var preFailCount = countFailureIndicators();
+                var sendAction = sendMessage(messageInput);
+                if (sendAction === 'disabled') {
+                    var blocked = matchChatSendError(getChatAreaText());
+                    reportError(blocked || 'Message stayed in input box (send did not submit)');
+                    return;
+                }
+                verifyMessageSent(messageInput, preFailCount, preChatError);
             });
         } else {
             log('[CHAT] Message input NOT found on page');
