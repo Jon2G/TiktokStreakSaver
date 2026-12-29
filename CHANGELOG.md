@@ -5,7 +5,7 @@ All notable changes to Streak Saver are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.4.0] - 2026-12-28
 
 ### Added
 
@@ -23,9 +23,13 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Friend list search box is no longer clipped, and the Edit/Delete buttons and the success chart label are translated.
 - **Run Interval** used the native stepper, which rendered two oversized buttons; replaced with a compact control.
 - Friends/Groups toolbar buttons no longer get clipped with longer labels.
-
 - Android/iOS automation matches TikTok's current messages page: one item per conversation, username read from the chat header, and the real send button ([#39](https://github.com/Jon2G/TiktokStreakSaver/issues/39)).
 - Friends are no longer auto-disabled when no chat header can be read at all.
+
+### Acknowledgements
+
+- Huge thanks to @carlosgbd94-design for reporting the "User not found in chat list" bug, shipping the fix for TikTok's updated messages page, and contributing the Spanish/French localization and navigation redesign.
+- Thanks to @MaverickMeade for confirming the bug and verifying the fix end to end.
 
 ## [2.3.0] - 2026-12-07
 
@@ -61,5 +65,6 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Exact alarms fall back to inexact alarms when Android blocks exact scheduling.
 - A low-battery run starts only when an enabled chat still needs a message, and it is recorded only after the run actually starts.
 
+[2.4.0]: https://github.com/Jon2G/TiktokStreakSaver/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/Jon2G/TiktokStreakSaver/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/Jon2G/TiktokStreakSaver/compare/v2.1.4...v2.2.0
