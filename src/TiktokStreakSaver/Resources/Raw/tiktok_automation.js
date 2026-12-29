@@ -5,7 +5,8 @@
     var userName = '[UserName]';
     var message = '[Message]';
     var isGroup = '[IsGroup]' === 'true';
-    var readOnly = '[ReadOnly]' === 'true'; // update flames and pictures; never type or send
+    // Read-only runs update flames and pictures; they never type or send.
+    var readOnly = '[ReadOnly]' === 'true';
     var directModeRaw = '[DirectMode]';
     var directMode = (directModeRaw === 'true');
     var directPhase = '[DirectPhase]';

@@ -81,6 +81,7 @@ public class StreakService : Service
     private const int MaxSendAttemptsPerFriend = 4;
     private bool _allowSendRetries = true;
     private bool _readOnly;
+    private int _readOnlyFailures;
 
     private static readonly object LogLock = new();
     private static readonly List<string> _logs = new();
@@ -156,6 +157,7 @@ public class StreakService : Service
                 .ToHashSet(StringComparer.Ordinal);
         _isCancelRequested = false;
         _readOnly = intent?.GetBooleanExtra(StreakScheduler.ExtraReadOnly, false) ?? false;
+        _readOnlyFailures = 0;
 
         // Start the WebView automation on main thread
         _mainHandler?.Post(StartWebViewAutomation);
@@ -971,6 +973,7 @@ public class StreakService : Service
         {
             // Nothing was sent, so no counters, retries or history: just move on.
             AppLog("SYSTEM", $"@{username}", success ? "Streak data refreshed" : $"Could not refresh: {error}");
+            if (!success) _readOnlyFailures++;
             _useDirectForCurrentTarget = false;
             _currentFriendIndex++;
             PostDelayedWithToken(AdvanceNavigationToken(), 1000, ProcessNextFriend);
@@ -1348,14 +1351,15 @@ public class StreakService : Service
 
             if (_readOnly)
             {
-                _runResult = null;
+                // Nothing was sent: no history, last-run time, warnings or rescheduling.
                 NotificationManager.FromContext(this)?.Notify(1002, new NotificationCompat.Builder(this, StatusChannelId)
                     .SetContentTitle("TikTok Streak Saver")
-                    .SetContentText(L.T(success ? "Flames_updated" : "Flames_not_updated"))
+                    .SetContentText(L.T(success && _readOnlyFailures == 0 ? "Flames_updated" : "Flames_not_updated"))
                     .SetSmallIcon(Resource.Drawable.ic_notification)
                     .SetContentIntent(CreateMainActivityPendingIntent())
                     .SetAutoCancel(true)
                     .Build());
+                return;
             }
 
             // Update run result

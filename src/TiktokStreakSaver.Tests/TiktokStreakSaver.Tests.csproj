@@ -25,4 +25,8 @@
     <Compile Include="..\TiktokStreakSaver\Services\StreakFlame.cs" Link="StreakFlame.cs" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Include="..\TiktokStreakSaver\Resources\Raw\tiktok_automation.js" Link="tiktok_automation.js" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>
