@@ -204,7 +204,7 @@ public partial class FriendsPage : ContentPage
                 new RowDefinition { Height = GridLength.Auto },
                 new RowDefinition { Height = GridLength.Auto }
             },
-            ColumnSpacing = 24
+            ColumnSpacing = 16
         };
         var actions = new HorizontalStackLayout { Spacing = 4 };
         Grid.SetRow(actions, 1);
@@ -229,7 +229,16 @@ public partial class FriendsPage : ContentPage
             : friend.LastMessageSent.HasValue
                 ? L.F("Last_sent_0_MMM_dd", friend.LastMessageSent.Value)
                 : L.T("Never_sent");
-        var healthRow = new HorizontalStackLayout { Spacing = 6 };
+        // Grid with a Star column so the text wraps; a horizontal stack lets it run under the switch.
+        var healthRow = new Grid
+        {
+            ColumnDefinitions = new ColumnDefinitionCollection
+            {
+                new ColumnDefinition { Width = GridLength.Auto },
+                new ColumnDefinition { Width = GridLength.Star }
+            },
+            ColumnSpacing = 6
+        };
         healthRow.Children.Add(new Ellipse
         {
             WidthRequest = 8,
@@ -237,13 +246,15 @@ public partial class FriendsPage : ContentPage
             Fill = new SolidColorBrush(healthColor),
             VerticalOptions = LayoutOptions.Center
         });
-        healthRow.Children.Add(new Label
+        var healthLabel = new Label
         {
             Text = healthText,
             FontSize = 12,
             TextColor = GetThemeColor("Gray400", "#8B8F96"),
             VerticalOptions = LayoutOptions.Center
-        });
+        };
+        Grid.SetColumn(healthLabel, 1);
+        healthRow.Children.Add(healthLabel);
         SemanticProperties.SetDescription(healthRow, healthText);
         infoStack.Children.Add(healthRow);
 
