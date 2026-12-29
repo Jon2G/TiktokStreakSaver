@@ -7,7 +7,22 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Added
+
+- Spanish and French translations; the app follows the device language (and the Android 13+ per-app language setting). English is the fallback.
+- 50 popular Spanish and 50 French phrases for **Randomize Messages**, picked according to the app language.
+
+### Changed
+
+- Bottom navigation redesigned as a One UI style floating capsule with a sliding selection highlight.
+
 ### Fixed
+
+- Saved dates are read back in local time. Before, sends made in the evening (in timezones behind UTC) counted as the next day, so that friend could be skipped on the following run, and History showed UTC times.
+- History now shows the duration of the last run on Android.
+- Friend list search box is no longer clipped, and the Edit/Delete buttons and the success chart label are translated.
+- **Run Interval** used the native stepper, which rendered two oversized buttons; replaced with a compact control.
+- Friends/Groups toolbar buttons no longer get clipped with longer labels.
 
 - Android/iOS automation matches TikTok's current messages page: one item per conversation, username read from the chat header, and the real send button ([#39](https://github.com/Jon2G/TiktokStreakSaver/issues/39)).
 - Friends are no longer auto-disabled when no chat header can be read at all.

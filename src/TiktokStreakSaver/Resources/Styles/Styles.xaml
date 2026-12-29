@@ -517,13 +517,30 @@
         </Setter>
     </Style>
 
-    <Style x:Key="FloatingNavStyle" TargetType="Border">
+    <Style x:Key="CompactStepButton" TargetType="Border">
+        <Setter Property="WidthRequest" Value="32"/>
+        <Setter Property="HeightRequest" Value="32"/>
         <Setter Property="StrokeThickness" Value="0"/>
-        <Setter Property="StrokeShape" Value="RoundRectangle 28"/>
-        <Setter Property="Padding" Value="8,10"/>
-        <Setter Property="Margin" Value="24,0,24,16"/>
+        <Setter Property="StrokeShape" Value="RoundRectangle 16"/>
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource Gray700}}"/>
+    </Style>
+
+    <Style x:Key="CompactStepGlyph" TargetType="Label">
+        <Setter Property="FontFamily" Value="InterSemiBold"/>
+        <Setter Property="FontSize" Value="18"/>
+        <Setter Property="HorizontalTextAlignment" Value="Center"/>
+        <Setter Property="VerticalTextAlignment" Value="Center"/>
+        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Gray950}, Dark={StaticResource White}}"/>
+    </Style>
+
+    <Style x:Key="FloatingNavStyle" TargetType="Border">
+        <Setter Property="StrokeThickness" Value="1"/>
+        <Setter Property="Stroke" Value="{AppThemeBinding Light=#14000000, Dark=#1FFFFFFF}"/>
+        <Setter Property="StrokeShape" Value="RoundRectangle 33"/>
+        <Setter Property="Padding" Value="5"/>
+        <Setter Property="Margin" Value="16,0,16,18"/>
         <Setter Property="HorizontalOptions" Value="Center"/>
-        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#CCFFFFFF, Dark=#CC1E1F23}"/>
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#EBFFFFFF, Dark=#EB26272B}"/>
     </Style>
 
 </ResourceDictionary>

@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:l="clr-namespace:TiktokStreakSaver.Localization"
              xmlns:views="clr-namespace:TiktokStreakSaver.Views"
              x:Class="TiktokStreakSaver.Pages.ProfilePage"
-             Title="Profile"
+             Title="{l:Tr Profile}"
              Shell.NavBarIsVisible="False"
              Shell.TabBarIsVisible="False"
              NavigationPage.HasNavigationBar="False"
@@ -15,10 +16,10 @@
             <VerticalStackLayout Padding="20" Spacing="16">
 
                 <VerticalStackLayout Spacing="2" Margin="0,8,0,0">
-                    <Label Text="Profile"
+                    <Label Text="{l:Tr Profile}"
                            Style="{StaticResource PageTitleLabel}"
                            HorizontalOptions="Start"/>
-                    <Label Text="Session &amp; settings"
+                    <Label Text="{l:Tr Session_settings}"
                            FontFamily="InterRegular"
                            FontSize="13"
                            TextColor="{AppThemeBinding Light={StaticResource Gray400}, Dark={StaticResource Gray400}}"
@@ -27,7 +28,7 @@
 
                 <Border Style="{StaticResource SectionCard}">
                     <VerticalStackLayout Spacing="16">
-                        <Label Text="TikTok Account" Style="{StaticResource SectionLabel}"/>
+                        <Label Text="{l:Tr TikTok_Account}" Style="{StaticResource SectionLabel}"/>
 
                         <Grid ColumnDefinitions="Auto, *" ColumnSpacing="16">
                             <Border WidthRequest="56" HeightRequest="56"
@@ -57,14 +58,14 @@
                                         StrokeShape="RoundRectangle 16"
                                         BackgroundColor="{AppThemeBinding Light={StaticResource Gray100}, Dark={StaticResource Gray900}}">
                                     <Entry x:Name="DisplayNameEntry"
-                                           Placeholder="Your display name"
+                                           Placeholder="{l:Tr Your_display_name}"
                                            Margin="12,4"
                                            BackgroundColor="Transparent"
                                            Completed="OnDisplayNameChanged"
                                            Unfocused="OnDisplayNameChanged"/>
                                 </Border>
                                 <Label x:Name="DisplayNameHint"
-                                       Text="Photo and name can be changed anytime."
+                                       Text="{l:Tr Photo_and_name_can_be}"
                                        Style="{StaticResource DataLabel}"/>
                             </VerticalStackLayout>
                         </Grid>
@@ -78,7 +79,7 @@
                                     VerticalOptions="Center"/>
                             <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
                                 <Label x:Name="SessionStatusLabel"
-                                       Text="Checking..."
+                                       Text="{l:Tr Checking}"
                                        Style="{StaticResource ValueLabel}"/>
                                 <Label x:Name="SessionLastCheckLabel"
                                        Text=""
@@ -88,7 +89,7 @@
 
                         <Grid>
                             <Button x:Name="LoginButton"
-                                    Text="Login to TikTok"
+                                    Text="{l:Tr Login_to_TikTok}"
                                     BackgroundColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"
                                     TextColor="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource PrimaryDarkText}}"
                                     FontFamily="InterSemiBold"
@@ -101,7 +102,7 @@
 
                 <Border Style="{StaticResource SectionCard}">
                     <VerticalStackLayout Spacing="16">
-                        <Label Text="Settings" Style="{StaticResource SectionLabel}"/>
+                        <Label Text="{l:Tr Settings}" Style="{StaticResource SectionLabel}"/>
 
                         <!-- iOS: Shortcuts-only scheduling (no in-app alarms) -->
                         <VerticalStackLayout x:Name="IosShortcutsSettingsPanel"
@@ -113,11 +114,11 @@
                                     Stroke="{AppThemeBinding Light=#FCD34D, Dark=#92400E}"
                                     BackgroundColor="{AppThemeBinding Light=#FFFBEB, Dark=#451A03}">
                                 <VerticalStackLayout Spacing="8">
-                                    <Label Text="iOS is experimental"
+                                    <Label Text="{l:Tr iOS_is_experimental}"
                                            FontFamily="InterSemiBold"
                                            FontSize="14"
                                            TextColor="{AppThemeBinding Light=#92400E, Dark=#FCD34D}"/>
-                                    <Label Text="Do not rely on iPhone for daily streak protection. Automation requires an unlocked phone — locked-device Shortcuts runs fail. Android is recommended for reliable background streaks."
+                                    <Label Text="{l:Tr Do_not_rely_on_iPhone}"
                                            FontFamily="InterRegular"
                                            FontSize="13"
                                            LineBreakMode="WordWrap"
@@ -125,7 +126,7 @@
                                 </VerticalStackLayout>
                             </Border>
                             <Button x:Name="IosLimitationsButton"
-                                    Text="Why iOS is different"
+                                    Text="{l:Tr Why_iOS_is_different}"
                                     BackgroundColor="{AppThemeBinding Light={StaticResource PrimarySubtle}, Dark={StaticResource Gray800}}"
                                     TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"
                                     FontFamily="InterSemiBold"
@@ -138,16 +139,16 @@
                                     Stroke="{AppThemeBinding Light=#BFDBFE, Dark=#1E3A5F}"
                                     BackgroundColor="{AppThemeBinding Light=#EFF6FF, Dark=#0F1A2E}">
                                 <VerticalStackLayout Spacing="8">
-                                    <Label Text="Scheduling on iPhone"
+                                    <Label Text="{l:Tr Scheduling_on_iPhone}"
                                            FontFamily="InterSemiBold"
                                            FontSize="14"
                                            TextColor="{AppThemeBinding Light=#1E40AF, Dark=#93C5FD}"/>
-                                    <Label Text="Streak Saver cannot run on a timer inside the app on iOS. Automations only work through the Shortcuts app (or the home screen widget)."
+                                    <Label Text="{l:Tr Streak_Saver_cannot_run_on}"
                                            FontFamily="InterRegular"
                                            FontSize="13"
                                            LineBreakMode="WordWrap"
                                            TextColor="{AppThemeBinding Light=#1E3A8A, Dark={StaticResource Gray300}}"/>
-                                    <Label Text="Create a daily Shortcut automation, turn off Ask Before Running, and pick a time each day when your iPhone is usually unlocked. The app will come to the foreground briefly while streak messages send — iOS does not allow locked-phone or silent WebView automation."
+                                    <Label Text="{l:Tr Create_a_daily_Shortcut_automation}"
                                            FontFamily="InterRegular"
                                            FontSize="13"
                                            LineBreakMode="WordWrap"
@@ -155,7 +156,7 @@
                                 </VerticalStackLayout>
                             </Border>
                             <Button x:Name="ShortcutTutorialButton"
-                                    Text="Shortcut setup guide"
+                                    Text="{l:Tr Shortcut_setup_guide}"
                                     BackgroundColor="{AppThemeBinding Light={StaticResource PrimarySubtle}, Dark={StaticResource Gray800}}"
                                     TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"
                                     FontFamily="InterSemiBold"
@@ -168,8 +169,8 @@
                         <VerticalStackLayout x:Name="SharedRunSettingsPanel" Spacing="16">
                             <Grid ColumnDefinitions="*, Auto" ColumnSpacing="16">
                                 <VerticalStackLayout VerticalOptions="Center" Spacing="4">
-                                    <Label Text="Skip Unreachable" Style="{StaticResource ControlTitleLabel}"/>
-                                    <Label Text="Continue to remaining users when one is not found" Style="{StaticResource DataLabel}" LineBreakMode="WordWrap"/>
+                                    <Label Text="{l:Tr Skip_Unreachable}" Style="{StaticResource ControlTitleLabel}"/>
+                                    <Label Text="{l:Tr Continue_to_remaining_users_when}" Style="{StaticResource DataLabel}" LineBreakMode="WordWrap"/>
                                 </VerticalStackLayout>
                                 <Switch x:Name="SkipUnreachableSwitch"
                                         Grid.Column="1"
@@ -179,8 +180,8 @@
 
                             <Grid ColumnDefinitions="*, Auto" ColumnSpacing="16">
                                 <VerticalStackLayout VerticalOptions="Center" Spacing="4">
-                                    <Label Text="Randomize Messages" Style="{StaticResource ControlTitleLabel}"/>
-                                    <Label Text="Send a unique built-in streak message to each friend" Style="{StaticResource DataLabel}" LineBreakMode="WordWrap"/>
+                                    <Label Text="{l:Tr Randomize_Messages}" Style="{StaticResource ControlTitleLabel}"/>
+                                    <Label Text="{l:Tr Send_a_unique_built_in}" Style="{StaticResource DataLabel}" LineBreakMode="WordWrap"/>
                                 </VerticalStackLayout>
                                 <Switch x:Name="RandomizeMessagesSwitch"
                                         Grid.Column="1"
@@ -190,20 +191,14 @@
 
                             <Grid ColumnDefinitions="*, 150" ColumnSpacing="16">
                                 <VerticalStackLayout VerticalOptions="Center" Spacing="4">
-                                    <Label Text="Chat Priority" Style="{StaticResource ControlTitleLabel}"/>
-                                    <Label Text="Choose whether friends or groups are processed first" Style="{StaticResource DataLabel}" LineBreakMode="WordWrap"/>
+                                    <Label Text="{l:Tr Chat_Priority}" Style="{StaticResource ControlTitleLabel}"/>
+                                    <Label Text="{l:Tr Choose_whether_friends_or_groups}" Style="{StaticResource DataLabel}" LineBreakMode="WordWrap"/>
                                 </VerticalStackLayout>
                                 <Picker x:Name="ChatPriorityPicker"
                                         Grid.Column="1"
-                                        Title="Priority"
+                                        Title="{l:Tr Priority}"
                                         VerticalOptions="Center"
-                                        SelectedIndexChanged="OnChatPriorityChanged">
-                                    <Picker.Items>
-                                        <x:String>Mixed</x:String>
-                                        <x:String>Friends first</x:String>
-                                        <x:String>Groups first</x:String>
-                                    </Picker.Items>
-                                </Picker>
+                                        SelectedIndexChanged="OnChatPriorityChanged"/>
                             </Grid>
                         </VerticalStackLayout>
 
@@ -211,8 +206,8 @@
                         <VerticalStackLayout x:Name="AndroidSchedulingPanel" Spacing="16">
                         <Grid ColumnDefinitions="*, Auto" ColumnSpacing="16">
                             <VerticalStackLayout VerticalOptions="Center" Spacing="4">
-                                <Label x:Name="ScheduleTitleLabel" Text="Background Automation" Style="{StaticResource ControlTitleLabel}"/>
-                                <Label x:Name="ScheduleSubtitleLabel" Text="Keep streaks alive automatically" Style="{StaticResource DataLabel}" LineBreakMode="WordWrap"/>
+                                <Label x:Name="ScheduleTitleLabel" Text="{l:Tr Background_Automation}" Style="{StaticResource ControlTitleLabel}"/>
+                                <Label x:Name="ScheduleSubtitleLabel" Text="{l:Tr Keep_streaks_alive_automatically}" Style="{StaticResource DataLabel}" LineBreakMode="WordWrap"/>
                             </VerticalStackLayout>
                             <Switch x:Name="ScheduleSwitch"
                                     Grid.Column="1"
@@ -224,8 +219,8 @@
                         <VerticalStackLayout x:Name="ScheduleOptionsPanel" IsVisible="False" Spacing="12">
                             <Grid ColumnDefinitions="*, Auto" ColumnSpacing="16">
                                 <VerticalStackLayout VerticalOptions="Center" Spacing="4">
-                                    <Label Text="Daily Schedule" Style="{StaticResource ControlTitleLabel}"/>
-                                    <Label Text="Run at the same time every day instead of every N hours" Style="{StaticResource DataLabel}" LineBreakMode="WordWrap"/>
+                                    <Label Text="{l:Tr Daily_Schedule}" Style="{StaticResource ControlTitleLabel}"/>
+                                    <Label Text="{l:Tr Run_at_the_same_time}" Style="{StaticResource DataLabel}" LineBreakMode="WordWrap"/>
                                 </VerticalStackLayout>
                                 <Switch x:Name="FixedTimeSwitch"
                                         Grid.Column="1"
@@ -235,7 +230,7 @@
 
                             <VerticalStackLayout x:Name="TimePickerRow" IsVisible="False" Spacing="8">
                                 <Grid ColumnDefinitions="*, Auto" ColumnSpacing="16">
-                                    <Label Text="Run at" VerticalOptions="Center"
+                                    <Label Text="{l:Tr Run_at}" VerticalOptions="Center"
                                            Style="{StaticResource ControlTitleLabel}"/>
                                     <TimePicker x:Name="ScheduleTimePicker"
                                                 Grid.Column="1"
@@ -245,7 +240,7 @@
                                 </Grid>
                                 <Label x:Name="LateFixedTimeWarningLabel"
                                        IsVisible="False"
-                                       Text="This time leaves little or no room for same-day hourly retries if a send fails or you are offline. Prefer a time at least 3 hours before midnight."
+                                       Text="{l:Tr This_time_leaves_little_or}"
                                        Style="{StaticResource ControlSubLabel}"
                                        TextColor="{AppThemeBinding Light={StaticResource Warning}, Dark={StaticResource WarningDark}}"
                                        LineBreakMode="WordWrap"/>
@@ -254,37 +249,50 @@
 
                         <!-- Interval (hours-only) — used when Daily Schedule is OFF -->
                         <VerticalStackLayout x:Name="IntervalPanel" Spacing="8">
-                            <Grid ColumnDefinitions="*, Auto, Auto" ColumnSpacing="12">
+                            <Grid ColumnDefinitions="*, Auto" ColumnSpacing="16">
                                 <VerticalStackLayout VerticalOptions="Center" Spacing="4">
-                                    <Label Text="Run Interval" Style="{StaticResource ControlTitleLabel}"/>
+                                    <Label Text="{l:Tr Run_Interval}" Style="{StaticResource ControlTitleLabel}"/>
                                     <Label x:Name="IntervalSummaryLabel"
-                                           Text="Every 23 hours between automatic runs."
+                                           Text="{l:Tr Every_23_hours_between_automatic}"
                                            Style="{StaticResource DataLabel}"
                                            LineBreakMode="WordWrap"/>
                                 </VerticalStackLayout>
-                                <Label x:Name="IntervalHoursValueLabel"
-                                       Grid.Column="1"
-                                       Text="23"
-                                       VerticalOptions="Center"
-                                       FontFamily="InterSemiBold"
-                                       FontSize="16"
-                                       MinimumWidthRequest="32"
-                                       HorizontalTextAlignment="Center"/>
-                                <Stepper x:Name="IntervalHoursStepper"
-                                         Grid.Column="2"
-                                         Minimum="1"
-                                         Maximum="23"
-                                         Increment="1"
-                                         Value="23"
-                                         VerticalOptions="Center"
-                                         ValueChanged="OnIntervalHoursChanged"/>
+                                <!-- Compact stepper: the native Stepper inherits the global Button style and renders oversized -->
+                                <Border Grid.Column="1"
+                                        VerticalOptions="Center"
+                                        Padding="4"
+                                        StrokeThickness="0"
+                                        StrokeShape="RoundRectangle 20"
+                                        BackgroundColor="{AppThemeBinding Light={StaticResource Gray100}, Dark={StaticResource Gray800}}">
+                                    <Grid ColumnDefinitions="32, 44, 32">
+                                        <Border x:Name="IntervalMinusButton" Style="{StaticResource CompactStepButton}">
+                                            <Label Text="−" Style="{StaticResource CompactStepGlyph}"/>
+                                            <Border.GestureRecognizers>
+                                                <TapGestureRecognizer Tapped="OnIntervalMinusTapped"/>
+                                            </Border.GestureRecognizers>
+                                        </Border>
+                                        <Label x:Name="IntervalHoursValueLabel"
+                                               Grid.Column="1"
+                                               Text="23"
+                                               FontFamily="InterSemiBold"
+                                               FontSize="16"
+                                               HorizontalTextAlignment="Center"
+                                               VerticalTextAlignment="Center"/>
+                                        <Border x:Name="IntervalPlusButton" Grid.Column="2" Style="{StaticResource CompactStepButton}">
+                                            <Label Text="+" Style="{StaticResource CompactStepGlyph}"/>
+                                            <Border.GestureRecognizers>
+                                                <TapGestureRecognizer Tapped="OnIntervalPlusTapped"/>
+                                            </Border.GestureRecognizers>
+                                        </Border>
+                                    </Grid>
+                                </Border>
                             </Grid>
                         </VerticalStackLayout>
 
                         <Grid x:Name="BatteryLowRow" ColumnDefinitions="*, Auto" ColumnSpacing="16">
                             <VerticalStackLayout VerticalOptions="Center" Spacing="4">
-                                <Label Text="Send streaks if battery is running low" Style="{StaticResource ControlTitleLabel}"/>
-                                <Label Text="Anticipate today's run when the system battery-low warning fires" Style="{StaticResource DataLabel}" LineBreakMode="WordWrap"/>
+                                <Label Text="{l:Tr Send_streaks_if_battery_is}" Style="{StaticResource ControlTitleLabel}"/>
+                                <Label Text="{l:Tr Anticipate_today_s_run_when}" Style="{StaticResource DataLabel}" LineBreakMode="WordWrap"/>
                             </VerticalStackLayout>
                             <Switch x:Name="SendOnBatteryLowSwitch"
                                     Grid.Column="1"
@@ -297,7 +305,7 @@
 
                 <Border Style="{StaticResource SectionCard}">
                     <VerticalStackLayout Spacing="8">
-                        <Label Text="About" Style="{StaticResource SectionLabel}"/>
+                        <Label Text="{l:Tr About}" Style="{StaticResource SectionLabel}"/>
                         <Grid ColumnDefinitions="*, Auto">
                             <VerticalStackLayout VerticalOptions="Center" Spacing="2">
                                 <Label Text="Streak Saver" Style="{StaticResource ValueLabel}"/>
@@ -306,24 +314,24 @@
                                        Style="{StaticResource DataLabel}"/>
                             </VerticalStackLayout>
                             <Button Grid.Column="1"
-                                    Text="View Details"
+                                    Text="{l:Tr View_Details}"
                                     Style="{StaticResource TextButton}"
                                     Clicked="OnAboutClicked"/>
                         </Grid>
                         <Label x:Name="AltStoreUpdatesLabel"
-                               Text="Updates are installed through AltStore."
+                               Text="{l:Tr Updates_are_installed_through_AltStore}"
                                Style="{StaticResource DataLabel}"
                                IsVisible="False"
                                LineBreakMode="WordWrap"/>
                         <Button x:Name="CheckUpdatesButton"
-                                Text="Check for updates"
+                                Text="{l:Tr Check_for_updates}"
                                 BackgroundColor="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray800}}"
                                 TextColor="{AppThemeBinding Light={StaticResource Gray900}, Dark={StaticResource White}}"
                                 CornerRadius="14"
                                 HeightRequest="44"
                                 Clicked="OnCheckUpdatesClicked"/>
                         <Button x:Name="PrivacyPolicyButton"
-                                Text="Privacy Policy"
+                                Text="{l:Tr Privacy_Policy}"
                                 BackgroundColor="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray800}}"
                                 TextColor="{AppThemeBinding Light={StaticResource Gray900}, Dark={StaticResource White}}"
                                 CornerRadius="14"
@@ -334,8 +342,8 @@
 
                 <Border Style="{StaticResource SectionCard}">
                     <VerticalStackLayout Spacing="12">
-                        <Label Text="Data" Style="{StaticResource SectionLabel}"/>
-                        <Button Text="Logout / Clear Session"
+                        <Label Text="{l:Tr Data}" Style="{StaticResource SectionLabel}"/>
+                        <Button Text="{l:Tr Logout_Clear_Session}"
                                 BackgroundColor="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray800}}"
                                 TextColor="{AppThemeBinding Light={StaticResource DeleteColor}, Dark={StaticResource DeleteColor}}"
                                 CornerRadius="14"

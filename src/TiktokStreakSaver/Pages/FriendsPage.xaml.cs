@@ -1,3 +1,4 @@
+using TiktokStreakSaver.Localization;
 using Microsoft.Maui.Controls.Shapes;
 using TiktokStreakSaver.Models;
 using TiktokStreakSaver.Services;
@@ -121,12 +122,12 @@ public partial class FriendsPage : ContentPage
 
         if (friendsAll.Count == 0)
         {
-            NoFriendsLabel.Text = "No friends added. Tap 'Add' to begin.";
+            NoFriendsLabel.Text = L.T("No_friends_added_Tap_Add");
             NoFriendsLabel.IsVisible = true;
         }
         else if (friendsToShow.Count == 0 && !string.IsNullOrEmpty(friendSearch))
         {
-            NoFriendsLabel.Text = $"No friends found matching '{friendSearch}'";
+            NoFriendsLabel.Text = L.F("No_friends_found_matching_0", friendSearch);
             NoFriendsLabel.IsVisible = true;
         }
         else
@@ -149,12 +150,12 @@ public partial class FriendsPage : ContentPage
 
         if (groupsAll.Count == 0)
         {
-            NoGroupsLabel.Text = "No groups added. Tap 'Add' to begin.";
+            NoGroupsLabel.Text = L.T("No_groups_added_Tap_Add");
             NoGroupsLabel.IsVisible = true;
         }
         else if (groupsToShow.Count == 0 && !string.IsNullOrEmpty(groupSearch))
         {
-            NoGroupsLabel.Text = $"No groups found matching '{groupSearch}'";
+            NoGroupsLabel.Text = L.F("No_groups_found_matching_0", groupSearch);
             NoGroupsLabel.IsVisible = true;
         }
         else
@@ -211,17 +212,17 @@ public partial class FriendsPage : ContentPage
 
         var healthColor = friend.ConsecutiveFailures switch
         {
-            >= 3 => GetThemeColor("Error", "#9C2121"),
+            >= 3 => GetThemeColor(L.T("Error"), "#9C2121"),
             > 0 => GetThemeColor("Warning", "#A87A2A"),
             _ when friend.LastMessageSent.HasValue => GetThemeColor("Success", "#22946E"),
             _ => GetThemeColor("Gray400", "#8B8F96")
         };
         var healthText = friend.ConsecutiveFailures > 0
-            ? $"{friend.ConsecutiveFailures} consecutive failure{(friend.ConsecutiveFailures == 1 ? string.Empty : "s")}" +
-              (friend.LastMessageSent.HasValue ? $" • Last success: {friend.LastMessageSent.Value:MMM dd, HH:mm}" : string.Empty)
+            ? (friend.ConsecutiveFailures == 1 ? L.T("S_1_consecutive_failure") : L.F("S_0_consecutive_failures", friend.ConsecutiveFailures)) +
+              (friend.LastMessageSent.HasValue ? L.F("Last_success_0_MMM_dd", friend.LastMessageSent.Value) : string.Empty)
             : friend.LastMessageSent.HasValue
-                ? $"Last sent: {friend.LastMessageSent.Value:MMM dd, HH:mm}"
-                : "Never sent";
+                ? L.F("Last_sent_0_MMM_dd", friend.LastMessageSent.Value)
+                : L.T("Never_sent");
         var healthRow = new HorizontalStackLayout { Spacing = 6 };
         healthRow.Children.Add(new Ellipse
         {
@@ -241,25 +242,25 @@ public partial class FriendsPage : ContentPage
         infoStack.Children.Add(healthRow);
         grid.Children.Add(infoStack);
 
-        var editButton = new Button { Text = "Edit", BackgroundColor = Colors.Transparent, FontSize = 12, Padding = new Thickness(8), HeightRequest = 44, VerticalOptions = LayoutOptions.Center, IsEnabled = !_lastIsRunning, Opacity = _lastIsRunning ? 0.6 : 1.0 };
+        var editButton = new Button { Text = L.T("Edit"), BackgroundColor = Colors.Transparent, FontSize = 12, Padding = new Thickness(8), HeightRequest = 44, VerticalOptions = LayoutOptions.Center, IsEnabled = !_lastIsRunning, Opacity = _lastIsRunning ? 0.6 : 1.0 };
         editButton.SetAppThemeColor(Button.TextColorProperty, GetThemeColor("Gray400"), GetThemeColor("Gray400"));
         editButton.Clicked += async (s, e) =>
         {
-            var promptTitle = friend.IsGroup ? "Edit Group" : "Edit Friend";
+            var promptTitle = friend.IsGroup ? L.T("Edit_Group") : L.T("Edit_Friend");
             var promptMessage = friend.IsGroup
-                ? "Enter the group name (must match the TikTok chat header):"
-                : "Enter new display name:";
+                ? L.T("Enter_the_group_name_must")
+                : L.T("Enter_new_display_name");
             var newName = await DisplayPromptAsync(promptTitle, promptMessage, initialValue: friend.DisplayName ?? friend.Username);
             if (newName != null) { friend.DisplayName = newName; _settingsService.UpdateFriend(friend); LoadLists(); }
         };
         Grid.SetColumn(editButton, 1); grid.Children.Add(editButton);
 
-        var deleteButton = new Button { Text = "Delete", BackgroundColor = Colors.Transparent, FontSize = 12, Padding = new Thickness(8), HeightRequest = 44, VerticalOptions = LayoutOptions.Center, IsEnabled = !_lastIsRunning, Opacity = _lastIsRunning ? 0.6 : 1.0 };
+        var deleteButton = new Button { Text = L.T("Delete"), BackgroundColor = Colors.Transparent, FontSize = 12, Padding = new Thickness(8), HeightRequest = 44, VerticalOptions = LayoutOptions.Center, IsEnabled = !_lastIsRunning, Opacity = _lastIsRunning ? 0.6 : 1.0 };
         deleteButton.TextColor = GetThemeColor("DeleteColor", "#EE1D52");
         deleteButton.Clicked += async (s, e) =>
         {
             var noun = friend.IsGroup ? "group" : "friend";
-            var confirm = await DisplayAlert($"Remove {noun}", $"Remove {displayName} from the list?", "Remove", "Cancel");
+            var confirm = await DisplayAlert(L.T(L.T("Remove")), L.F("Remove_0_from_the_list", displayName), L.T("Remove"), L.T("Cancel"));
             if (confirm) { _settingsService.RemoveFriend(friend.Id); LoadLists(); }
         };
         Grid.SetColumn(deleteButton, 2); grid.Children.Add(deleteButton);
@@ -322,14 +323,14 @@ public partial class FriendsPage : ContentPage
     {
         var username = NewFriendUsernameEntry.Text?.Trim().TrimStart('@');
         var displayName = NewFriendDisplayNameEntry.Text?.Trim();
-        if (string.IsNullOrEmpty(username)) { await DisplayAlert("Error", "Please enter a username", "OK"); return; }
+        if (string.IsNullOrEmpty(username)) { await DisplayAlert(L.T("Error"), L.T("Please_enter_a_username"), L.T("OK")); return; }
         var existing = _settingsService.GetFriendsList();
         if (existing.Any(f => !f.IsGroup && f.Username.Equals(username, StringComparison.OrdinalIgnoreCase)))
-        { await DisplayAlert("Error", "This friend is already in your list", "OK"); return; }
+        { await DisplayAlert(L.T("Error"), L.T("This_friend_is_already_in"), L.T("OK")); return; }
         var friend = new FriendConfig { Username = username, DisplayName = displayName ?? string.Empty, IsEnabled = true, IsGroup = false };
         if (!_settingsService.TryAddFriend(friend, out var error))
         {
-            await DisplayAlert("Could Not Save", error ?? "Friend could not be saved on this device.", "OK");
+            await DisplayAlert(L.T("Could_Not_Save"), error ?? L.T("Friend_could_not_be_saved"), L.T("OK"));
             return;
         }
         AddFriendPanel.IsVisible = false;
@@ -354,8 +355,8 @@ public partial class FriendsPage : ContentPage
         var all = _settingsService.GetFriendsList();
         var groupsOnly = all.Where(f => f.IsGroup).ToList();
         if (all.Count == groupsOnly.Count) return;
-        bool confirm = await DisplayAlert("Clear Friends",
-            "Remove all direct messages? Group chats will not be affected.", "Clear", "Cancel");
+        bool confirm = await DisplayAlert(L.T("Clear_Friends"),
+            L.T("Remove_all_direct_messages_Group"), L.T("Clear"), L.T("Cancel"));
         if (confirm)
         {
             _settingsService.SaveFriendsList(groupsOnly);
@@ -381,11 +382,11 @@ public partial class FriendsPage : ContentPage
     {
         var matchName = NewGroupNameEntry.Text?.Trim();
         var displayName = NewGroupDisplayNameEntry.Text?.Trim();
-        if (string.IsNullOrEmpty(matchName)) { await DisplayAlert("Error", "Please enter a group chat name", "OK"); return; }
+        if (string.IsNullOrEmpty(matchName)) { await DisplayAlert(L.T("Error"), L.T("Please_enter_a_group_chat"), L.T("OK")); return; }
 
         var existing = _settingsService.GetFriendsList();
         if (existing.Any(f => f.IsGroup && f.DisplayName.Equals(matchName, StringComparison.OrdinalIgnoreCase)))
-        { await DisplayAlert("Error", "This group is already in your list", "OK"); return; }
+        { await DisplayAlert(L.T("Error"), L.T("This_group_is_already_in"), L.T("OK")); return; }
 
         // For groups, DisplayName doubles as the matching key against the TikTok chat header.
         var group = new FriendConfig
@@ -397,7 +398,7 @@ public partial class FriendsPage : ContentPage
         };
         if (!_settingsService.TryAddFriend(group, out var error))
         {
-            await DisplayAlert("Could Not Save", error ?? "Group could not be saved on this device.", "OK");
+            await DisplayAlert(L.T("Could_Not_Save"), error ?? L.T("Group_could_not_be_saved"), L.T("OK"));
             return;
         }
         AddGroupPanel.IsVisible = false;
@@ -412,8 +413,8 @@ public partial class FriendsPage : ContentPage
         var all = _settingsService.GetFriendsList();
         var friendsOnly = all.Where(f => !f.IsGroup).ToList();
         if (all.Count == friendsOnly.Count) return;
-        bool confirm = await DisplayAlert("Clear Groups",
-            "Remove all group chats? Direct messages will not be affected.", "Clear", "Cancel");
+        bool confirm = await DisplayAlert(L.T("Clear_Groups"),
+            L.T("Remove_all_group_chats_Direct"), L.T("Clear"), L.T("Cancel"));
         if (confirm)
         {
             _settingsService.SaveFriendsList(friendsOnly);
@@ -429,7 +430,7 @@ public partial class FriendsPage : ContentPage
         {
             var result = await FilePicker.Default.PickAsync(new PickOptions
             {
-                PickerTitle = "Select friend list JSON file",
+                PickerTitle = L.T("Select_friend_list_JSON_file"),
                 FileTypes = new FilePickerFileType(new Dictionary<DevicePlatform, IEnumerable<string>>
                 {
                     { DevicePlatform.Android, new[] { "application/json", "*/*" } },
@@ -443,7 +444,7 @@ public partial class FriendsPage : ContentPage
             using (var stream = await result.OpenReadAsync())
             using (var reader = new System.IO.StreamReader(stream))
                 json = await reader.ReadToEndAsync();
-            if (string.IsNullOrWhiteSpace(json)) { await DisplayAlert("Import Failed", "The selected file is empty.", "OK"); return; }
+            if (string.IsNullOrWhiteSpace(json)) { await DisplayAlert(L.T("Import_Failed"), L.T("The_selected_file_is_empty"), L.T("OK")); return; }
 
             List<FriendConfig>? imported;
             try
@@ -451,8 +452,8 @@ public partial class FriendsPage : ContentPage
                 var options = new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true };
                 imported = System.Text.Json.JsonSerializer.Deserialize<List<FriendConfig>>(json, options);
             }
-            catch { await DisplayAlert("Import Failed", "The file is not a valid friend list.", "OK"); return; }
-            if (imported == null || imported.Count == 0) { await DisplayAlert("Import", "The file contains no entries.", "OK"); return; }
+            catch { await DisplayAlert(L.T("Import_Failed"), L.T("The_file_is_not_a"), L.T("OK")); return; }
+            if (imported == null || imported.Count == 0) { await DisplayAlert(L.T("Import"), L.T("The_file_contains_no_entries"), L.T("OK")); return; }
 
             var existing = _settingsService.GetFriendsList();
             int added = 0, updated = 0, skipped = 0;
@@ -484,9 +485,9 @@ public partial class FriendsPage : ContentPage
             }
             _settingsService.SaveFriendsList(existing);
             LoadLists();
-            await DisplayAlert("Import Complete", $"Import complete.\n\nAdded: {added}\nUpdated: {updated}\nSkipped: {skipped}", "OK");
+            await DisplayAlert(L.T("Import_Complete"), L.F("Added_0_nUpdated_1_nSkipped", added, updated, skipped), L.T("OK"));
         }
-        catch (Exception ex) { await DisplayAlert("Import Failed", $"Unexpected error: {ex.Message}", "OK"); }
+        catch (Exception ex) { await DisplayAlert(L.T("Import_Failed"), L.F("Unexpected_error_0", ex.Message), L.T("OK")); }
     }
 
     // ─── Login banner ────────────────────────────────────────────────────────
@@ -538,14 +539,14 @@ public partial class FriendsPage : ContentPage
         try
         {
             var entries = _settingsService.GetFriendsList();
-            if (entries.Count == 0) { await DisplayAlert("Export", "Your list is empty.", "OK"); return; }
+            if (entries.Count == 0) { await DisplayAlert(L.T("Export"), L.T("Your_list_is_empty"), L.T("OK")); return; }
             var options = new System.Text.Json.JsonSerializerOptions { WriteIndented = true };
             var json = System.Text.Json.JsonSerializer.Serialize(entries, options);
             var fileName = $"streak_friends_{DateTime.Now:yyyyMMdd_HHmm}.json";
             var filePath = System.IO.Path.Combine(FileSystem.CacheDirectory, fileName);
             await System.IO.File.WriteAllTextAsync(filePath, json);
-            await Share.Default.RequestAsync(new ShareFileRequest { Title = "Export Friend List", File = new ShareFile(filePath, "application/json") });
+            await Share.Default.RequestAsync(new ShareFileRequest { Title = L.T("Export_Friend_List"), File = new ShareFile(filePath, "application/json") });
         }
-        catch (Exception ex) { await DisplayAlert("Export Failed", $"Could not export: {ex.Message}", "OK"); }
+        catch (Exception ex) { await DisplayAlert(L.T("Export_Failed"), L.F("Could_not_export_0", ex.Message), L.T("OK")); }
     }
 }

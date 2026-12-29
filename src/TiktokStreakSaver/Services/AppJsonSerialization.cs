@@ -35,7 +35,10 @@ public sealed class FlexibleNullableDateTimeConverter : JsonConverter<DateTime?>
         if (reader.TokenType == JsonTokenType.String)
         {
             var s = reader.GetString();
-            return string.IsNullOrEmpty(s) ? null : DateTime.Parse(s, null, System.Globalization.DateTimeStyles.RoundtripKind);
+            if (string.IsNullOrEmpty(s)) return null;
+            // Stored as UTC; callers compare and display local dates.
+            var parsed = DateTime.Parse(s, null, System.Globalization.DateTimeStyles.RoundtripKind);
+            return parsed.Kind == DateTimeKind.Utc ? parsed.ToLocalTime() : parsed;
         }
 
         if (reader.TokenType == JsonTokenType.Number && reader.TryGetDouble(out var num))

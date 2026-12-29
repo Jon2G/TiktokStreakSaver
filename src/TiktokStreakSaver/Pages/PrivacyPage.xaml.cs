@@ -1,3 +1,4 @@
+using TiktokStreakSaver.Localization;
 namespace TiktokStreakSaver.Pages;
 
 [Microsoft.Maui.Controls.Internals.Preserve(AllMembers = true)]
@@ -35,7 +36,7 @@ public partial class PrivacyPage : ContentPage
         }
         catch (Exception ex)
         {
-            await DisplayAlert("Open Link", $"Could not open the link: {ex.Message}", "OK");
+            await DisplayAlert(L.T("Open_Link"), L.F("Could_not_open_the_link", ex.Message), L.T("OK"));
         }
     }
 
@@ -47,7 +48,7 @@ public partial class PrivacyPage : ContentPage
         }
         catch (Exception ex)
         {
-            await DisplayAlert("Open Link", $"Could not open the link: {ex.Message}", "OK");
+            await DisplayAlert(L.T("Open_Link"), L.F("Could_not_open_the_link", ex.Message), L.T("OK"));
         }
     }
 }

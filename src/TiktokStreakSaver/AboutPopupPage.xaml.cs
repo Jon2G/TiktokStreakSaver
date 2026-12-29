@@ -1,3 +1,4 @@
+using TiktokStreakSaver.Localization;
 using TiktokStreakSaver.Services;
 using Microsoft.Maui.ApplicationModel;
 
@@ -446,7 +447,7 @@ blockquote{{
         _isDownloading = true;
         InstallButton.IsEnabled = false;
         LaterButton.IsEnabled = false;
-        InstallButton.Text = "Downloading...";
+        InstallButton.Text = L.T("Downloading");
 
         _downloadCts = new CancellationTokenSource();
 
@@ -456,7 +457,7 @@ blockquote{{
             {
                 int pct = (int)Math.Round(percent * 100);
                 ProgressLabel.IsVisible = true;
-                ProgressLabel.Text = $"Downloading update... {pct}%";
+                ProgressLabel.Text = L.F("Downloading_update_0", pct);
             });
         });
 
@@ -480,7 +481,7 @@ blockquote{{
         Preferences.Default.Set("LastRemoteVersionSeen", _assignedVersion);
         Preferences.Default.Set("LastAppVersionSeen", _assignedVersion);
 
-        ProgressLabel.Text = "Starting installer...";
+        ProgressLabel.Text = L.T("Starting_installer");
 
         TriggerApkInstall(apkPath);
 
@@ -493,9 +494,9 @@ blockquote{{
         _isDownloading = false;
         InstallButton.IsEnabled = true;
         LaterButton.IsEnabled = true;
-        InstallButton.Text = "Install";
+        InstallButton.Text = L.T("Install");
         ProgressLabel.IsVisible = true;
-        ProgressLabel.Text = "Download failed. Please try again.";
+        ProgressLabel.Text = L.T("Download_failed_Please_try_again");
         ProgressLabel.TextColor = Color.FromArgb("#D94A4A");
 
         SwitchToFallbackMode();
@@ -506,7 +507,7 @@ blockquote{{
         if (_isFallbackMode) return;
         _isFallbackMode = true;
 
-        InstallButton.Text = "Open GitHub Page";
+        InstallButton.Text = L.T("Open_GitHub_Page");
         InstallButton.Clicked -= OnInstallClicked;
         InstallButton.Clicked += OnFallbackClicked;
     }
@@ -574,8 +575,7 @@ blockquote{{
             MainThread.BeginInvokeOnMainThread(() =>
             {
                 ProgressLabel.IsVisible = true;
-                ProgressLabel.Text = "Install failed. If you see a 'conflicting package' error, " +
-                                     "uninstall this app first, then reinstall from GitHub.";
+                ProgressLabel.Text = L.T("Install_failed_If_you_see");
                 ProgressLabel.TextColor = Color.FromArgb("#D94A4A");
                 _isDownloading = false;
                 InstallButton.IsEnabled = true;

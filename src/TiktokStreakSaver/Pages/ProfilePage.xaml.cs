@@ -1,3 +1,4 @@
+using TiktokStreakSaver.Localization;
 using Microsoft.Maui.Controls.Shapes;
 using TiktokStreakSaver.Services;
 
@@ -8,7 +9,6 @@ public partial class ProfilePage : ContentPage
 {
     private readonly SessionService _sessionService;
     private readonly SettingsService _settingsService;
-    private bool _suppressIntervalChanged = false;
     private bool _suppressRandomizeToggle = false;
     private bool _suppressChatPriorityChanged = false;
     private bool _suppressScheduleUi = false;
@@ -69,6 +69,7 @@ public partial class ProfilePage : ContentPage
         SendOnBatteryLowSwitch.IsToggled = _settingsService.GetSendOnBatteryLow();
 
         _suppressChatPriorityChanged = true;
+        ChatPriorityPicker.ItemsSource = new[] { L.T("Mixed"), L.T("Friends_first"), L.T("Groups_first") };
         ChatPriorityPicker.SelectedIndex = _settingsService.GetChatPriority() switch
         {
             SettingsService.ChatPriorityFriendsFirst => 1,
@@ -96,17 +97,7 @@ public partial class ProfilePage : ContentPage
         IntervalPanel.IsVisible = !FixedTimeSwitch.IsToggled;
         UpdateLateFixedTimeWarning();
 
-        _suppressIntervalChanged = true;
-        try
-        {
-            var hours = _settingsService.GetIntervalHours();
-            IntervalHoursStepper.Value = hours;
-            UpdateIntervalLabels();
-        }
-        finally
-        {
-            _suppressIntervalChanged = false;
-        }
+        UpdateIntervalLabels();
 
         VersionLabel.Text = $"v{AppInfo.Current.VersionString}";
 
@@ -157,7 +148,7 @@ public partial class ProfilePage : ContentPage
         {
             var result = await MediaPicker.Default.PickPhotoAsync(new MediaPickerOptions
             {
-                Title = "Please pick a photo"
+                Title = L.T("Please_pick_a_photo")
             });
 
             if (result != null)
@@ -179,7 +170,7 @@ public partial class ProfilePage : ContentPage
         }
         catch (Exception ex)
         {
-            await DisplayAlert("Photo", $"Could not pick photo: {ex.Message}", "OK");
+            await DisplayAlert(L.T("Photo"), L.F("Could_not_pick_photo_0", ex.Message), L.T("OK"));
         }
     }
 
@@ -200,22 +191,22 @@ public partial class ProfilePage : ContentPage
 
         if (isSessionValid)
         {
-            LoginButton.Text = "Session OK";
+            LoginButton.Text = L.T("Session_OK");
             LoginButton.BackgroundColor = GetThemeColor("Success", "#22946E");
             LoginButton.IsEnabled = false;
             SessionDot.BackgroundColor = GetThemeColor("Success", "#22946E");
-            SessionStatusLabel.Text = "Session active";
+            SessionStatusLabel.Text = L.T("Session_active");
             var lastCheck = _sessionService.GetLastCheckTime();
-            SessionLastCheckLabel.Text = lastCheck.HasValue ? $"Verified {lastCheck.Value:MMM dd, HH:mm}" : "";
+            SessionLastCheckLabel.Text = lastCheck.HasValue ? L.F("Verified_0_MMM_dd_HH", lastCheck.Value) : "";
         }
         else
         {
-            LoginButton.Text = "Login to TikTok";
+            LoginButton.Text = L.T("Login_to_TikTok");
             LoginButton.BackgroundColor = GetThemeColor("Primary", "#FE2C55");
             LoginButton.IsEnabled = true;
-            SessionDot.BackgroundColor = GetThemeColor("Error", "#9C2121");
-            SessionStatusLabel.Text = "Not logged in";
-            SessionLastCheckLabel.Text = "Tap below to login";
+            SessionDot.BackgroundColor = GetThemeColor(L.T("Error"), "#9C2121");
+            SessionStatusLabel.Text = L.T("Not_logged_in");
+            SessionLastCheckLabel.Text = L.T("Tap_below_to_login");
         }
 
         await LoginButton.FadeTo(1.0, 200);
@@ -306,10 +297,15 @@ public partial class ProfilePage : ContentPage
         LateFixedTimeWarningLabel.IsVisible = show;
     }
 
-    private void OnIntervalHoursChanged(object? sender, ValueChangedEventArgs e)
+    private void OnIntervalMinusTapped(object? sender, TappedEventArgs e) => ChangeIntervalHours(-1);
+
+    private void OnIntervalPlusTapped(object? sender, TappedEventArgs e) => ChangeIntervalHours(1);
+
+    private void ChangeIntervalHours(int delta)
     {
-        if (_suppressIntervalChanged) return;
-        var hours = (int)Math.Round(e.NewValue);
+        var current = _settingsService.GetIntervalHours();
+        var hours = Math.Clamp(current + delta, 1, 23);
+        if (hours == current) return;
         _settingsService.SetIntervalHours(hours);
         UpdateIntervalLabels();
 #if ANDROID
@@ -325,9 +321,11 @@ public partial class ProfilePage : ContentPage
     {
         var hours = _settingsService.GetIntervalHours();
         IntervalHoursValueLabel.Text = hours.ToString();
+        IntervalMinusButton.Opacity = hours > 1 ? 1 : 0.35;
+        IntervalPlusButton.Opacity = hours < 23 ? 1 : 0.35;
         IntervalSummaryLabel.Text = hours == 1
-            ? "Every hour between automatic runs."
-            : $"Every {hours} hours between automatic runs.";
+            ? L.T("Every_hour_between_automatic_runs")
+            : L.F("Every_0_hours_between_automatic", hours);
     }
 
     private void OnSkipUnreachableToggled(object? sender, ToggledEventArgs e)
@@ -367,7 +365,7 @@ public partial class ProfilePage : ContentPage
     {
         string currentVersion = AppInfo.Current.VersionString;
         await Navigation.PushModalAsync(new AboutPopupPage(
-            "About Streak Saver", currentVersion, string.Empty, false));
+            L.T("About_Streak_Saver"), currentVersion, string.Empty, false));
     }
 
 #if ANDROID
@@ -379,12 +377,12 @@ public partial class ProfilePage : ContentPage
         try
         {
             CheckUpdatesButton.IsEnabled = false;
-            CheckUpdatesButton.Text = "Checking…";
+            CheckUpdatesButton.Text = L.T("Checking_2");
 
             var info = await _updateService.CheckForUpdatesAsync();
             if (info == null)
             {
-                await DisplayAlert("Update Check", "Could not reach the update server. Please try again later.", "OK");
+                await DisplayAlert(L.T("Update_Check"), L.T("Could_not_reach_the_update"), L.T("OK"));
                 return;
             }
 
@@ -396,16 +394,16 @@ public partial class ProfilePage : ContentPage
             if (info.HasUpdate)
             {
                 await Navigation.PushModalAsync(new AboutPopupPage(
-                    "Update Available!", remoteVersion, info.Changelog, true, info.ApkDownloadUrl));
+                    L.T("Update_Available"), remoteVersion, info.Changelog, true, info.ApkDownloadUrl));
             }
             else
             {
-                await DisplayAlert("Up to Date", $"You are already on the latest version (v{currentVersion}).", "OK");
+                await DisplayAlert(L.T("Up_to_Date"), L.F("You_are_already_on_the", currentVersion), L.T("OK"));
             }
         }
         catch (Exception ex)
         {
-            await DisplayAlert("Update Check", $"Update check failed: {ex.Message}", "OK");
+            await DisplayAlert(L.T("Update_Check"), L.F("Update_check_failed_0", ex.Message), L.T("OK"));
         }
         finally
         {
@@ -425,7 +423,7 @@ public partial class ProfilePage : ContentPage
 
     private async void OnLogoutClicked(object? sender, EventArgs e)
     {
-        bool confirm = await DisplayAlert("Logout", "This will clear your TikTok session. You'll need to login again before running automations.", "Logout", "Cancel");
+        bool confirm = await DisplayAlert(L.T("Logout"), L.T("This_will_clear_your_TikTok"), L.T("Logout"), L.T("Cancel"));
         if (confirm)
         {
             _sessionService.ClearSession();

@@ -5,6 +5,7 @@
 		android:icon="@mipmap/appicon" 
 		android:roundIcon="@mipmap/appicon_round" 
 		android:supportsRtl="true"
+		android:localeConfig="@xml/locales_config"
 		android:usesCleartextTraffic="true">
 
 		<provider
