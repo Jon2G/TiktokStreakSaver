@@ -162,10 +162,24 @@ public static class UpdateChannelPolicy
     public const string StableStorageValue = "stable";
     public const string CanaryStorageValue = "canary";
 
-    public static UpdateChannel ParseChannel(string? raw)
+    public static UpdateChannel GetDefaultChannelForVersion(string? installedVersionRaw) =>
+        ParsedAppVersion.TryParse(installedVersionRaw, out var parsed) && parsed.IsPrerelease
+            ? UpdateChannel.Canary
+            : UpdateChannel.Stable;
+
+    public static UpdateChannel ParseChannel(string? raw) => ParseChannel(raw, null);
+
+    public static UpdateChannel ParseChannel(string? raw, string? installedVersionRaw)
     {
-        if (raw is not null && raw.Trim().Equals(CanaryStorageValue, StringComparison.OrdinalIgnoreCase))
+        if (string.IsNullOrWhiteSpace(raw))
+            return GetDefaultChannelForVersion(installedVersionRaw);
+
+        var trimmed = raw.Trim();
+        if (trimmed.Equals(CanaryStorageValue, StringComparison.OrdinalIgnoreCase))
             return UpdateChannel.Canary;
+
+        if (trimmed.Equals(StableStorageValue, StringComparison.OrdinalIgnoreCase))
+            return UpdateChannel.Stable;
 
         return UpdateChannel.Stable;
     }
