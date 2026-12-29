@@ -1166,7 +1166,11 @@ public class StreakService : Service
         var friend = _friendsToProcess?.FirstOrDefault(f =>
             !f.IsGroup && f.Username.Equals(username, StringComparison.OrdinalIgnoreCase));
         var flame = friend == null ? null : StreakFlame.Parse(noticesJson);
-        if (friend == null || flame == null) return;
+        if (friend == null || flame == null)
+        {
+            AppLog("WARN", $"@{username}", "Streak notices could not be used");
+            return;
+        }
 
         friend.Flame = StreakFlame.Merge(friend.Flame, flame);
         _settingsService?.UpdateFriend(friend);

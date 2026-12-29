@@ -608,12 +608,12 @@
 
     // TikTok's web chat shows no flame, but the chat history holds its streak notices.
     // The list is reached through the client's own message manager; if TikTok changes it, nothing is reported.
-    var reportStreak = function () {
-        if (isGroup || typeof StreakApp === 'undefined' || typeof StreakApp.onStreakNotices !== 'function') return;
+    // Returns why nothing was reported, or an empty string once the notices are sent.
+    var readStreak = function () {
         var item = document.querySelector('[data-e2e="dm-new-chat-item"]');
-        if (!item) return;
+        if (!item) return 'no chat items';
         var key = Object.keys(item).find(function (k) { return k.indexOf('__reactFiber') === 0; });
-        if (!key) return;
+        if (!key) return 'no react fiber';
 
         var queue = [], seen = new Set(), message = null;
         var push = function (value, depth) {
@@ -635,11 +635,12 @@
                 else Object.keys(value).forEach(function (k) { if (!skip[k]) push(value[k], depth + 1); });
             } catch (e) { }
         }
-        if (!message || !window.__LOADABLE_LOADED_CHUNKS__) return;
+        if (!message) return 'no message object after ' + i + ' of ' + queue.length;
+        if (!window.__LOADABLE_LOADED_CHUNKS__) return 'no chunk loader';
 
         var load = null;
         window.__LOADABLE_LOADED_CHUNKS__.push([['streakSaver' + Date.now()], {}, function (r) { load = r; }]);
-        if (!load) return;
+        if (!load) return 'no module require';
         var ids = Object.keys(load.m), tokens = null;
         for (var n = 0; n < ids.length && !tokens; n++) {
             var source = String(load.m[ids[n]]);
@@ -651,14 +652,27 @@
                 if (o && o.StreakPlugin !== undefined && o.MessageManager !== undefined) tokens = o;
             });
         }
-        if (!tokens) return;
+        if (!tokens) return 'message manager not found in ' + ids.length + ' modules';
 
         var list = message.instance.ctx.resolve(tokens.MessageManager).getList(message.conversationId);
         list = Array.isArray(list) ? list : (list && list.messages) || [];
         var notices = list.filter(function (m) {
             return m && typeof m.content === 'string' && m.content.indexOf('streak_badge_streak_level') >= 0;
         }).map(function (m) { return { t: new Date(m.createdAt).getTime(), c: m.content }; });
-        if (notices.length) StreakApp.onStreakNotices(userName, JSON.stringify(notices));
+        if (!notices.length) return 'no notices in ' + list.length + ' messages';
+        StreakApp.onStreakNotices(userName, JSON.stringify(notices));
+        log('[STREAK] reported ' + notices.length + ' notices from ' + list.length + ' messages');
+        return '';
+    };
+
+    // The history can still be loading when the chat opens, so try a few times.
+    var reportStreak = function (attempt) {
+        if (isGroup || typeof StreakApp === 'undefined' || typeof StreakApp.onStreakNotices !== 'function') return;
+        var reason;
+        try { reason = readStreak(); } catch (e) { reason = 'error: ' + e.message; }
+        if (!reason) return;
+        log('[STREAK] attempt ' + attempt + ': ' + reason);
+        if (attempt < 4) setTimeout(function () { reportStreak(attempt + 1); }, 400);
     };
 
     var sendMessageViaButton = function () {
@@ -675,7 +689,7 @@
             log('[CHAT] Found message input, typing...');
             try { reportReplyStatus(); } catch (e) { log('[REPLY] ' + e.message); }
             try { reportAvatar(); } catch (e) { log('[AVATAR] ' + e.message); }
-            try { reportStreak(); } catch (e) { log('[STREAK] ' + e.message); }
+            try { reportStreak(1); } catch (e) { log('[STREAK] ' + e.message); }
             typeMessage(messageInput, function () {
                 var pasted = normalizeComposerText(messageInput.textContent || '');
                 if (pasted.length === 0) {
