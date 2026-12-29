@@ -42,6 +42,37 @@ public class UpdateChannelPolicyTests
         Assert.Equal(expected, UpdateChannelPolicy.ParseChannel(raw));
     }
 
+    [Theory]
+    [InlineData("2.5.0-canary.1", UpdateChannel.Canary)]
+    [InlineData("v2.5.0-canary.10", UpdateChannel.Canary)]
+    [InlineData("2.4.0", UpdateChannel.Stable)]
+    [InlineData("v2.5.0", UpdateChannel.Stable)]
+    [InlineData(null, UpdateChannel.Stable)]
+    [InlineData("", UpdateChannel.Stable)]
+    [InlineData("invalid", UpdateChannel.Stable)]
+    public void GetDefaultChannelForVersion_FollowsBuildChannel(string? version, UpdateChannel expected)
+    {
+        Assert.Equal(expected, UpdateChannelPolicy.GetDefaultChannelForVersion(version));
+    }
+
+    [Theory]
+    [InlineData(null, "2.5.0-canary.1", UpdateChannel.Canary)]
+    [InlineData("", "2.5.0-canary.1", UpdateChannel.Canary)]
+    [InlineData("   ", "2.5.0-canary.1", UpdateChannel.Canary)]
+    [InlineData("stable", "2.5.0-canary.1", UpdateChannel.Stable)]
+    [InlineData("STABLE", "2.5.0-canary.1", UpdateChannel.Stable)]
+    [InlineData("corrupt", "2.5.0-canary.1", UpdateChannel.Stable)]
+    [InlineData(null, "2.4.0", UpdateChannel.Stable)]
+    [InlineData("canary", "2.4.0", UpdateChannel.Canary)]
+    [InlineData("", "invalid", UpdateChannel.Stable)]
+    public void ParseChannel_WithInstalledVersion_HonorsExplicitChoiceAndDefaultsByBuild(
+        string? stored,
+        string? installedVersion,
+        UpdateChannel expected)
+    {
+        Assert.Equal(expected, UpdateChannelPolicy.ParseChannel(stored, installedVersion));
+    }
+
     [Fact]
     public void ToStorageValue_MapsExpectedStrings()
     {

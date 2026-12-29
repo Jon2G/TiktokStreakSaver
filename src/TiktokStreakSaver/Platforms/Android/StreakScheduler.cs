@@ -16,6 +16,7 @@ namespace TiktokStreakSaver.Platforms.Android;
 public static class StreakScheduler
 {
     public const string ExtraTargetFriendIds = "target_friend_ids";
+    public const string ExtraDirectUsername = "direct_username";
     private const int AlarmRequestCode = 1001;
 
     /// <summary>
@@ -271,6 +272,29 @@ public static class StreakScheduler
 
         var serviceIntent = new Intent(context, typeof(StreakService));
         serviceIntent.PutExtra(ExtraTargetFriendIds, string.Join(",", ids));
+
+        if (Build.VERSION.SdkInt >= BuildVersionCodes.O)
+            context.StartForegroundService(serviceIntent);
+        else
+            context.StartService(serviceIntent);
+
+        return true;
+    }
+
+    /// <summary>
+    /// Runs automation directly for a single username via its profile page.
+    /// The existing daily schedule is left intact.
+    /// </summary>
+    public static bool RunDirectUsername(Context context, string username)
+    {
+        if (StreakService.IsRunning)
+            return false;
+
+        if (!DirectMessagePolicy.TryNormalizeUsername(username, out var normalized, out _))
+            return false;
+
+        var serviceIntent = new Intent(context, typeof(StreakService));
+        serviceIntent.PutExtra(ExtraDirectUsername, normalized);
 
         if (Build.VERSION.SdkInt >= BuildVersionCodes.O)
             context.StartForegroundService(serviceIntent);

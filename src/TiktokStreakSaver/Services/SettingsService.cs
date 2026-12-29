@@ -634,10 +634,24 @@ public class SettingsService
     }
 
     public UpdateChannel GetUpdateChannel() =>
-        UpdateChannelPolicy.ParseChannel(_storage.GetString(UpdateChannelKey, UpdateChannelPolicy.StableStorageValue));
+        UpdateChannelPolicy.ParseChannel(
+            _storage.GetString(UpdateChannelKey, string.Empty),
+            GetInstalledVersionString());
 
     public void SetUpdateChannel(UpdateChannel channel) =>
         _storage.SetString(UpdateChannelKey, UpdateChannelPolicy.ToStorageValue(channel));
+
+    private static string? GetInstalledVersionString()
+    {
+        try
+        {
+            return AppInfo.Current.VersionString;
+        }
+        catch
+        {
+            return null;
+        }
+    }
 
     /// <summary>
     /// Alarm actually armed by the scheduler (daily slot or hourly retry), if any.

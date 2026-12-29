@@ -378,4 +378,18 @@ Checked paths:
   <data name="Ahead_Of_Stable_Message" xml:space="preserve"><value>Your installed Canary version is newer than the latest Stable release. You can wait for the next Stable release at or above this version, or manually install the latest Stable APK from GitHub. Uninstalling first to downgrade may clear local app data.</value></data>
   <data name="View_Latest_Stable" xml:space="preserve"><value>View latest Stable</value></data>
   <data name="Canary_PreRelease_Badge" xml:space="preserve"><value>Pre-release</value></data>
+  <data name="Direct_Message" xml:space="preserve"><value>Direct Message</value></data>
+  <data name="Direct_Message_Description" xml:space="preserve"><value>Go straight to a specific user's profile and send your message without scanning your chat list.</value></data>
+  <data name="Direct_Username_Placeholder" xml:space="preserve"><value>Username (e.g. someone or @someone)</value></data>
+  <data name="Send_Directly" xml:space="preserve"><value>Send Directly</value></data>
+  <data name="Direct_Send_Confirm_Title" xml:space="preserve"><value>Send Direct Message</value></data>
+  <data name="Direct_Send_Confirm_Message" xml:space="preserve"><value>Go straight to @{0} and send your current message?</value></data>
+  <data name="Direct_Send_Started" xml:space="preserve"><value>Direct message run started for @{0}. Check the notification or Live Activity.</value></data>
+  <data name="Invalid_Username_Title" xml:space="preserve"><value>Invalid Username</value></data>
+  <data name="Invalid_Username_Empty" xml:space="preserve"><value>Please enter a TikTok username.</value></data>
+  <data name="Invalid_Username_Too_Short" xml:space="preserve"><value>Usernames must be at least 2 characters.</value></data>
+  <data name="Invalid_Username_Too_Long" xml:space="preserve"><value>Usernames cannot exceed 24 characters.</value></data>
+  <data name="Invalid_Username_Invalid_Chars" xml:space="preserve"><value>Use only letters, numbers, underscores, and periods.</value></data>
+  <data name="Direct_Username_Mode" xml:space="preserve"><value>Direct username messaging</value></data>
+  <data name="Direct_Username_Mode_Description" xml:space="preserve"><value>Open each friend's profile directly instead of scanning the chat list. Groups still use the chat list.</value></data>
 </root>
