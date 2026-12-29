@@ -255,7 +255,10 @@ public partial class FriendsPage : ContentPage
         if (insights.Count > 0)
             infoStack.Children.Add(new Label { Text = string.Join(" · ", insights), FontSize = 12, TextColor = GetThemeColor("Gray400", "#8B8F96") });
 
-        grid.Children.Add(infoStack);
+        var identity = new HorizontalStackLayout { Spacing = 12 };
+        identity.Children.Add(TiktokStreakSaver.Views.AvatarView.Create(friend.Id, displayName, 44));
+        identity.Children.Add(infoStack);
+        grid.Children.Add(identity);
         grid.Children.Add(actions);
 
         if (!friend.IsGroup)

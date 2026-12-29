@@ -36,3 +36,16 @@ public class StreakInsightsTests
     [InlineData("a b/c", "https://www.tiktok.com/@a%20b%2Fc")]
     public void ProfileUrl(string username, string expected) => Assert.Equal(expected, StreakInsights.ProfileUrl(username));
 }
+
+public class AvatarUrlTests
+{
+    [Theory]
+    [InlineData("https://p16-common-sign.tiktokcdn.com/a.jpeg?x=1", true)]
+    [InlineData("https://p19.tiktokcdn-us.com/a.webp", true)]
+    [InlineData("http://p16.tiktokcdn.com/a.jpeg", false)]
+    [InlineData("https://tiktokcdn.com.evil.example/a.jpeg", false)]
+    [InlineData("https://eviltiktokcdn.com/a.jpeg", false)]
+    [InlineData("data:image/png;base64,AAAA", false)]
+    [InlineData("", false)]
+    public void OnlyTikTokImageHosts(string url, bool expected) => Assert.Equal(expected, StreakInsights.IsTikTokImageUrl(url));
+}

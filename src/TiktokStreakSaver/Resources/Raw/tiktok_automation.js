@@ -598,6 +598,14 @@
         if (known) StreakApp.onReplyStatus(userName, theirsLast);
     };
 
+    var reportAvatar = function () {
+        if (isGroup || typeof StreakApp === 'undefined' || typeof StreakApp.onFriendAvatar !== 'function') return;
+        var box = document.querySelector('[data-e2e="top-chat-avatar"]');
+        var img = box && (box.tagName === 'IMG' ? box : box.querySelector('img'));
+        var src = img && (img.currentSrc || img.src);
+        if (src) StreakApp.onFriendAvatar(userName, src);
+    };
+
     var sendMessageViaButton = function () {
         var preChatError = matchChatSendError(getChatAreaText());
         if (preChatError === 'Message blocked by TikTok privacy settings') {
@@ -611,6 +619,7 @@
         if (messageInput) {
             log('[CHAT] Found message input, typing...');
             try { reportReplyStatus(); } catch (e) { log('[REPLY] ' + e.message); }
+            try { reportAvatar(); } catch (e) { log('[AVATAR] ' + e.message); }
             typeMessage(messageInput, function () {
                 var pasted = normalizeComposerText(messageInput.textContent || '');
                 if (pasted.length === 0) {

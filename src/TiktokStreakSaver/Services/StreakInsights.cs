@@ -18,6 +18,12 @@ public static class StreakInsights
         return Math.Max(days, 1);
     }
 
+    /// <summary>Only https images from TikTok's own CDN are downloaded.</summary>
+    public static bool IsTikTokImageUrl(string url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var uri)
+        && uri.Scheme == Uri.UriSchemeHttps
+        && System.Text.RegularExpressions.Regex.IsMatch(uri.Host, @"(^|\.)tiktokcdn(-[a-z]+)?\.com$");
+
     public static string ProfileUrl(string username) =>
         "https://www.tiktok.com/@" + Uri.EscapeDataString(username.Trim().TrimStart('@'));
 }

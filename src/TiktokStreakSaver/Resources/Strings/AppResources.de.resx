@@ -1,0 +1,391 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Dashboard" xml:space="preserve"><value>Übersicht</value></data>
+  <data name="Hi_User" xml:space="preserve"><value>Hallo, User</value></data>
+  <data name="TikTok_Streak_Automation" xml:space="preserve"><value>TikTok-Flammen-Automatik</value></data>
+  <data name="Daily_Automation_Progress" xml:space="preserve"><value>Tagesfortschritt</value></data>
+  <data name="Sent_Today" xml:space="preserve"><value>Heute gesendet</value></data>
+  <data name="Success" xml:space="preserve"><value>Erfolg</value></data>
+  <data name="Remaining" xml:space="preserve"><value>Offen</value></data>
+  <data name="Next_Scheduled_Run" xml:space="preserve"><value>Nächster Lauf</value></data>
+  <data name="Not_scheduled" xml:space="preserve"><value>Nicht geplant</value></data>
+  <data name="Last_Run" xml:space="preserve"><value>Letzter Lauf</value></data>
+  <data name="Never" xml:space="preserve"><value>Nie</value></data>
+  <data name="Run_Configuration" xml:space="preserve"><value>Einstellungen für den Lauf</value></data>
+  <data name="Randomized_messages_enabled_50_built" xml:space="preserve"><value>Zufällige Nachrichten aktiv — 50 Varianten</value></data>
+  <data name="Message_sent_to_each_friend" xml:space="preserve"><value>Nachricht an jeden Freund bei einem Lauf</value></data>
+  <data name="Enter_your_streak_message" xml:space="preserve"><value>Deine Nachricht für die Flammen...</value></data>
+  <data name="Live_Activity" xml:space="preserve"><value>Live-Aktivität</value></data>
+  <data name="Pull_down_to_check_for" xml:space="preserve"><value>Zum Suchen nach Updates nach unten ziehen</value></data>
+  <data name="To_automate_streaks_reliably_in" xml:space="preserve"><value>Damit die Flammen zuverlässig im Hintergrund laufen, braucht dein Gerät Folgendes:</value></data>
+  <data name="Allow_Exact_Scheduling" xml:space="preserve"><value>Exakte Planung erlauben</value></data>
+  <data name="Disable_Battery_Restrictions" xml:space="preserve"><value>Akkubeschränkungen deaktivieren</value></data>
+  <data name="Allow_Status_Notifications" xml:space="preserve"><value>Statusbenachrichtigungen erlauben</value></data>
+  <data name="Run_Now" xml:space="preserve"><value>Jetzt ausführen</value></data>
+  <data name="Retry_Failed" xml:space="preserve"><value>Fehler wiederholen</value></data>
+  <data name="Stop_Processing" xml:space="preserve"><value>Abbrechen</value></data>
+  <data name="Friends" xml:space="preserve"><value>Freunde</value></data>
+  <data name="List_Management" xml:space="preserve"><value>Listen</value></data>
+  <data name="Manage_direct_messages_and_group" xml:space="preserve"><value>Direktnachrichten und Gruppenchats verwalten</value></data>
+  <data name="TikTok_login_required" xml:space="preserve"><value>TikTok-Anmeldung nötig</value></data>
+  <data name="You_must_log_in_to" xml:space="preserve"><value>Du musst dich bei TikTok anmelden, bevor Nachrichten gesendet werden können.</value></data>
+  <data name="Log_in" xml:space="preserve"><value>Anmelden</value></data>
+  <data name="Battery_restrictions_are_enabled" xml:space="preserve"><value>Akkubeschränkungen aktiv</value></data>
+  <data name="Your_device_may_stop_streaks" xml:space="preserve"><value>Dein Gerät könnte geplante Läufe verhindern. Deaktiviere die Akkuoptimierung für diese App.</value></data>
+  <data name="Allow" xml:space="preserve"><value>Erlauben</value></data>
+  <data name="Groups" xml:space="preserve"><value>Gruppen</value></data>
+  <data name="Streaks" xml:space="preserve"><value>Flammen</value></data>
+  <data name="Import" xml:space="preserve"><value>Import</value></data>
+  <data name="Export" xml:space="preserve"><value>Export</value></data>
+  <data name="Add" xml:space="preserve"><value>Neu</value></data>
+  <data name="Clear" xml:space="preserve"><value>Leeren</value></data>
+  <data name="Search_friends" xml:space="preserve"><value>Freunde suchen...</value></data>
+  <data name="Enable_All" xml:space="preserve"><value>Alle aktivieren</value></data>
+  <data name="Disable_All" xml:space="preserve"><value>Alle deaktivieren</value></data>
+  <data name="TikTok_username_without" xml:space="preserve"><value>TikTok-Benutzername (ohne @)</value></data>
+  <data name="Display_name_optional" xml:space="preserve"><value>Anzeigename (optional)</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Abbrechen</value></data>
+  <data name="Save" xml:space="preserve"><value>Speichern</value></data>
+  <data name="No_friends_added_Tap_Add" xml:space="preserve"><value>Keine Freunde. Tippe auf 'Neu', um zu beginnen.</value></data>
+  <data name="Group_Chats" xml:space="preserve"><value>Gruppenchats</value></data>
+  <data name="Search_groups" xml:space="preserve"><value>Gruppen suchen...</value></data>
+  <data name="Group_chat_name_as_it" xml:space="preserve"><value>Name des Gruppenchats (wie in TikTok)</value></data>
+  <data name="No_groups_added_Tap_Add" xml:space="preserve"><value>Keine Gruppen. Tippe auf 'Neu', um zu beginnen.</value></data>
+  <data name="Total" xml:space="preserve"><value>Gesamt</value></data>
+  <data name="Enabled" xml:space="preserve"><value>Aktiv</value></data>
+  <data name="History" xml:space="preserve"><value>Verlauf</value></data>
+  <data name="Activity" xml:space="preserve"><value>Aktivität</value></data>
+  <data name="Run_history_logs" xml:space="preserve"><value>Verlauf und Protokolle</value></data>
+  <data name="No_data_yet" xml:space="preserve"><value>Noch keine Daten</value></data>
+  <data name="Run_Log" xml:space="preserve"><value>Protokoll</value></data>
+  <data name="No_activity_yet" xml:space="preserve"><value>Noch keine Aktivität.</value></data>
+  <data name="Privacy_Policy" xml:space="preserve"><value>Datenschutzerklärung</value></data>
+  <data name="What_this_app_does_and" xml:space="preserve"><value>Was diese App mit deinen Daten tut und was nicht</value></data>
+  <data name="Effective_date_June_9_2026" xml:space="preserve"><value>Gültig ab: 9. Juni 2026</value></data>
+  <data name="TL_DR" xml:space="preserve"><value>Kurz gesagt</value></data>
+  <data name="The_app_does_not_collect" xml:space="preserve"><value>Die App erhebt, überträgt, verkauft oder teilt keine personenbezogenen Daten über dich. Es gibt keine Analyse, keine Werbung, keine Tracking-SDKs von Dritten und keine Server des Entwicklers, die etwas über dich oder deine Nutzung erhalten. Alles, was du einstellst, bleibt auf deinem Gerät.</value></data>
+  <data name="What_the_app_stores_on" xml:space="preserve"><value>Was die App auf deinem Gerät speichert</value></data>
+  <data name="The_following_information_is_saved" xml:space="preserve"><value>Folgende Informationen werden mit den Android-Standardeinstellungen und dem Cookie-Speicher des System-WebView auf deinem Gerät gespeichert. Sie verlassen das Gerät nie, außer du sicherst oder exportierst sie selbst:</value></data>
+  <data name="TikTok_session_data_cookies_and" xml:space="preserve"><value>• TikTok-Sitzungsdaten: Cookies und der beim Anmelden erfasste User-Agent, damit im Hintergrund ohne erneute Anmeldung gesendet werden kann.</value></data>
+  <data name="The_friends_and_groups_list" xml:space="preserve"><value>• Deine Liste von Freunden und Gruppen: TikTok-Benutzernamen, optionale Anzeigenamen, Gruppennamen, aktiv/inaktiv und Zähler (letzter Versand, Erfolge/Fehler).</value></data>
+  <data name="Your_custom_message_text_and" xml:space="preserve"><value>• Dein Nachrichtentext und die Option für zufällige Nachrichten.</value></data>
+  <data name="Scheduling_preferences_interval_or_fixed" xml:space="preserve"><value>• Planung: Intervall oder feste Uhrzeit, Zähler der Tagesversuche, die Option 'Auch bei niedrigem Akku senden' und ähnliche Einstellungen.</value></data>
+  <data name="Run_history_per_run_results" xml:space="preserve"><value>• Verlauf: Ergebnisse je Lauf (Erfolg/Fehler pro Freund), begrenzt auf die letzten 50 Läufe. Außerdem werden die an jeden Freund gesendete Nachricht und die Profilfotos deiner Freunde gespeichert.</value></data>
+  <data name="Optional_display_name_and_profile" xml:space="preserve"><value>• Optionaler Anzeigename und Profilfoto aus der App. Das Foto wird gegebenenfalls als Datei im privaten App-Speicher abgelegt.</value></data>
+  <data name="You_can_erase_all_of" xml:space="preserve"><value>Du kannst alles jederzeit löschen: über 'Abmelden / Sitzung löschen' im Profil, über Android-Einstellungen → Apps → Streak Saver → Speicher → Daten löschen oder durch Deinstallieren.</value></data>
+  <data name="Network_connections" xml:space="preserve"><value>Netzwerkverbindungen</value></data>
+  <data name="The_app_communicates_directly_with" xml:space="preserve"><value>Die App kommuniziert direkt von deinem Gerät mit folgenden Diensten. Der Entwickler betreibt keinen Zwischenserver und sieht diesen Datenverkehr nicht:</value></data>
+  <data name="S_1_TikTok_tiktok_com_and" xml:space="preserve"><value>1. TikTok (tiktok.com und die Bildserver tiktokcdn.com für Profilfotos)</value></data>
+  <data name="When_you_log_in_and" xml:space="preserve"><value>Beim Anmelden und bei jedem geplanten Lauf lädt die App TikTok in einem Android-WebView und nutzt deine Cookies, um Chats zu öffnen und deine Nachricht zu senden. Für alles in diesem WebView gilt die Datenschutzerklärung von TikTok.</value></data>
+  <data name="S_2_GitHub_api_github_com" xml:space="preserve"><value>2. GitHub (api.github.com, github.com und Release-Dateien)</value></data>
+  <data name="For_the_in_app_Check" xml:space="preserve"><value>Für die Funktion 'Nach Updates suchen'. Die App ruft die öffentliche GitHub-Releases-API des Repositorys Jon2G/TiktokStreakSaver auf und lädt APK-Dateien aus den Releases. Der einzige gesendete Header ist 'User-Agent: TiktokStreakSaver/1.0'. Es werden keine Konto-, Geräte- oder Personenkennungen gesendet.</value></data>
+  <data name="That_is_the_entire_set" xml:space="preserve"><value>Das sind alle ausgehenden Verbindungen. Es gibt keine Endpunkte für Analyse, Absturzberichte oder Werbung.</value></data>
+  <data name="Permissions_and_why_they_are" xml:space="preserve"><value>Berechtigungen und ihr Zweck</value></data>
+  <data name="INTERNET_ACCESS_NETWORK_STATE" xml:space="preserve"><value>INTERNET, ACCESS_NETWORK_STATE</value></data>
+  <data name="Connect_to_TikTok_to_send" xml:space="preserve"><value>Verbindung zu TikTok zum Senden und zu GitHub für Update-Prüfungen; WLAN oder Mobilfunk vor einem Lauf erkennen.</value></data>
+  <data name="FOREGROUND_SERVICE_FOREGROUND_SERVICE_DATA" xml:space="preserve"><value>FOREGROUND_SERVICE, FOREGROUND_SERVICE_DATA_SYNC, WAKE_LOCK</value></data>
+  <data name="Keep_the_streak_sender_service" xml:space="preserve"><value>Den Sendedienst während eines Laufs aktiv halten.</value></data>
+  <data name="SCHEDULE_EXACT_ALARM_USE_EXACT" xml:space="preserve"><value>SCHEDULE_EXACT_ALARM, USE_EXACT_ALARM</value></data>
+  <data name="Trigger_the_next_streak_run" xml:space="preserve"><value>Den nächsten Lauf zur eingestellten Zeit starten.</value></data>
+  <data name="RECEIVE_BOOT_COMPLETED" xml:space="preserve"><value>RECEIVE_BOOT_COMPLETED</value></data>
+  <data name="Reschedule_the_alarm_after_the" xml:space="preserve"><value>Den Wecker nach einem Neustart neu planen.</value></data>
+  <data name="REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" xml:space="preserve"><value>REQUEST_IGNORE_BATTERY_OPTIMIZATIONS</value></data>
+  <data name="Ask_Android_to_keep_the" xml:space="preserve"><value>Android bitten, die App im Hintergrund zuverlässig zu halten.</value></data>
+  <data name="POST_NOTIFICATIONS" xml:space="preserve"><value>POST_NOTIFICATIONS</value></data>
+  <data name="Show_progress_and_completion_notifications" xml:space="preserve"><value>Fortschritt und Abschluss melden.</value></data>
+  <data name="REQUEST_INSTALL_PACKAGES" xml:space="preserve"><value>REQUEST_INSTALL_PACKAGES</value></data>
+  <data name="Install_updated_APKs_downloaded_from" xml:space="preserve"><value>Aktualisierte APKs aus GitHub Releases installieren.</value></data>
+  <data name="The_app_uses_these_permissions" xml:space="preserve"><value>Die App nutzt diese Berechtigungen nur für die genannten Zwecke.</value></data>
+  <data name="Minimum_Age" xml:space="preserve"><value>Mindestalter</value></data>
+  <data name="The_app_is_not_intended" xml:space="preserve"><value>Die App ist nicht für Personen unter 13 Jahren bzw. unter dem in deiner Region für TikTok geltenden Alter bestimmt.</value></data>
+  <data name="Third_parties" xml:space="preserve"><value>Dritte</value></data>
+  <data name="The_app_does_not_embed" xml:space="preserve"><value>Die App enthält keine SDKs Dritter für Werbung, Analyse, Attribution, Marketing oder soziale Netzwerke. Sie spricht nur mit TikTok (dein Konto) und GitHub (öffentliche Release-Daten), die jeweils eigene Datenschutzregeln für deine direkte Nutzung haben.</value></data>
+  <data name="Security" xml:space="preserve"><value>Sicherheit</value></data>
+  <data name="Local_data_is_kept_inside" xml:space="preserve"><value>Lokale Daten liegen im privaten App-Speicher und sind durch die übliche App-Abschottung von Android geschützt. Da nichts an einen Server des Entwicklers geht, besteht dort kein Risiko eines Datenlecks.</value></data>
+  <data name="Changes" xml:space="preserve"><value>Änderungen</value></data>
+  <data name="Updates_to_this_policy_are" xml:space="preserve"><value>Änderungen an dieser Erklärung werden in PRIVACY.md im Repository festgehalten und erscheinen mit dem nächsten App-Update in der App. Das Gültigkeitsdatum ändert sich mit dem Text.</value></data>
+  <data name="Contact" xml:space="preserve"><value>Kontakt</value></data>
+  <data name="This_app_is_maintained_on" xml:space="preserve"><value>Diese App wird auf GitHub gepflegt. Melde Datenschutzanliegen als Issue auf der Issues-Seite des Projekts.</value></data>
+  <data name="Open_GitHub_Issues" xml:space="preserve"><value>GitHub-Issues öffnen</value></data>
+  <data name="Back" xml:space="preserve"><value>Zurück</value></data>
+  <data name="View_on_GitHub" xml:space="preserve"><value>Auf GitHub ansehen</value></data>
+  <data name="Profile" xml:space="preserve"><value>Profil</value></data>
+  <data name="Session_settings" xml:space="preserve"><value>Sitzung und Einstellungen</value></data>
+  <data name="TikTok_Account" xml:space="preserve"><value>TikTok-Konto</value></data>
+  <data name="Your_display_name" xml:space="preserve"><value>Dein Anzeigename</value></data>
+  <data name="Photo_and_name_can_be" xml:space="preserve"><value>Foto und Name kannst du jederzeit ändern.</value></data>
+  <data name="Checking" xml:space="preserve"><value>Wird geprüft...</value></data>
+  <data name="Login_to_TikTok" xml:space="preserve"><value>Bei TikTok anmelden</value></data>
+  <data name="Settings" xml:space="preserve"><value>Einstellungen</value></data>
+  <data name="iOS_is_experimental" xml:space="preserve"><value>iOS ist experimentell</value></data>
+  <data name="Do_not_rely_on_iPhone" xml:space="preserve"><value>Verlass dich nicht auf das iPhone, um tägliche Flammen zu sichern. Die Automatik braucht ein entsperrtes Telefon — Kurzbefehle bei gesperrtem Gerät schlagen fehl. Für zuverlässige Flammen im Hintergrund wird Android empfohlen.</value></data>
+  <data name="Why_iOS_is_different" xml:space="preserve"><value>Warum iOS anders ist</value></data>
+  <data name="Scheduling_on_iPhone" xml:space="preserve"><value>Planung auf dem iPhone</value></data>
+  <data name="Streak_Saver_cannot_run_on" xml:space="preserve"><value>Unter iOS kann Streak Saver nicht per Timer in der App laufen. Automationen funktionieren nur über die Kurzbefehle-App (oder das Widget).</value></data>
+  <data name="Create_a_daily_Shortcut_automation" xml:space="preserve"><value>Erstelle eine tägliche Automation in Kurzbefehle, deaktiviere Vor Ausführen Bestätigen und wähle eine Zeit, zu der das iPhone meist entsperrt ist. Die App kommt beim Senden kurz in den Vordergrund — iOS erlaubt keine stille Automatik bei gesperrtem Gerät.</value></data>
+  <data name="Shortcut_setup_guide" xml:space="preserve"><value>Anleitung für den Kurzbefehl</value></data>
+  <data name="Skip_Unreachable" xml:space="preserve"><value>Unerreichbare überspringen</value></data>
+  <data name="Continue_to_remaining_users_when" xml:space="preserve"><value>Mit den übrigen weitermachen, wenn jemand nicht gefunden wird</value></data>
+  <data name="Randomize_Messages" xml:space="preserve"><value>Zufällige Nachrichten</value></data>
+  <data name="Send_a_unique_built_in" xml:space="preserve"><value>Jedem Freund eine andere Nachricht der App senden</value></data>
+  <data name="Chat_Priority" xml:space="preserve"><value>Chat-Reihenfolge</value></data>
+  <data name="Choose_whether_friends_or_groups" xml:space="preserve"><value>Wähle, ob Freunde oder Gruppen zuerst drankommen</value></data>
+  <data name="Priority" xml:space="preserve"><value>Zuerst</value></data>
+  <data name="Background_Automation" xml:space="preserve"><value>Automatik im Hintergrund</value></data>
+  <data name="Keep_streaks_alive_automatically" xml:space="preserve"><value>Flammen automatisch am Leben halten</value></data>
+  <data name="Daily_Schedule" xml:space="preserve"><value>Täglicher Zeitplan</value></data>
+  <data name="Run_at_the_same_time" xml:space="preserve"><value>Jeden Tag zur gleichen Zeit statt alle N Stunden</value></data>
+  <data name="Run_at" xml:space="preserve"><value>Ausführen um</value></data>
+  <data name="This_time_leaves_little_or" xml:space="preserve"><value>Zu dieser Zeit bleibt kaum oder kein Spielraum für neue Versuche am selben Tag, falls etwas fehlschlägt. Besser mindestens 3 Stunden vor Mitternacht.</value></data>
+  <data name="Run_Interval" xml:space="preserve"><value>Intervall</value></data>
+  <data name="Every_23_hours_between_automatic" xml:space="preserve"><value>Alle 23 Stunden zwischen automatischen Läufen.</value></data>
+  <data name="Send_streaks_if_battery_is" xml:space="preserve"><value>Bei niedrigem Akku senden</value></data>
+  <data name="Anticipate_today_s_run_when" xml:space="preserve"><value>Den heutigen Lauf vorziehen, wenn das System niedrigen Akku meldet</value></data>
+  <data name="About" xml:space="preserve"><value>Über die App</value></data>
+  <data name="View_Details" xml:space="preserve"><value>Details</value></data>
+  <data name="Updates_are_installed_through_AltStore" xml:space="preserve"><value>Updates werden über AltStore installiert.</value></data>
+  <data name="Check_for_updates" xml:space="preserve"><value>Nach Updates suchen</value></data>
+  <data name="Data" xml:space="preserve"><value>Daten</value></data>
+  <data name="Logout_Clear_Session" xml:space="preserve"><value>Abmelden / Sitzung löschen</value></data>
+  <data name="Mixed" xml:space="preserve"><value>Gemischt</value></data>
+  <data name="Friends_first" xml:space="preserve"><value>Freunde zuerst</value></data>
+  <data name="Groups_first" xml:space="preserve"><value>Gruppen zuerst</value></data>
+  <data name="Home" xml:space="preserve"><value>Start</value></data>
+  <data name="Welcome_to_Streak_Saver" xml:space="preserve"><value>Willkommen bei Streak Saver</value></data>
+  <data name="Keep_your_streaks_alive_automatically" xml:space="preserve"><value>Halte deine Flammen automatisch am Leben.</value></data>
+  <data name="About_this_app" xml:space="preserve"><value>Über diese App</value></data>
+  <data name="Streak_Saver_is_designed_to" xml:space="preserve"><value>Streak Saver automatisiert und schützt deine TikTok-Flammen. Die App läuft nach deinem Zeitplan im Hintergrund, findet deine Freunde und schreibt ihnen, damit du seltener einen Tag verpasst.</value></data>
+  <data name="Open_source" xml:space="preserve"><value>Open Source</value></data>
+  <data name="Credits" xml:space="preserve"><value>Mitwirkende</value></data>
+  <data name="The_current_UI_and_most" xml:space="preserve"><value>Die aktuelle Oberfläche und der Großteil der Stabilitätsarbeit dieser Version sind eine direkte Übernahme der Neufassung, die </value></data>
+  <data name="did_in_his_fork" xml:space="preserve"><value> in seinem Fork erstellt hat </value></data>
+  <data name="project_name_Feener_Massive_thanks" xml:space="preserve"><value> (Projektname "Feener"). Vielen Dank an ihn und alle Mitwirkenden.</value></data>
+  <data name="Specifically_credited" xml:space="preserve"><value>Im Einzelnen:</value></data>
+  <data name="Multi_page_architecture_Dashboard_Friends" xml:space="preserve"><value>• Mehrseitiger Aufbau (Übersicht / Freunde / Verlauf / Profil)
+</value></data>
+  <data name="Custom_FloatingNavBar_and_progress_drawables" xml:space="preserve"><value>• Eigene FloatingNavBar und Fortschrittsanzeigen
+</value></data>
+  <data name="Theme_tokens_Inter_font_family" xml:space="preserve"><value>• Design-Tokens, Schrift Inter, Startbildschirm ab Android 12
+</value></data>
+  <data name="WebView_viewport_fix_renders_TikTok" xml:space="preserve"><value>• WebView-Viewport-Korrektur (zeigt die virtualisierte Chatliste von TikTok)
+</value></data>
+  <data name="Session_stored_user_agent_cookie" xml:space="preserve"><value>• In der Sitzung gespeicherter User-Agent + Cookie-Anmeldung
+</value></data>
+  <data name="Randomized_streak_messages_and_per" xml:space="preserve"><value>• Zufällige Nachrichten und begrenzte Wiederholungen je Freund
+</value></data>
+  <data name="Improved_tiktok_automation_js_virtualized" xml:space="preserve"><value>• Verbessertes tiktok_automation.js (virtuelles Scrollen, Wiederholung ab Zwischenstand)
+</value></data>
+  <data name="OnDestroy_mutex_reset_and_other" xml:space="preserve"><value>• Mutex-Reset in OnDestroy und weitere Stabilitätskorrekturen</value></data>
+  <data name="Login_and_inbox_fixes_for" xml:space="preserve"><value>Die Korrekturen für Anmeldung und Posteingang zu den Absturz- und “Freund übersprungen”-Meldungen stammen von </value></data>
+  <data name="commit_cca1651_custom_scheme_login" xml:space="preserve"><value> (Commit cca1651): Schutz bei Anmeldung mit eigenem Schema, dichteskaliertes Nachrichten-WebView, genauere Chat-Selektoren und Deaktivierung nach 3 Fehlern.</value></data>
+  <data name="Privacy_System_Permissions" xml:space="preserve"><value>Datenschutz und Systemberechtigungen</value></data>
+  <data name="All_operations_execute_locally_on" xml:space="preserve"><value>Alles läuft lokal auf deinem Gerät. Es werden keine Zugangsdaten oder Sitzungsschlüssel ausgelesen oder übertragen. Für die Hintergrund-Automatik sind Akku-Ausnahme und exakte Wecker nötig.</value></data>
+  <data name="Later" xml:space="preserve"><value>Später</value></data>
+  <data name="Install" xml:space="preserve"><value>Installieren</value></data>
+  <data name="Continue" xml:space="preserve"><value>Weiter</value></data>
+  <data name="Login_to_your_TikTok_account" xml:space="preserve"><value>Melde dich bei TikTok an. Die Sitzung wird für den Versand im Hintergrund gespeichert.</value></data>
+  <data name="Loading_TikTok" xml:space="preserve"><value>TikTok wird geladen...</value></data>
+  <data name="Refresh" xml:space="preserve"><value>Neu laden</value></data>
+  <data name="Hi_0" xml:space="preserve"><value>Hallo, {0}</value></data>
+  <data name="S_0_minutes_ago" xml:space="preserve"><value>vor {0} Min.</value></data>
+  <data name="S_0_hours_ago" xml:space="preserve"><value>vor {0} Std.</value></data>
+  <data name="Retry_0" xml:space="preserve"><value>Wiederholen · {0}</value></data>
+  <data name="In_0_min" xml:space="preserve"><value>In {0} Min.</value></data>
+  <data name="Today_at_0" xml:space="preserve"><value>Heute um {0}</value></data>
+  <data name="Tomorrow_at_0" xml:space="preserve"><value>Morgen um {0}</value></data>
+  <data name="S_0_at_1" xml:space="preserve"><value>{0} um {1}</value></data>
+  <data name="This_will_send_your_streak" xml:space="preserve"><value>Deine Flammen-Nachricht geht an 1 Freund. Fortfahren?</value></data>
+  <data name="This_will_send_your_streak_2" xml:space="preserve"><value>Deine Flammen-Nachricht geht an {0} Freunde. Fortfahren?</value></data>
+  <data name="Retry_1_failed_target_now" xml:space="preserve"><value>Den 1 fehlgeschlagenen Versand jetzt wiederholen?</value></data>
+  <data name="Retry_0_failed_targets_now" xml:space="preserve"><value>{0} fehlgeschlagene Sendungen jetzt wiederholen?</value></data>
+  <data name="No_friends_found_matching_0" xml:space="preserve"><value>Keine Freunde zu '{0}' gefunden</value></data>
+  <data name="No_groups_found_matching_0" xml:space="preserve"><value>Keine Gruppen zu '{0}' gefunden</value></data>
+  <data name="S_1_consecutive_failure" xml:space="preserve"><value>1 Fehler in Folge</value></data>
+  <data name="S_0_consecutive_failures" xml:space="preserve"><value>{0} Fehler in Folge</value></data>
+  <data name="Last_success_0_MMM_dd" xml:space="preserve"><value> • Letzter Erfolg: {0:MMM dd, HH:mm}</value></data>
+  <data name="Last_sent_0_MMM_dd" xml:space="preserve"><value>Zuletzt gesendet: {0:MMM dd, HH:mm}</value></data>
+  <data name="Remove" xml:space="preserve"><value>Entfernen</value></data>
+  <data name="Remove_0_from_the_list" xml:space="preserve"><value>{0} aus der Liste entfernen?</value></data>
+  <data name="Added_0_nUpdated_1_nSkipped" xml:space="preserve"><value>Neu: {0}
+Aktualisiert: {1}
+Übersprungen: {2}</value></data>
+  <data name="Unexpected_error_0" xml:space="preserve"><value>Unerwarteter Fehler: {0}</value></data>
+  <data name="Could_not_export_0" xml:space="preserve"><value>Export fehlgeschlagen: {0}</value></data>
+  <data name="S_0_of_1_messages_successful" xml:space="preserve"><value>{0} von {1} Nachrichten erfolgreich</value></data>
+  <data name="S_0_of_1_runs_successful" xml:space="preserve"><value>{0} von {1} Läufen erfolgreich</value></data>
+  <data name="Last_0_runs_tracked" xml:space="preserve"><value>Letzte {0} Läufe</value></data>
+  <data name="Last_run_0_m_1" xml:space="preserve"><value>Letzter Lauf: ~{0}m {1}s</value></data>
+  <data name="Last_run_0_s" xml:space="preserve"><value>Letzter Lauf: ~{0}s</value></data>
+  <data name="S_0_1_sent" xml:space="preserve"><value>{0}/{1} gesendet</value></data>
+  <data name="S_0_skipped" xml:space="preserve"><value>{0} übersprungen</value></data>
+  <data name="S_0_1_messages_sent" xml:space="preserve"><value>{0}/{1} Nachrichten gesendet</value></data>
+  <data name="No_logs_to_export_n" xml:space="preserve"><value>Keine Protokolle zum Exportieren.
+
+Geprüfte Pfade:
+{0}</value></data>
+  <data name="Could_not_export_logs_0" xml:space="preserve"><value>Protokolle konnten nicht exportiert werden: {0}</value></data>
+  <data name="Could_not_pick_photo_0" xml:space="preserve"><value>Foto konnte nicht gewählt werden: {0}</value></data>
+  <data name="Verified_0_MMM_dd_HH" xml:space="preserve"><value>Geprüft am {0:MMM dd, HH:mm}</value></data>
+  <data name="Every_0_hours_between_automatic" xml:space="preserve"><value>Alle {0} Stunden zwischen automatischen Läufen.</value></data>
+  <data name="You_are_already_on_the" xml:space="preserve"><value>Du hast bereits die neueste Version (v{0}).</value></data>
+  <data name="Update_check_failed_0" xml:space="preserve"><value>Update-Prüfung fehlgeschlagen: {0}</value></data>
+  <data name="Could_not_open_the_link" xml:space="preserve"><value>Link konnte nicht geöffnet werden: {0}</value></data>
+  <data name="Downloading_update_0" xml:space="preserve"><value>Update wird geladen... {0}%</value></data>
+  <data name="Install_failed_If_you_see" xml:space="preserve"><value>Installation fehlgeschlagen. Bei einem Fehler 'Paketkonflikt' erst diese App deinstallieren und dann von GitHub neu installieren.</value></data>
+  <data name="Preparing_to_send_streaks" xml:space="preserve"><value>Versand wird vorbereitet...</value></data>
+  <data name="Preparing_automation" xml:space="preserve"><value>Automatik wird vorbereitet...</value></data>
+  <data name="Connecting_to_TikTok" xml:space="preserve"><value>Verbindung zu TikTok...</value></data>
+  <data name="Notification_channel_for_streak_service" xml:space="preserve"><value>Benachrichtigungskanal des Flammen-Dienstes</value></data>
+  <data name="Run_results_and_connection_issues" xml:space="preserve"><value>Ergebnisse und Verbindungsprobleme</value></data>
+  <data name="Streak_Service" xml:space="preserve"><value>Flammen-Dienst</value></data>
+  <data name="Streak_status" xml:space="preserve"><value>Flammen-Status</value></data>
+  <data name="S_0_1_Failed_2" xml:space="preserve"><value>{0}/{1} : Fehlgeschlagen: {2}</value></data>
+  <data name="S_0_1_Sent_to_2" xml:space="preserve"><value>{0}/{1} : Gesendet an {2}</value></data>
+  <data name="TikTok_Streak_Saver_offline" xml:space="preserve"><value>TikTok Streak Saver — offline</value></data>
+  <data name="No_Wi_Fi_or_mobile" xml:space="preserve"><value>Kein WLAN und keine mobilen Daten. Lauf übersprungen; neuer Versuch in 1 Stunde (Versuch {0}/{1}).</value></data>
+  <data name="No_Wi_Fi_or_mobile_2" xml:space="preserve"><value>Kein WLAN oder Mobilfunk — neuer Versuch in 1 Stunde ({0}/{1})</value></data>
+  <data name="TikTok_Streak_Saver_gave_up" xml:space="preserve"><value>TikTok Streak Saver — für heute aufgegeben</value></data>
+  <data name="No_Wi_Fi_or_mobile_3" xml:space="preserve"><value>Nach {0} Versuchen weder WLAN noch mobile Daten. Neuer Versuch beim nächsten geplanten Lauf.</value></data>
+  <data name="No_Wi_Fi_or_mobile_4" xml:space="preserve"><value>Kein WLAN oder Mobilfunk — {0} Versuche aufgebraucht</value></data>
+  <data name="S_0_more" xml:space="preserve"><value>, +{0} weitere</value></data>
+  <data name="S_0_failed_1" xml:space="preserve"><value>{0} fehlgeschlagen{1}</value></data>
+  <data name="S_0_disabled" xml:space="preserve"><value>{0} deaktiviert</value></data>
+  <data name="S_0_already_sent_today" xml:space="preserve"><value>{0} heute schon gesendet</value></data>
+  <data name="Done_0" xml:space="preserve"><value>Fertig: {0}</value></data>
+  <data name="Stopped_0" xml:space="preserve"><value>Gestoppt: {0}</value></data>
+  <data name="Automation" xml:space="preserve"><value>Automatik</value></data>
+  <data name="Shortcuts_app" xml:space="preserve"><value>Kurzbefehle-App</value></data>
+  <data name="Set_up_in_Profile" xml:space="preserve"><value>Im Profil einrichten</value></data>
+  <data name="In_1_min" xml:space="preserve"><value>In &lt;1 Min.</value></data>
+  <data name="Login_Required" xml:space="preserve"><value>Anmeldung nötig</value></data>
+  <data name="Update_Available" xml:space="preserve"><value>Update verfügbar!</value></data>
+  <data name="No_Friends" xml:space="preserve"><value>Keine Freunde</value></data>
+  <data name="Please_add_at_least_one" xml:space="preserve"><value>Füge vor dem Ausführen mindestens einen Freund hinzu.</value></data>
+  <data name="OK" xml:space="preserve"><value>OK</value></data>
+  <data name="Started" xml:space="preserve"><value>Gestartet</value></data>
+  <data name="Streak_run_started_Check_the" xml:space="preserve"><value>Lauf gestartet. Den Fortschritt zeigt die Benachrichtigung.</value></data>
+  <data name="Already_Running" xml:space="preserve"><value>Läuft bereits</value></data>
+  <data name="A_process_is_already_running" xml:space="preserve"><value>Es läuft schon ein Vorgang. Bitte warte, bis er fertig ist.</value></data>
+  <data name="Info" xml:space="preserve"><value>Info</value></data>
+  <data name="This_feature_is_only_available" xml:space="preserve"><value>Diese Funktion gibt es nur unter Android</value></data>
+  <data name="Nothing_to_Retry" xml:space="preserve"><value>Nichts zu wiederholen</value></data>
+  <data name="There_are_no_enabled_failed" xml:space="preserve"><value>Heute gibt es keine aktiven Fehlversuche.</value></data>
+  <data name="Retry_started_for_failed_targets" xml:space="preserve"><value>Wiederholung gestartet. Den Fortschritt zeigt die Benachrichtigung.</value></data>
+  <data name="A_process_is_already_running_2" xml:space="preserve"><value>Es läuft schon ein Vorgang oder es gibt nichts zu wiederholen.</value></data>
+  <data name="Unavailable" xml:space="preserve"><value>Nicht verfügbar</value></data>
+  <data name="Targeted_retry_is_currently_available" xml:space="preserve"><value>Gezieltes Wiederholen gibt es derzeit nur unter Android.</value></data>
+  <data name="Permission_Required" xml:space="preserve"><value>Berechtigung nötig</value></data>
+  <data name="Notification_permission_is_required_to" xml:space="preserve"><value>Für die Statusanzeige beim Senden ist die Benachrichtigungsberechtigung nötig.</value></data>
+  <data name="Done" xml:space="preserve"><value>Fertig</value></data>
+  <data name="Streak_run_finished" xml:space="preserve"><value>Lauf abgeschlossen.</value></data>
+  <data name="A_streak_run_is_already" xml:space="preserve"><value>Es läuft bereits ein Durchgang.</value></data>
+  <data name="Sign_in_to_TikTok_again" xml:space="preserve"><value>Melde dich erneut bei TikTok an.</value></data>
+  <data name="Offline" xml:space="preserve"><value>Offline</value></data>
+  <data name="No_network_connection" xml:space="preserve"><value>Keine Netzwerkverbindung.</value></data>
+  <data name="No_Friends_Due" xml:space="preserve"><value>Niemand offen</value></data>
+  <data name="No_friends_need_a_message" xml:space="preserve"><value>Heute braucht kein Freund eine Nachricht.</value></data>
+  <data name="Timed_Out" xml:space="preserve"><value>Zeitüberschreitung</value></data>
+  <data name="The_streak_run_timed_out" xml:space="preserve"><value>Der Lauf hat zu lange gedauert.</value></data>
+  <data name="Run_Failed" xml:space="preserve"><value>Lauf fehlgeschlagen</value></data>
+  <data name="Streak_run_failed" xml:space="preserve"><value>Der Lauf ist fehlgeschlagen.</value></data>
+  <data name="Sign_In" xml:space="preserve"><value>Anmelden</value></data>
+  <data name="Never_sent" xml:space="preserve"><value>Nie gesendet</value></data>
+  <data name="Edit_Group" xml:space="preserve"><value>Gruppe bearbeiten</value></data>
+  <data name="Edit_Friend" xml:space="preserve"><value>Freund bearbeiten</value></data>
+  <data name="Enter_the_group_name_must" xml:space="preserve"><value>Gruppennamen eingeben (wie die Chat-Überschrift in TikTok):</value></data>
+  <data name="Enter_new_display_name" xml:space="preserve"><value>Neuen Anzeigenamen eingeben:</value></data>
+  <data name="Error" xml:space="preserve"><value>Fehler</value></data>
+  <data name="Please_enter_a_username" xml:space="preserve"><value>Bitte einen Benutzernamen eingeben</value></data>
+  <data name="This_friend_is_already_in" xml:space="preserve"><value>Dieser Freund ist schon in der Liste</value></data>
+  <data name="Could_Not_Save" xml:space="preserve"><value>Speichern fehlgeschlagen</value></data>
+  <data name="Friend_could_not_be_saved" xml:space="preserve"><value>Der Freund konnte auf diesem Gerät nicht gespeichert werden.</value></data>
+  <data name="Clear_Friends" xml:space="preserve"><value>Freunde leeren</value></data>
+  <data name="Remove_all_direct_messages_Group" xml:space="preserve"><value>Alle Direktnachrichten entfernen? Gruppenchats bleiben erhalten.</value></data>
+  <data name="Please_enter_a_group_chat" xml:space="preserve"><value>Bitte einen Gruppennamen eingeben</value></data>
+  <data name="This_group_is_already_in" xml:space="preserve"><value>Diese Gruppe ist schon in der Liste</value></data>
+  <data name="Group_could_not_be_saved" xml:space="preserve"><value>Die Gruppe konnte auf diesem Gerät nicht gespeichert werden.</value></data>
+  <data name="Clear_Groups" xml:space="preserve"><value>Gruppen leeren</value></data>
+  <data name="Remove_all_group_chats_Direct" xml:space="preserve"><value>Alle Gruppenchats entfernen? Direktnachrichten bleiben erhalten.</value></data>
+  <data name="Select_friend_list_JSON_file" xml:space="preserve"><value>JSON-Datei der Freundesliste wählen</value></data>
+  <data name="Import_Failed" xml:space="preserve"><value>Import fehlgeschlagen</value></data>
+  <data name="The_selected_file_is_empty" xml:space="preserve"><value>Die gewählte Datei ist leer.</value></data>
+  <data name="The_file_is_not_a" xml:space="preserve"><value>Die Datei ist keine gültige Freundesliste.</value></data>
+  <data name="The_file_contains_no_entries" xml:space="preserve"><value>Die Datei enthält keine Einträge.</value></data>
+  <data name="Import_Complete" xml:space="preserve"><value>Import abgeschlossen</value></data>
+  <data name="Your_list_is_empty" xml:space="preserve"><value>Deine Liste ist leer.</value></data>
+  <data name="Export_Friend_List" xml:space="preserve"><value>Freundesliste exportieren</value></data>
+  <data name="Export_Failed" xml:space="preserve"><value>Export fehlgeschlagen</value></data>
+  <data name="Last_run_1s" xml:space="preserve"><value>Letzter Lauf: &lt; 1s</value></data>
+  <data name="Last_run_N_A" xml:space="preserve"><value>Letzter Lauf: k. A.</value></data>
+  <data name="N_A" xml:space="preserve"><value>k. A.</value></data>
+  <data name="Login_required_2" xml:space="preserve"><value>Anmeldung nötig</value></data>
+  <data name="Navigation_failed" xml:space="preserve"><value>Navigation fehlgeschlagen</value></data>
+  <data name="No_network" xml:space="preserve"><value>Kein Netz</value></data>
+  <data name="Stopped_by_user" xml:space="preserve"><value>Vom Nutzer gestoppt</value></data>
+  <data name="WebView_error" xml:space="preserve"><value>WebView-Fehler</value></data>
+  <data name="Nothing_to_Clear" xml:space="preserve"><value>Nichts zu löschen</value></data>
+  <data name="There_is_no_activity_or" xml:space="preserve"><value>Es gibt keine Aktivität oder Protokolle zu löschen.</value></data>
+  <data name="Clear_Activity" xml:space="preserve"><value>Aktivität löschen</value></data>
+  <data name="This_will_clear_run_history" xml:space="preserve"><value>Verlauf und Diagnoseprotokolle auf diesem Gerät werden gelöscht.</value></data>
+  <data name="Export_Logs" xml:space="preserve"><value>Protokolle exportieren</value></data>
+  <data name="No_logs_to_export" xml:space="preserve"><value>Keine Protokolle zum Exportieren.</value></data>
+  <data name="Export_System_Logs" xml:space="preserve"><value>Systemprotokolle exportieren</value></data>
+  <data name="About_Streak_Saver" xml:space="preserve"><value>Über Streak Saver</value></data>
+  <data name="Please_pick_a_photo" xml:space="preserve"><value>Bitte ein Foto wählen</value></data>
+  <data name="Photo" xml:space="preserve"><value>Foto</value></data>
+  <data name="Session_OK" xml:space="preserve"><value>Sitzung OK</value></data>
+  <data name="Session_active" xml:space="preserve"><value>Sitzung aktiv</value></data>
+  <data name="Not_logged_in" xml:space="preserve"><value>Nicht angemeldet</value></data>
+  <data name="Tap_below_to_login" xml:space="preserve"><value>Zum Anmelden unten tippen</value></data>
+  <data name="Every_hour_between_automatic_runs" xml:space="preserve"><value>Jede Stunde zwischen automatischen Läufen.</value></data>
+  <data name="Checking_2" xml:space="preserve"><value>Wird geprüft…</value></data>
+  <data name="Update_Check" xml:space="preserve"><value>Update-Prüfung</value></data>
+  <data name="Could_not_reach_the_update" xml:space="preserve"><value>Update-Server nicht erreichbar. Bitte später erneut versuchen.</value></data>
+  <data name="Up_to_Date" xml:space="preserve"><value>Aktuell</value></data>
+  <data name="Logout" xml:space="preserve"><value>Abmelden</value></data>
+  <data name="This_will_clear_your_TikTok" xml:space="preserve"><value>Deine TikTok-Sitzung wird gelöscht. Vor dem nächsten Lauf musst du dich neu anmelden.</value></data>
+  <data name="Downloading" xml:space="preserve"><value>Wird geladen...</value></data>
+  <data name="Starting_installer" xml:space="preserve"><value>Installer wird gestartet...</value></data>
+  <data name="Download_failed_Please_try_again" xml:space="preserve"><value>Download fehlgeschlagen. Bitte erneut versuchen.</value></data>
+  <data name="Open_GitHub_Page" xml:space="preserve"><value>GitHub-Seite öffnen</value></data>
+  <data name="Could_Not_Save_Session" xml:space="preserve"><value>Sitzung nicht gespeichert</value></data>
+  <data name="Login_succeeded_but_session_state" xml:space="preserve"><value>Anmeldung erfolgreich, aber die Sitzung blieb auf diesem Gerät nicht erhalten.</value></data>
+  <data name="You_re_logged_in_to" xml:space="preserve"><value>Du bist bei TikTok angemeldet! Richte einen täglichen Kurzbefehl ein (siehe Profil), um die Flammen automatisch zu halten.</value></data>
+  <data name="You_re_logged_in_to_2" xml:space="preserve"><value>Du bist bei TikTok angemeldet! Die Hintergrund-Automatik ist aktiv — die Flammen laufen nach dem Zeitplan im Profil.</value></data>
+  <data name="You_re_logged_in_to_3" xml:space="preserve"><value>Du bist bei TikTok angemeldet! Die App nutzt diese Sitzung zum Senden.</value></data>
+  <data name="Logged_In" xml:space="preserve"><value>Angemeldet</value></data>
+  <data name="Not_Logged_In_2" xml:space="preserve"><value>Nicht angemeldet</value></data>
+  <data name="Please_login_to_TikTok_first" xml:space="preserve"><value>Bitte melde dich zuerst bei TikTok an.</value></data>
+  <data name="Open_Link" xml:space="preserve"><value>Link öffnen</value></data>
+  <data name="Default_streak_message" xml:space="preserve"><value>Hey! Unsere Flamme bleibt an! 🔥</value></data>
+  <data name="Edit" xml:space="preserve"><value>Bearbeiten</value></data>
+  <data name="Delete" xml:space="preserve"><value>Löschen</value></data>
+  <data name="Update_Channel" xml:space="preserve"><value>Update-Kanal</value></data>
+  <data name="Channel_Stable" xml:space="preserve"><value>Stabil</value></data>
+  <data name="Channel_Canary" xml:space="preserve"><value>Canary (Vorabversion)</value></data>
+  <data name="Channel_Canary_Badge" xml:space="preserve"><value>Canary</value></data>
+  <data name="Channel_Switch_Back_Stable" xml:space="preserve"><value>Zurück zu Stabil</value></data>
+  <data name="Canary_OptIn_Title" xml:space="preserve"><value>Zu Canary wechseln?</value></data>
+  <data name="Canary_OptIn_Message" xml:space="preserve"><value>Canary-Versionen enthalten frühe Änderungen und können Fehler haben oder Flammen gefährden. Um zu Stabil zurückzukehren, musst du auf die nächste stabile Version warten oder eine ältere APK manuell installieren (vorheriges Deinstallieren kann App-Daten löschen).</value></data>
+  <data name="Canary_Enable" xml:space="preserve"><value>Canary aktivieren</value></data>
+  <data name="Channel_Switched_Stable_Title" xml:space="preserve"><value>Zu Stabil gewechselt</value></data>
+  <data name="Channel_Switched_Stable_Message" xml:space="preserve"><value>Dein Kanal ist jetzt Stabil. Die App meldet nur noch stabile Versionen.</value></data>
+  <data name="Ahead_Of_Stable_Title" xml:space="preserve"><value>Neuere Canary-Version aktiv</value></data>
+  <data name="Ahead_Of_Stable_Message" xml:space="preserve"><value>Deine Canary-Version ist neuer als die letzte stabile. Warte auf die nächste stabile Version ab diesem Stand oder installiere die stabile APK von GitHub. Vorheriges Deinstallieren kann App-Daten löschen.</value></data>
+  <data name="View_Latest_Stable" xml:space="preserve"><value>Letzte stabile Version</value></data>
+  <data name="Canary_PreRelease_Badge" xml:space="preserve"><value>Vorabversion</value></data>
+  <data name="Hero_0_of_1" xml:space="preserve"><value>{0} von {1} Flammen</value></data>
+  <data name="Day_sending" xml:space="preserve"><value>1 Tag gesendet</value></data>
+  <data name="Days_sending_0" xml:space="preserve"><value>{0} Tage gesendet</value></data>
+  <data name="Replied" xml:space="preserve"><value>hat geantwortet</value></data>
+  <data name="No_reply_yet" xml:space="preserve"><value>noch keine Antwort</value></data>
+  <data name="Open_chat" xml:space="preserve"><value>Öffnen</value></data>
+  <data name="No_reply_0" xml:space="preserve"><value>{0} hat nicht geantwortet</value></data>
+  <data name="No_reply_body" xml:space="preserve"><value>Keine Antwort beim letzten Versand. Eine Flamme braucht Nachrichten von beiden.</value></data>
+  <data name="Send_failed_0" xml:space="preserve"><value>Senden an {0} fehlgeschlagen</value></data>
+  <data name="Send_failed_body" xml:space="preserve"><value>Tippe, um TikTok zu öffnen und selbst zu senden.</value></data>
+</root>

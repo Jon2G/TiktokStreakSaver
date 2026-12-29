@@ -85,6 +85,8 @@ public class StreakRunResult
 [Microsoft.Maui.Controls.Internals.Preserve(AllMembers = true)]
 public class FriendMessageResult
 {
+    /// <summary>The text that was sent, so randomized messages can be reviewed.</summary>
+    public string? Message { get; set; }
     public string FriendId { get; set; } = string.Empty;
     public string Username { get; set; } = string.Empty;
     public bool Success { get; set; }

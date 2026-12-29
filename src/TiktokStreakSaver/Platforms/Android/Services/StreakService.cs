@@ -378,7 +378,11 @@ public class StreakService : Service
     private bool ShouldUseDirectForFriend(FriendConfig friend) =>
         DirectMessagePolicy.CanUseDirectNavigation(directModeEnabled: true, friend.IsGroup, friend.Username);
 
-    private string GetNextMessageText()
+    private string _currentMessageText = string.Empty;
+
+    private string GetNextMessageText() => _currentMessageText = PickMessageText();
+
+    private string PickMessageText()
     {
         if (_shuffledNormalMessages != null && _shuffledNormalMessages.Count > 0)
         {
@@ -1140,6 +1144,7 @@ public class StreakService : Service
         {
             FriendId = friend.Id,
             Username = friend.IsGroup ? username : friend.Username,
+            Message = _currentMessageText,
             Success = true,
             ErrorMessage = null
         });
@@ -1148,6 +1153,13 @@ public class StreakService : Service
     }
 
     private readonly HashSet<string> _noReplyIds = new();
+
+    internal void OnFriendAvatar(string username, string url)
+    {
+        var friend = _friendsToProcess?.FirstOrDefault(f =>
+            !f.IsGroup && f.Username.Equals(username, StringComparison.OrdinalIgnoreCase));
+        if (friend != null) _ = AvatarStore.SaveAsync(friend.Id, url);
+    }
 
     internal void OnReplyStatus(string username, bool replied)
     {
@@ -1492,6 +1504,13 @@ public class StreakService : Service
         public void OnReplyStatus(string username, bool replied)
         {
             _service._mainHandler?.Post(() => _service.OnReplyStatus(username, replied));
+        }
+
+        [JavascriptInterface]
+        [Export("onFriendAvatar")]
+        public void OnFriendAvatar(string username, string url)
+        {
+            _service._mainHandler?.Post(() => _service.OnFriendAvatar(username, url));
         }
 
         [JavascriptInterface]
