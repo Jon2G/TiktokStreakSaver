@@ -255,8 +255,18 @@ public partial class FriendsPage : ContentPage
         if (insights.Count > 0)
             infoStack.Children.Add(new Label { Text = string.Join(" · ", insights), FontSize = 12, TextColor = GetThemeColor("Gray400", "#8B8F96") });
 
-        var identity = new HorizontalStackLayout { Spacing = 12 };
+        // A Grid (not a horizontal stack) so long lines wrap instead of running under the switch.
+        var identity = new Grid
+        {
+            ColumnDefinitions = new ColumnDefinitionCollection
+            {
+                new ColumnDefinition { Width = GridLength.Auto },
+                new ColumnDefinition { Width = GridLength.Star }
+            },
+            ColumnSpacing = 12
+        };
         identity.Children.Add(TiktokStreakSaver.Views.AvatarView.Create(friend.Id, displayName, 44));
+        Grid.SetColumn(infoStack, 1);
         identity.Children.Add(infoStack);
         grid.Children.Add(identity);
         grid.Children.Add(actions);
