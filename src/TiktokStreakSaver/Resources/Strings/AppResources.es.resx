@@ -388,4 +388,19 @@ Rutas revisadas:
   <data name="No_reply_body" xml:space="preserve"><value>Sin respuesta en el último envío. La racha necesita mensajes de ambos.</value></data>
   <data name="Send_failed_0" xml:space="preserve"><value>No se pudo enviar a {0}</value></data>
   <data name="Send_failed_body" xml:space="preserve"><value>Toca para abrir TikTok y enviarlo tú.</value></data>
+  <data name="Flame_level_0" xml:space="preserve">
+    <value>Flama {0}+</value>
+  </data>
+  <data name="Flame_days_0" xml:space="preserve">
+    <value>unos {0} días</value>
+  </data>
+  <data name="Flame_lost_0" xml:space="preserve">
+    <value>perdida ({0} días)</value>
+  </data>
+  <data name="Flame_lost" xml:space="preserve">
+    <value>perdida</value>
+  </data>
+  <data name="Flame_restore_0" xml:space="preserve">
+    <value>recupérala antes del {0:dd MMM}</value>
+  </data>
 </root>

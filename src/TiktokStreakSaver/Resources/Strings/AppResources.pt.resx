@@ -388,4 +388,19 @@ Caminhos verificados:
   <data name="No_reply_body" xml:space="preserve"><value>Sem resposta no último envio. A sequência precisa de mensagens dos dois.</value></data>
   <data name="Send_failed_0" xml:space="preserve"><value>Não foi possível enviar para {0}</value></data>
   <data name="Send_failed_body" xml:space="preserve"><value>Toque para abrir o TikTok e enviar você mesmo.</value></data>
+  <data name="Flame_level_0" xml:space="preserve">
+    <value>Fogo {0}+</value>
+  </data>
+  <data name="Flame_days_0" xml:space="preserve">
+    <value>cerca de {0} dias</value>
+  </data>
+  <data name="Flame_lost_0" xml:space="preserve">
+    <value>perdida ({0} dias)</value>
+  </data>
+  <data name="Flame_lost" xml:space="preserve">
+    <value>perdida</value>
+  </data>
+  <data name="Flame_restore_0" xml:space="preserve">
+    <value>recupere antes de {0:dd MMM}</value>
+  </data>
 </root>

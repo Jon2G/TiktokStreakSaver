@@ -36,6 +36,9 @@ public class FriendConfig
     /// </summary>
     public int StreakDays { get; set; }
 
+    /// <summary>TikTok's flame as read from the chat at the last send. Null if unknown.</summary>
+    public TiktokStreakSaver.Services.StreakFlame? Flame { get; set; }
+
     /// <summary>
     /// Whether the friend had written since our previous message, as seen at the last send. Null if unknown.
     /// </summary>

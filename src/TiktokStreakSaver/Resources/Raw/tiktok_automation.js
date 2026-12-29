@@ -606,6 +606,61 @@
         if (src) StreakApp.onFriendAvatar(userName, src);
     };
 
+    // TikTok's web chat shows no flame, but the chat history holds its streak notices.
+    // The list is reached through the client's own message manager; if TikTok changes it, nothing is reported.
+    var reportStreak = function () {
+        if (isGroup || typeof StreakApp === 'undefined' || typeof StreakApp.onStreakNotices !== 'function') return;
+        var item = document.querySelector('[data-e2e="dm-new-chat-item"]');
+        if (!item) return;
+        var key = Object.keys(item).find(function (k) { return k.indexOf('__reactFiber') === 0; });
+        if (!key) return;
+
+        var queue = [], seen = new Set(), message = null;
+        var push = function (value, depth) {
+            if (!value || typeof value !== 'object' || seen.has(value) || value === window || value instanceof Node) return;
+            seen.add(value);
+            queue.push([value, depth]);
+        };
+        for (var fiber = item[key], up = 0; fiber && up < 30; fiber = fiber.return, up++) {
+            push(fiber.memoizedProps, 0);
+            for (var hook = fiber.memoizedState, h = 0; hook && h < 40; hook = hook.next, h++) push(hook.memoizedState, 0);
+        }
+        var skip = { _owner: 1, return: 1, child: 1, sibling: 1, alternate: 1 };
+        for (var i = 0; i < queue.length && i < 60000 && !message; i++) {
+            var value = queue[i][0], depth = queue[i][1];
+            try {
+                if (value.conversationId && value.createdAt && value.instance && value.instance.ctx) { message = value; break; }
+                if (depth >= 12) continue;
+                if (value instanceof Map || value instanceof Set) value.forEach(function (v) { push(v, depth + 1); });
+                else Object.keys(value).forEach(function (k) { if (!skip[k]) push(value[k], depth + 1); });
+            } catch (e) { }
+        }
+        if (!message || !window.__LOADABLE_LOADED_CHUNKS__) return;
+
+        var load = null;
+        window.__LOADABLE_LOADED_CHUNKS__.push([['streakSaver' + Date.now()], {}, function (r) { load = r; }]);
+        if (!load) return;
+        var ids = Object.keys(load.m), tokens = null;
+        for (var n = 0; n < ids.length && !tokens; n++) {
+            var source = String(load.m[ids[n]]);
+            if (source.length > 20000 || source.indexOf('StreakPlugin') < 0 || source.indexOf('MessageManager') < 0 || source.indexOf('ConversationManager') < 0) continue;
+            var exported = load(ids[n]);
+            Object.keys(exported).forEach(function (k) {
+                var o = exported[k];
+                o = o && (o.MM || o);
+                if (o && o.StreakPlugin !== undefined && o.MessageManager !== undefined) tokens = o;
+            });
+        }
+        if (!tokens) return;
+
+        var list = message.instance.ctx.resolve(tokens.MessageManager).getList(message.conversationId);
+        list = Array.isArray(list) ? list : (list && list.messages) || [];
+        var notices = list.filter(function (m) {
+            return m && typeof m.content === 'string' && m.content.indexOf('streak_badge_streak_level') >= 0;
+        }).map(function (m) { return { t: new Date(m.createdAt).getTime(), c: m.content }; });
+        if (notices.length) StreakApp.onStreakNotices(userName, JSON.stringify(notices));
+    };
+
     var sendMessageViaButton = function () {
         var preChatError = matchChatSendError(getChatAreaText());
         if (preChatError === 'Message blocked by TikTok privacy settings') {
@@ -620,6 +675,7 @@
             log('[CHAT] Found message input, typing...');
             try { reportReplyStatus(); } catch (e) { log('[REPLY] ' + e.message); }
             try { reportAvatar(); } catch (e) { log('[AVATAR] ' + e.message); }
+            try { reportStreak(); } catch (e) { log('[STREAK] ' + e.message); }
             typeMessage(messageInput, function () {
                 var pasted = normalizeComposerText(messageInput.textContent || '');
                 if (pasted.length === 0) {

@@ -388,4 +388,19 @@ Checked paths:
   <data name="No_reply_body" xml:space="preserve"><value>No reply at the last send. A streak needs messages from both.</value></data>
   <data name="Send_failed_0" xml:space="preserve"><value>Could not send to {0}</value></data>
   <data name="Send_failed_body" xml:space="preserve"><value>Tap to open TikTok and send it yourself.</value></data>
+  <data name="Flame_level_0" xml:space="preserve">
+    <value>{0}+ flame</value>
+  </data>
+  <data name="Flame_days_0" xml:space="preserve">
+    <value>about {0} days</value>
+  </data>
+  <data name="Flame_lost_0" xml:space="preserve">
+    <value>lost ({0} days)</value>
+  </data>
+  <data name="Flame_lost" xml:space="preserve">
+    <value>lost</value>
+  </data>
+  <data name="Flame_restore_0" xml:space="preserve">
+    <value>restore before {0:MMM dd}</value>
+  </data>
 </root>

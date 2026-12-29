@@ -1161,6 +1161,17 @@ public class StreakService : Service
         if (friend != null) _ = AvatarStore.SaveAsync(friend.Id, url);
     }
 
+    internal void OnStreakNotices(string username, string noticesJson)
+    {
+        var friend = _friendsToProcess?.FirstOrDefault(f =>
+            !f.IsGroup && f.Username.Equals(username, StringComparison.OrdinalIgnoreCase));
+        var flame = friend == null ? null : StreakFlame.Parse(noticesJson);
+        if (friend == null || flame == null) return;
+
+        friend.Flame = StreakFlame.Merge(friend.Flame, flame);
+        _settingsService?.UpdateFriend(friend);
+    }
+
     internal void OnReplyStatus(string username, bool replied)
     {
         var friend = _friendsToProcess?.FirstOrDefault(f =>
@@ -1504,6 +1515,13 @@ public class StreakService : Service
         public void OnReplyStatus(string username, bool replied)
         {
             _service._mainHandler?.Post(() => _service.OnReplyStatus(username, replied));
+        }
+
+        [JavascriptInterface]
+        [Export("onStreakNotices")]
+        public void OnStreakNotices(string username, string noticesJson)
+        {
+            _service._mainHandler?.Post(() => _service.OnStreakNotices(username, noticesJson));
         }
 
         [JavascriptInterface]

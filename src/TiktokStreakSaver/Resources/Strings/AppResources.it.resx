@@ -388,4 +388,19 @@ Percorsi controllati:
   <data name="No_reply_body" xml:space="preserve"><value>Nessuna risposta all'ultimo invio. La serie richiede messaggi da entrambi.</value></data>
   <data name="Send_failed_0" xml:space="preserve"><value>Impossibile inviare a {0}</value></data>
   <data name="Send_failed_body" xml:space="preserve"><value>Tocca per aprire TikTok e inviarlo tu.</value></data>
+  <data name="Flame_level_0" xml:space="preserve">
+    <value>Fiamma {0}+</value>
+  </data>
+  <data name="Flame_days_0" xml:space="preserve">
+    <value>circa {0} giorni</value>
+  </data>
+  <data name="Flame_lost_0" xml:space="preserve">
+    <value>persa ({0} giorni)</value>
+  </data>
+  <data name="Flame_lost" xml:space="preserve">
+    <value>persa</value>
+  </data>
+  <data name="Flame_restore_0" xml:space="preserve">
+    <value>recuperala entro il {0:dd MMM}</value>
+  </data>
 </root>

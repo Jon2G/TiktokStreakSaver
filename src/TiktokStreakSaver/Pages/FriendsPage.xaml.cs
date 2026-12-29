@@ -213,6 +213,8 @@ public partial class FriendsPage : ContentPage
         var infoStack = new VerticalStackLayout { Spacing = 3 };
         var displayName = string.IsNullOrEmpty(friend.DisplayName) ? friend.Username : friend.DisplayName;
         infoStack.Children.Add(new Label { Text = displayName, FontSize = 15, FontFamily = "InterSemiBold" });
+        if (!friend.IsGroup && friend.Flame != null)
+            infoStack.Children.Add(TiktokStreakSaver.Views.FlameView.Create(friend.Flame));
         var subtitleText = friend.IsGroup ? "Group" : $"@{friend.Username}";
         infoStack.Children.Add(new Label { Text = subtitleText, FontSize = 13, TextColor = GetThemeColor("Gray400", "#8B8F96") });
 

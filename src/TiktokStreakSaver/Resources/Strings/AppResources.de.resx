@@ -388,4 +388,19 @@ Geprüfte Pfade:
   <data name="No_reply_body" xml:space="preserve"><value>Keine Antwort beim letzten Versand. Eine Flamme braucht Nachrichten von beiden.</value></data>
   <data name="Send_failed_0" xml:space="preserve"><value>Senden an {0} fehlgeschlagen</value></data>
   <data name="Send_failed_body" xml:space="preserve"><value>Tippe, um TikTok zu öffnen und selbst zu senden.</value></data>
+  <data name="Flame_level_0" xml:space="preserve">
+    <value>Flamme {0}+</value>
+  </data>
+  <data name="Flame_days_0" xml:space="preserve">
+    <value>etwa {0} Tage</value>
+  </data>
+  <data name="Flame_lost_0" xml:space="preserve">
+    <value>verloren ({0} Tage)</value>
+  </data>
+  <data name="Flame_lost" xml:space="preserve">
+    <value>verloren</value>
+  </data>
+  <data name="Flame_restore_0" xml:space="preserve">
+    <value>vor dem {0:dd. MMM} wiederherstellen</value>
+  </data>
 </root>
