@@ -3,7 +3,8 @@ name: Android Release Build
 on:
   push:
     tags:
-      - 'v*'
+      - 'v[0-9]*.[0-9]*.[0-9]*'
+      - '!v*-*'
   workflow_dispatch:
     inputs:
       version:
@@ -25,12 +26,52 @@ jobs:
     - name: Checkout repository
       uses: actions/checkout@v7
 
+    - name: Validate version and compute versionCode
+      id: get_version
+      shell: pwsh
+      env:
+        EVENT_NAME: ${{ github.event_name }}
+        REF_NAME: ${{ github.ref_name }}
+        INPUT_VERSION: ${{ github.event.inputs.version }}
+      run: |
+        if ($env:EVENT_NAME -eq "workflow_dispatch") {
+          $ver = "$env:INPUT_VERSION".Trim()
+        } else {
+          $ver = "$env:REF_NAME".Trim() -replace '^v', ''
+        }
+        if ($ver -notmatch '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$') {
+          Write-Error "Invalid stable version '$ver'. Expected X.Y.Z without leading zeros or prerelease suffix."
+          exit 1
+        }
+        $major = [long]$Matches[1]
+        $minor = [long]$Matches[2]
+        $patch = [long]$Matches[3]
+        if ($minor -gt 99 -or $patch -gt 99) {
+          Write-Error "Invalid stable version '$ver'. minor and patch must be <= 99."
+          exit 1
+        }
+        # Reserve slots 1-998 for canary builds of the same X.Y.Z so stable always upgrades over them.
+        $vc = $major * 10000000 + $minor * 100000 + $patch * 1000 + 999
+        if ($vc -le 0 -or $vc -ge 2147483647) {
+          Write-Error "Computed versionCode '$vc' is out of Android Int32 range."
+          exit 1
+        }
+        "VERSION=$ver" >> $env:GITHUB_OUTPUT
+        "VERSION_CODE=$vc" >> $env:GITHUB_OUTPUT
+        Write-Host "Validated stable version=$ver versionCode=$vc"
+
     - name: Decode Keystore
       run: |
-        $keystoreBytes = [Convert]::FromBase64String("${{ secrets.ANDROID_KEYSTORE_BASE64 }}")
+        if ([string]::IsNullOrWhiteSpace($env:KEYSTORE_B64)) {
+          Write-Error "ANDROID_KEYSTORE_BASE64 secret is not set."
+          exit 1
+        }
+        $keystoreBytes = [Convert]::FromBase64String($env:KEYSTORE_B64)
         [IO.File]::WriteAllBytes("src/TiktokStreakSaver/streaksaver.keystore", $keystoreBytes)
         Write-Host "Keystore file created successfully"
       shell: pwsh
+      env:
+        KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
 
     - name: Validate signing configuration
       run: |
@@ -72,27 +113,17 @@ jobs:
     - name: Restore dependencies
       run: dotnet restore ${{ env.PROJECT_PATH }}
 
-    - name: Get version from tag
-      id: get_version
-      run: |
-        if ("${{ github.event_name }}" -eq "workflow_dispatch") {
-          echo "VERSION=${{ github.event.inputs.version }}" >> $env:GITHUB_OUTPUT
-        } else {
-          $version = "${{ github.ref_name }}".TrimStart('v')
-          echo "VERSION=$version" >> $env:GITHUB_OUTPUT
-        }
-      shell: pwsh
-
     - name: Build Android Release
       run: |
-        $ver = "${{ steps.get_version.outputs.VERSION }}"
-        $parts = $ver -split '\.'
-        $vc = [int]$parts[0] * 10000 + [int]$parts[1] * 100 + [int]$parts[2]
+        $ver = $env:VERSION
+        $vc = $env:VERSION_CODE
         Write-Host "Building with ApplicationVersion=$vc ApplicationDisplayVersion=$ver"
         dotnet publish ${{ env.PROJECT_PATH }} -f net9.0-android -c Release -o ./artifacts -p:ApplicationVersion=$vc -p:ApplicationDisplayVersion=$ver
       shell: pwsh
       env:
         ANDROID_SIGNING_PASSWORD: ${{ secrets.ANDROID_SIGNING_PASSWORD }}
+        VERSION: ${{ steps.get_version.outputs.VERSION }}
+        VERSION_CODE: ${{ steps.get_version.outputs.VERSION_CODE }}
 
     - name: Rename APK
       run: |

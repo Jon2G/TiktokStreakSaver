@@ -364,4 +364,18 @@ Checked paths:
   <data name="Default_streak_message" xml:space="preserve"><value>Hey! Keeping our streak alive! 🔥</value></data>
   <data name="Edit" xml:space="preserve"><value>Edit</value></data>
   <data name="Delete" xml:space="preserve"><value>Delete</value></data>
+  <data name="Update_Channel" xml:space="preserve"><value>Update channel</value></data>
+  <data name="Channel_Stable" xml:space="preserve"><value>Stable</value></data>
+  <data name="Channel_Canary" xml:space="preserve"><value>Canary (pre-release)</value></data>
+  <data name="Channel_Canary_Badge" xml:space="preserve"><value>Canary</value></data>
+  <data name="Channel_Switch_Back_Stable" xml:space="preserve"><value>Switch back to Stable</value></data>
+  <data name="Canary_OptIn_Title" xml:space="preserve"><value>Switch to Canary?</value></data>
+  <data name="Canary_OptIn_Message" xml:space="preserve"><value>Canary builds include early changes and may have bugs or break streaks. Returning to Stable later requires waiting for the next stable release or manually installing an older APK (uninstalling first can clear local app data).</value></data>
+  <data name="Canary_Enable" xml:space="preserve"><value>Enable Canary</value></data>
+  <data name="Channel_Switched_Stable_Title" xml:space="preserve"><value>Switched to Stable</value></data>
+  <data name="Channel_Switched_Stable_Message" xml:space="preserve"><value>Your update channel is now Stable. The app will only notify you about stable releases.</value></data>
+  <data name="Ahead_Of_Stable_Title" xml:space="preserve"><value>Running a newer Canary build</value></data>
+  <data name="Ahead_Of_Stable_Message" xml:space="preserve"><value>Your installed Canary version is newer than the latest Stable release. You can wait for the next Stable release at or above this version, or manually install the latest Stable APK from GitHub. Uninstalling first to downgrade may clear local app data.</value></data>
+  <data name="View_Latest_Stable" xml:space="preserve"><value>View latest Stable</value></data>
+  <data name="Canary_PreRelease_Badge" xml:space="preserve"><value>Pre-release</value></data>
 </root>

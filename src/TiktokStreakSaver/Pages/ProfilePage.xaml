@@ -309,15 +309,83 @@
                         <Grid ColumnDefinitions="*, Auto">
                             <VerticalStackLayout VerticalOptions="Center" Spacing="2">
                                 <Label Text="Streak Saver" Style="{StaticResource ValueLabel}"/>
-                                <Label x:Name="VersionLabel"
-                                       Text="v1.0.0"
-                                       Style="{StaticResource DataLabel}"/>
+                                <HorizontalStackLayout Spacing="8" VerticalOptions="Center">
+                                    <Label x:Name="VersionLabel"
+                                           Text="v1.0.0"
+                                           Style="{StaticResource DataLabel}"
+                                           VerticalOptions="Center"/>
+                                    <Border x:Name="ChannelBadgeBorder"
+                                            IsVisible="False"
+                                            Padding="8,2"
+                                            StrokeThickness="1"
+                                            StrokeShape="RoundRectangle 10"
+                                            VerticalOptions="Center">
+                                        <Label x:Name="ChannelBadgeLabel"
+                                               FontFamily="InterSemiBold"
+                                               FontSize="11"/>
+                                    </Border>
+                                </HorizontalStackLayout>
                             </VerticalStackLayout>
                             <Button Grid.Column="1"
                                     Text="{l:Tr View_Details}"
                                     Style="{StaticResource TextButton}"
                                     Clicked="OnAboutClicked"/>
                         </Grid>
+                        <VerticalStackLayout x:Name="UpdateChannelPanel"
+                                             IsVisible="False"
+                                             Spacing="8"
+                                             Margin="0,4,0,4">
+                            <Grid ColumnDefinitions="*, Auto" ColumnSpacing="12">
+                                <Label Text="{l:Tr Update_Channel}"
+                                       Style="{StaticResource ControlTitleLabel}"
+                                       VerticalOptions="Center"/>
+                                <Picker x:Name="UpdateChannelPicker"
+                                        Grid.Column="1"
+                                        MinimumWidthRequest="150"
+                                        Title="{l:Tr Update_Channel}"
+                                        VerticalOptions="Center"
+                                        SelectedIndexChanged="OnUpdateChannelChanged"/>
+                            </Grid>
+                            <Button x:Name="SwitchBackToStableButton"
+                                    IsVisible="False"
+                                    Text="{l:Tr Channel_Switch_Back_Stable}"
+                                    BackgroundColor="{AppThemeBinding Light={StaticResource Gray100}, Dark={StaticResource Gray800}}"
+                                    TextColor="{AppThemeBinding Light={StaticResource Gray600}, Dark={StaticResource Gray300}}"
+                                    FontFamily="InterSemiBold"
+                                    FontSize="13"
+                                    CornerRadius="12"
+                                    HeightRequest="40"
+                                    Clicked="OnSwitchBackToStableClicked"/>
+                            <Border x:Name="AheadOfStableBanner"
+                                    IsVisible="False"
+                                    StrokeThickness="1"
+                                    StrokeShape="RoundRectangle 14"
+                                    Padding="12,10"
+                                    Stroke="{AppThemeBinding Light=#FCD34D, Dark=#92400E}"
+                                    BackgroundColor="{AppThemeBinding Light=#FFFBEB, Dark=#451A03}">
+                                <VerticalStackLayout Spacing="6">
+                                    <Label Text="{l:Tr Ahead_Of_Stable_Title}"
+                                           FontFamily="InterSemiBold"
+                                           FontSize="13"
+                                           TextColor="{AppThemeBinding Light=#92400E, Dark=#FCD34D}"/>
+                                    <Label Text="{l:Tr Ahead_Of_Stable_Message}"
+                                           FontFamily="InterRegular"
+                                           FontSize="12"
+                                           LineBreakMode="WordWrap"
+                                           TextColor="{AppThemeBinding Light=#78350F, Dark=#FDE68A}"/>
+                                    <Button x:Name="OpenLatestStableButton"
+                                            Text="{l:Tr View_Latest_Stable}"
+                                            BackgroundColor="Transparent"
+                                            TextColor="{AppThemeBinding Light=#92400E, Dark=#FCD34D}"
+                                            FontFamily="InterSemiBold"
+                                            FontSize="12"
+                                            Padding="0"
+                                            HeightRequest="32"
+                                            HorizontalOptions="Start"
+                                            Clicked="OnOpenLatestStableClicked"/>
+                                </VerticalStackLayout>
+                            </Border>
+                        </VerticalStackLayout>
                         <Label x:Name="AltStoreUpdatesLabel"
                                Text="{l:Tr Updates_are_installed_through_AltStore}"
                                Style="{StaticResource DataLabel}"

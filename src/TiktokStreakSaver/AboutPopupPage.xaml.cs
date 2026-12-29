@@ -10,21 +10,31 @@ public partial class AboutPopupPage : ContentPage
     private readonly string _assignedVersion;
     private readonly bool _isUpdate;
     private readonly string? _apkDownloadUrl;
+    private readonly string? _releaseUrl;
     private bool _isClosing = false;
     private bool _isDownloading = false;
     private CancellationTokenSource? _downloadCts;
     private bool _isFallbackMode = false;
 
-    public AboutPopupPage(string title, string version, string changelog, bool isUpdate, string? apkDownloadUrl = null)
+    public AboutPopupPage(
+        string title,
+        string version,
+        string changelog,
+        bool isUpdate,
+        string? apkDownloadUrl = null,
+        bool isPrerelease = false,
+        string? releaseUrl = null)
     {
         InitializeComponent();
 
         _assignedVersion = version;
         _isUpdate = isUpdate;
         _apkDownloadUrl = apkDownloadUrl;
+        _releaseUrl = releaseUrl;
 
         HeaderTitle.Text = title;
         VersionLabel.Text = $"v{version}";
+        PrereleaseBadgeBorder.IsVisible = isPrerelease;
 
         if (isUpdate)
         {
@@ -521,7 +531,11 @@ blockquote{{
     {
         try
         {
-            await Launcher.Default.OpenAsync("https://github.com/eulfn/streak-tiktok/releases/latest");
+            var url = !string.IsNullOrWhiteSpace(_releaseUrl) &&
+                      _releaseUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
+                ? _releaseUrl
+                : "https://github.com/Jon2G/TiktokStreakSaver/releases/latest";
+            await Launcher.Default.OpenAsync(url);
         }
         catch { }
     }

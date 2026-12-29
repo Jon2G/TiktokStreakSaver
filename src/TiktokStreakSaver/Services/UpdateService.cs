@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json.Serialization;
 
@@ -28,6 +29,12 @@ public class GitHubRelease
     [JsonPropertyName("html_url")]
     public string HtmlUrl { get; set; } = string.Empty;
 
+    [JsonPropertyName("draft")]
+    public bool Draft { get; set; }
+
+    [JsonPropertyName("prerelease")]
+    public bool Prerelease { get; set; }
+
     [JsonPropertyName("assets")]
     public GitHubAsset[] Assets { get; set; } = [];
 }
@@ -41,6 +48,10 @@ public class UpdateInfo
     public string ReleaseUrl { get; set; } = string.Empty;
     public string? ApkDownloadUrl { get; set; }
     public string? IpaDownloadUrl { get; set; }
+    public UpdateStatus Status { get; set; } = UpdateStatus.Unavailable;
+    public bool IsPrerelease { get; set; }
+    public string? LatestStableVersion { get; set; }
+    public string? LatestStableUrl { get; set; }
 }
 
 /// <summary>
@@ -52,62 +63,143 @@ public class UpdateService
     private static readonly HttpClient HttpClient = new();
     private const string RepoOwner = "Jon2G";
     private const string RepoName = "TiktokStreakSaver";
-    private static readonly string ApiUrl = $"https://api.github.com/repos/{RepoOwner}/{RepoName}/releases/latest";
+    private const string GitHubAcceptHeader = "application/vnd.github+json";
+    private static readonly string ApiUrl = $"https://api.github.com/repos/{RepoOwner}/{RepoName}/releases?per_page=30";
+
+    private static readonly TimeSpan CacheTtl = TimeSpan.FromMinutes(5);
+    private static readonly SemaphoreSlim CacheLock = new(1, 1);
+    private static GitHubRelease[]? _cachedReleases;
+    private static string? _cachedETag;
+    private static DateTimeOffset _cacheExpiresAt;
 
     static UpdateService()
     {
         HttpClient.DefaultRequestHeaders.Add("User-Agent", "TiktokStreakSaver/1.0");
+        HttpClient.DefaultRequestHeaders.Add("Accept", GitHubAcceptHeader);
         HttpClient.Timeout = TimeSpan.FromSeconds(10);
     }
 
-    public async Task<UpdateInfo?> CheckForUpdatesAsync()
+    public Task<UpdateInfo?> CheckForUpdatesAsync() =>
+        CheckForUpdatesAsync(new SettingsService().GetUpdateChannel(), forceRefresh: false);
+
+    public async Task<UpdateInfo?> CheckForUpdatesAsync(UpdateChannel channel, bool forceRefresh = false)
     {
         try
         {
-            var release = await HttpClient.GetFromJsonAsync<GitHubRelease>(ApiUrl);
-            if (release == null || string.IsNullOrEmpty(release.TagName))
+            var releases = await FetchReleasesAsync(forceRefresh).ConfigureAwait(false);
+            if (releases == null)
                 return null;
 
-            string remoteVersionStr = release.TagName.StartsWith("v", StringComparison.OrdinalIgnoreCase)
-                ? release.TagName.Substring(1)
-                : release.TagName;
+            var candidates = releases.Select(MapCandidate).ToArray();
+            var evaluation = UpdateChannelPolicy.Evaluate(
+                candidates,
+                AppInfo.Current.VersionString,
+                channel,
+                HasPlatformAsset);
 
-            if (Version.TryParse(remoteVersionStr, out var remoteVersion) &&
-                Version.TryParse(AppInfo.Current.VersionString, out var localVersion))
+            if (evaluation.Status == UpdateStatus.Unavailable)
+                return null;
+
+            var displayRelease = evaluation.TargetRelease ?? evaluation.LatestStableRelease;
+
+            return new UpdateInfo
             {
-                var apkAsset = release.Assets.FirstOrDefault(a =>
-                    a.Name.StartsWith("StreakSaver-", StringComparison.OrdinalIgnoreCase) &&
-                    a.Name.EndsWith(".apk", StringComparison.OrdinalIgnoreCase))
-                    ?? release.Assets.FirstOrDefault(a =>
-                        a.Name.EndsWith(".apk", StringComparison.OrdinalIgnoreCase));
-
-                var ipaAsset = release.Assets.FirstOrDefault(a =>
-                    a.Name.EndsWith(".ipa", StringComparison.OrdinalIgnoreCase));
-
-                // Only prompt when this platform has a release artifact (avoid Android-only updates on iOS).
-#if IOS
-                bool hasPlatformRelease = ipaAsset != null;
-#else
-                bool hasPlatformRelease = apkAsset != null;
-#endif
-
-                return new UpdateInfo
-                {
-                    HasUpdate = hasPlatformRelease && remoteVersion > localVersion,
-                    LatestVersion = remoteVersionStr,
-                    Changelog = release.Body,
-                    ReleaseUrl = release.HtmlUrl,
-                    ApkDownloadUrl = apkAsset?.BrowserDownloadUrl,
-                    IpaDownloadUrl = ipaAsset?.BrowserDownloadUrl
-                };
-            }
-
-            return null;
+                HasUpdate = evaluation.Status == UpdateStatus.UpdateAvailable,
+                Status = evaluation.Status,
+                LatestVersion = displayRelease?.Version ?? string.Empty,
+                Changelog = displayRelease?.Body ?? string.Empty,
+                ReleaseUrl = displayRelease?.HtmlUrl ?? string.Empty,
+                ApkDownloadUrl = displayRelease?.ApkDownloadUrl,
+                IpaDownloadUrl = displayRelease?.IpaDownloadUrl,
+                IsPrerelease = evaluation.TargetRelease?.IsPrerelease ?? false,
+                LatestStableVersion = evaluation.LatestStableRelease?.Version,
+                LatestStableUrl = evaluation.LatestStableRelease?.HtmlUrl
+            };
         }
         catch
         {
             return null;
         }
+    }
+
+    private static async Task<GitHubRelease[]?> FetchReleasesAsync(bool forceRefresh)
+    {
+        await CacheLock.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            if (!forceRefresh && _cachedReleases != null && DateTimeOffset.UtcNow < _cacheExpiresAt)
+                return _cachedReleases;
+
+            using var request = new HttpRequestMessage(HttpMethod.Get, ApiUrl);
+            // Send If-None-Match even on forceRefresh so a 304 avoids spending rate-limit quota.
+            if (!string.IsNullOrEmpty(_cachedETag) && _cachedReleases != null)
+                request.Headers.TryAddWithoutValidation("If-None-Match", _cachedETag);
+
+            using var response = await HttpClient.SendAsync(request).ConfigureAwait(false);
+
+            if (response.StatusCode == HttpStatusCode.NotModified && _cachedReleases != null)
+            {
+                _cacheExpiresAt = DateTimeOffset.UtcNow + CacheTtl;
+                return _cachedReleases;
+            }
+
+            if (!response.IsSuccessStatusCode)
+                return null;
+
+            var releases = await response.Content
+                .ReadFromJsonAsync(AppJsonContext.Default.GitHubReleaseArray)
+                .ConfigureAwait(false);
+
+            if (releases == null)
+                return null;
+
+            _cachedReleases = releases;
+            _cachedETag = response.Headers.ETag?.ToString();
+            _cacheExpiresAt = DateTimeOffset.UtcNow + CacheTtl;
+            return releases;
+        }
+        finally
+        {
+            CacheLock.Release();
+        }
+    }
+
+    private static UpdateCandidate MapCandidate(GitHubRelease release)
+    {
+        var assets = release.Assets ?? [];
+        var apkAsset = assets.FirstOrDefault(a =>
+            a.Name.StartsWith("StreakSaver-", StringComparison.OrdinalIgnoreCase) &&
+            a.Name.EndsWith(".apk", StringComparison.OrdinalIgnoreCase))
+            ?? assets.FirstOrDefault(a =>
+                a.Name.EndsWith(".apk", StringComparison.OrdinalIgnoreCase));
+
+        var ipaAsset = assets.FirstOrDefault(a =>
+            a.Name.EndsWith(".ipa", StringComparison.OrdinalIgnoreCase));
+
+        var versionStr = ParsedAppVersion.TryParse(release.TagName, out var parsed)
+            ? parsed.NormalizedString
+            : release.TagName.StartsWith("v", StringComparison.OrdinalIgnoreCase)
+                ? release.TagName[1..]
+                : release.TagName;
+
+        return new UpdateCandidate(
+            release.TagName,
+            versionStr,
+            release.Prerelease,
+            release.Draft,
+            release.Body,
+            release.HtmlUrl,
+            apkAsset?.BrowserDownloadUrl,
+            ipaAsset?.BrowserDownloadUrl);
+    }
+
+    private static bool HasPlatformAsset(UpdateCandidate candidate)
+    {
+#if IOS
+        return candidate.IpaDownloadUrl != null;
+#else
+        return !string.IsNullOrEmpty(candidate.ApkDownloadUrl);
+#endif
     }
 
     public async Task<string?> DownloadApkAsync(string url, string version, IProgress<double> progress, CancellationToken cancellationToken = default)
@@ -165,7 +257,7 @@ public class UpdateService
             using var response = await HttpClient.SendAsync(request);
             if (!response.IsSuccessStatusCode) return null;
 
-            var release = await response.Content.ReadFromJsonAsync<GitHubRelease>();
+            var release = await response.Content.ReadFromJsonAsync(AppJsonContext.Default.GitHubRelease);
             return string.IsNullOrWhiteSpace(release?.Body) ? null : release.Body;
         }
         catch

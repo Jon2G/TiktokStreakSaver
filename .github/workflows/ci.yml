@@ -5,12 +5,14 @@ on:
     branches: [main]
     paths:
       - 'src/TiktokStreakSaver/**'
+      - 'src/TiktokStreakSaver.Tests/**'
       - 'global.json'
       - 'global.ci.json'
       - '.github/workflows/ci.yml'
   pull_request:
     paths:
       - 'src/TiktokStreakSaver/**'
+      - 'src/TiktokStreakSaver.Tests/**'
       - 'global.json'
       - 'global.ci.json'
       - '.github/workflows/ci.yml'
@@ -54,6 +56,9 @@ jobs:
 
       - name: Restore workloads
         run: dotnet workload restore ${{ env.PROJECT_PATH }}
+
+      - name: Run unit tests
+        run: dotnet test src/TiktokStreakSaver.Tests/TiktokStreakSaver.Tests.csproj -c Release
 
       - name: Build
         run: dotnet build ${{ env.PROJECT_PATH }} -f net9.0-android -c Debug -p:SkipIosNativeBuild=true -p:TargetFrameworks=net9.0-android
