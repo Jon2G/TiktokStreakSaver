@@ -14,6 +14,8 @@ public partial class DashboardPage : ContentPage
     private readonly SessionService _sessionService;
 #if ANDROID
     private readonly UpdateService _updateService;
+    private readonly DirectMessageSettings _directMessageSettings;
+    private bool _directUsernameLoaded;
     private bool _isCheckingForUpdates = false;
 #endif
     private bool _isAppInForeground = false;
@@ -31,6 +33,7 @@ public partial class DashboardPage : ContentPage
         _sessionService = new SessionService();
 #if ANDROID
         _updateService = new UpdateService();
+        _directMessageSettings = new DirectMessageSettings();
 #endif
 
         _normalProgressDrawable = new NormalProgressDrawable();
@@ -81,6 +84,15 @@ public partial class DashboardPage : ContentPage
         await Task.WhenAll(
             this.FadeTo(1, 280, Easing.SinInOut),
             this.TranslateTo(0, 0, 280, Easing.SinInOut));
+
+#if ANDROID
+        DirectMessagePanel.IsVisible = true;
+        if (!_directUsernameLoaded)
+        {
+            DirectUsernameEntry.Text = _directMessageSettings.GetLastDirectUsername();
+            _directUsernameLoaded = true;
+        }
+#endif
 
         GreetingLabel.Text = L.F("Hi_0", _sessionService.GetDisplayName());
 
@@ -162,6 +174,12 @@ public partial class DashboardPage : ContentPage
         StopServiceButton.IsVisible = isRunning;
 
         ApplyMessageEditorMode(isRunning);
+#if ANDROID
+        DirectSendButton.IsEnabled = !isRunning;
+        DirectSendButton.Opacity = isRunning ? 0.6 : 1.0;
+        DirectUsernameEntry.IsEnabled = !isRunning;
+        DirectUsernameEntry.Opacity = isRunning ? 0.6 : 1.0;
+#endif
 
         UpdateStatus();
         _ = UpdateLiveLogsAsync(isRunning);
@@ -538,6 +556,76 @@ public partial class DashboardPage : ContentPage
         UpdateStatus();
 #else
         await DisplayAlert(L.T("Info"), L.T("This_feature_is_only_available"), L.T("OK"));
+#endif
+    }
+
+    private async void OnDirectSendClicked(object? sender, EventArgs e)
+    {
+#if ANDROID
+        if (GetIsRunInProgress())
+            return;
+
+        if (ReferenceEquals(sender, DirectSendButton))
+        {
+            await DirectSendButton.ScaleTo(0.94, 60, Easing.CubicIn);
+            await DirectSendButton.ScaleTo(1.0, 100, Easing.CubicOut);
+        }
+
+        if (!DirectMessagePolicy.TryNormalizeUsername(DirectUsernameEntry.Text, out var normalized, out var error))
+        {
+            var errorKey = error switch
+            {
+                DirectUsernameError.Empty => "Invalid_Username_Empty",
+                DirectUsernameError.TooShort => "Invalid_Username_Too_Short",
+                DirectUsernameError.TooLong => "Invalid_Username_Too_Long",
+                _ => "Invalid_Username_Invalid_Chars"
+            };
+            await DisplayAlert(L.T("Invalid_Username_Title"), L.T(errorKey), L.T("OK"));
+            return;
+        }
+
+        _directMessageSettings.SetLastDirectUsername(normalized);
+        DirectUsernameEntry.Text = normalized;
+
+        bool runReady = await SessionRefreshHelper.RefreshAndGetRunReadyAsync(_sessionService);
+        UpdateSessionIndicator(runReady);
+        if (!runReady)
+        {
+            await Navigation.PushAsync(new LoginPage());
+            return;
+        }
+
+        var confirm = await DisplayAlert(
+            L.T("Direct_Send_Confirm_Title"),
+            string.Format(L.T("Direct_Send_Confirm_Message"), normalized),
+            L.T("Send_Directly"),
+            L.T("Cancel"));
+        if (!confirm)
+            return;
+
+        _messageDraft = MessageEditor.Text ?? _messageDraft;
+        PersistMessageText();
+
+        bool permissionGranted = await RequestNotificationPermission();
+        if (!permissionGranted)
+            return;
+
+        var context = Platform.CurrentActivity ?? Android.App.Application.Context;
+        bool started = TiktokStreakSaver.Platforms.Android.StreakScheduler.RunDirectUsername(context, normalized);
+        if (started)
+        {
+            await DisplayAlert(
+                L.T("Started"),
+                string.Format(L.T("Direct_Send_Started"), normalized),
+                L.T("OK"));
+            UpdateStatus();
+        }
+        else
+        {
+            await DisplayAlert(L.T("Already_Running"), L.T("A_process_is_already_running"), L.T("OK"));
+        }
+#else
+        await Task.CompletedTask;
 #endif
     }
 

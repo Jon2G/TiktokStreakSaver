@@ -378,4 +378,18 @@ Rutas revisadas:
   <data name="Ahead_Of_Stable_Message" xml:space="preserve"><value>La versión Canary instalada es más reciente que la última versión Estable. Puedes esperar la próxima versión Estable igual o superior, o instalar manualmente el último APK Estable desde GitHub. Desinstalar antes para bajar de versión puede borrar los datos locales.</value></data>
   <data name="View_Latest_Stable" xml:space="preserve"><value>Ver última Estable</value></data>
   <data name="Canary_PreRelease_Badge" xml:space="preserve"><value>Prelanzamiento</value></data>
+  <data name="Direct_Message" xml:space="preserve"><value>Mensaje directo</value></data>
+  <data name="Direct_Message_Description" xml:space="preserve"><value>Ve directamente al perfil de un usuario y envía tu mensaje sin recorrer tu lista de chats.</value></data>
+  <data name="Direct_Username_Placeholder" xml:space="preserve"><value>Usuario (ej. alguien o @alguien)</value></data>
+  <data name="Send_Directly" xml:space="preserve"><value>Enviar directamente</value></data>
+  <data name="Direct_Send_Confirm_Title" xml:space="preserve"><value>Enviar mensaje directo</value></data>
+  <data name="Direct_Send_Confirm_Message" xml:space="preserve"><value>¿Ir directamente a @{0} y enviar tu mensaje actual?</value></data>
+  <data name="Direct_Send_Started" xml:space="preserve"><value>Envío directo iniciado para @{0}. Revisa la notificación o la actividad en vivo.</value></data>
+  <data name="Invalid_Username_Title" xml:space="preserve"><value>Usuario no válido</value></data>
+  <data name="Invalid_Username_Empty" xml:space="preserve"><value>Ingresa un usuario de TikTok.</value></data>
+  <data name="Invalid_Username_Too_Short" xml:space="preserve"><value>Los usuarios deben tener al menos 2 caracteres.</value></data>
+  <data name="Invalid_Username_Too_Long" xml:space="preserve"><value>Los usuarios no pueden superar los 24 caracteres.</value></data>
+  <data name="Invalid_Username_Invalid_Chars" xml:space="preserve"><value>Usa solo letras, números, guiones bajos y puntos.</value></data>
+  <data name="Direct_Username_Mode" xml:space="preserve"><value>Mensajería directa por usuario</value></data>
+  <data name="Direct_Username_Mode_Description" xml:space="preserve"><value>Abre el perfil de cada amigo directamente en lugar de recorrer la lista de chats. Los grupos siguen usando la lista de chats.</value></data>
 </root>

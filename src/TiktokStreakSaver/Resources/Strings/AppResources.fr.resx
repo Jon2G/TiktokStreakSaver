@@ -378,4 +378,18 @@ Chemins vérifiés :
   <data name="Ahead_Of_Stable_Message" xml:space="preserve"><value>La version Canary installée est plus récente que la dernière version Stable. Vous pouvez attendre la prochaine version Stable égale ou supérieure, ou installer manuellement le dernier APK Stable depuis GitHub. Désinstaller d'abord pour revenir en arrière peut effacer les données locales.</value></data>
   <data name="View_Latest_Stable" xml:space="preserve"><value>Voir la dernière Stable</value></data>
   <data name="Canary_PreRelease_Badge" xml:space="preserve"><value>Préversion</value></data>
+  <data name="Direct_Message" xml:space="preserve"><value>Message direct</value></data>
+  <data name="Direct_Message_Description" xml:space="preserve"><value>Accédez directement au profil d'un utilisateur et envoyez votre message sans parcourir vos discussions.</value></data>
+  <data name="Direct_Username_Placeholder" xml:space="preserve"><value>Nom d'utilisateur (ex. pseudo ou @pseudo)</value></data>
+  <data name="Send_Directly" xml:space="preserve"><value>Envoyer directement</value></data>
+  <data name="Direct_Send_Confirm_Title" xml:space="preserve"><value>Envoyer un message direct</value></data>
+  <data name="Direct_Send_Confirm_Message" xml:space="preserve"><value>Aller directement vers @{0} et envoyer votre message actuel ?</value></data>
+  <data name="Direct_Send_Started" xml:space="preserve"><value>Envoi direct démarré pour @{0}. Consultez la notification ou l'activité en direct.</value></data>
+  <data name="Invalid_Username_Title" xml:space="preserve"><value>Nom d'utilisateur invalide</value></data>
+  <data name="Invalid_Username_Empty" xml:space="preserve"><value>Veuillez saisir un nom d'utilisateur TikTok.</value></data>
+  <data name="Invalid_Username_Too_Short" xml:space="preserve"><value>Le nom d'utilisateur doit contenir au moins 2 caractères.</value></data>
+  <data name="Invalid_Username_Too_Long" xml:space="preserve"><value>Le nom d'utilisateur ne peut pas dépasser 24 caractères.</value></data>
+  <data name="Invalid_Username_Invalid_Chars" xml:space="preserve"><value>Utilisez uniquement des lettres, chiffres, tirets bas et points.</value></data>
+  <data name="Direct_Username_Mode" xml:space="preserve"><value>Message direct par nom d'utilisateur</value></data>
+  <data name="Direct_Username_Mode_Description" xml:space="preserve"><value>Ouvre directement le profil de chaque ami au lieu de parcourir les discussions. Les groupes utilisent toujours la liste.</value></data>
 </root>

@@ -5,6 +5,9 @@
     var userName = '[UserName]';
     var message = '[Message]';
     var isGroup = '[IsGroup]' === 'true';
+    var directModeRaw = '[DirectMode]';
+    var directMode = (directModeRaw === 'true');
+    var directPhase = '[DirectPhase]';
     var found = false;
     var chatIndex = 0;
     var chatItems = [];
@@ -602,17 +605,324 @@
         }, 1500);
     };
 
+    var notifyDirectStatus = function (status, detail) {
+        if (typeof StreakApp !== 'undefined' && typeof StreakApp.onDirectStatus === 'function') {
+            StreakApp.onDirectStatus(userName, status, detail || '');
+        }
+    };
+
+    var isInsideNavContainer = function (el) {
+        if (!el) {
+            return false;
+        }
+        if (typeof el.closest === 'function') {
+            return !!el.closest('nav, header, [role="navigation"], [data-e2e*="nav-"], [class*="SideNav"], [class*="NavBar"]');
+        }
+        return false;
+    };
+
+    var isElementVisible = function (el) {
+        if (!el) {
+            return false;
+        }
+        if (typeof el.getBoundingClientRect === 'function') {
+            var rect = el.getBoundingClientRect();
+            if (!rect || rect.width <= 0 || rect.height <= 0) {
+                return false;
+            }
+        }
+        if (typeof window.getComputedStyle === 'function') {
+            var style = window.getComputedStyle(el);
+            if (style && (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0')) {
+                return false;
+            }
+        }
+        return true;
+    };
+
+    var parseTikTokMessagesUrl = function (href) {
+        if (!href) {
+            return null;
+        }
+        try {
+            var parsed = new URL(href, window.location.origin);
+            var host = (parsed.hostname || '').toLowerCase();
+            var isTikTokHost = (host === 'tiktok.com' || host.endsWith('.tiktok.com'));
+            var isHttp = (parsed.protocol === 'https:' || parsed.protocol === 'http:');
+            if (!isTikTokHost || !isHttp) {
+                return null;
+            }
+            var path = parsed.pathname || '';
+            if (path !== '/messages' && path.indexOf('/messages/') !== 0) {
+                return null;
+            }
+            return parsed;
+        } catch (e) {
+            return null;
+        }
+    };
+
+    var hasDirectMessageTarget = function (parsedUrl) {
+        if (!parsedUrl) {
+            return false;
+        }
+        var path = parsedUrl.pathname || '';
+        if (path !== '/messages' && path !== '/messages/') {
+            return path.indexOf('/messages/') === 0 && path.length > '/messages/'.length;
+        }
+        var hasTargetParam = false;
+        if (parsedUrl.searchParams && typeof parsedUrl.searchParams.forEach === 'function') {
+            parsedUrl.searchParams.forEach(function (value, key) {
+                if ((key || '').toLowerCase() !== 'lang' && (value || '').trim().length > 0) {
+                    hasTargetParam = true;
+                }
+            });
+        }
+        return hasTargetParam;
+    };
+
+    var isUnsafeOrGenericLink = function (el) {
+        if (!el || (el.tagName || '').toUpperCase() !== 'A') {
+            return false;
+        }
+        var href = (el.getAttribute('href') || '').trim();
+        if (!href || href === '#') {
+            return false;
+        }
+        var parsed = parseTikTokMessagesUrl(href);
+        if (!parsed || !hasDirectMessageTarget(parsed)) {
+            return true;
+        }
+        return false;
+    };
+
+    var normalizeButtonText = function (el) {
+        if (!el) {
+            return '';
+        }
+        return (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
+    };
+
+    var findProfileMessageButton = function () {
+        var i;
+        var j;
+        var el;
+        var priority1 = document.querySelectorAll('[data-e2e="message-button"], [data-e2e*="message-btn"]');
+        for (i = 0; i < priority1.length; i++) {
+            el = priority1[i];
+            if (!isInsideNavContainer(el) && isElementVisible(el) && !isUnsafeOrGenericLink(el)) {
+                log('[DIRECT] Found Message button via priority 1 selector');
+                return el;
+            }
+        }
+
+        var containers = document.querySelectorAll('[data-e2e="user-page"], [data-e2e="user-detail"], main');
+        for (i = 0; i < containers.length; i++) {
+            var links = containers[i].querySelectorAll('a[href*="/messages"]');
+            for (j = 0; j < links.length; j++) {
+                el = links[j];
+                if (!isInsideNavContainer(el) && isElementVisible(el)) {
+                    var parsedLink = parseTikTokMessagesUrl(el.getAttribute('href'));
+                    if (hasDirectMessageTarget(parsedLink)) {
+                        log('[DIRECT] Found Message link via priority 2 selector');
+                        return el;
+                    }
+                }
+            }
+        }
+
+        var allowedLabels = [
+            'message',
+            'send message',
+            'mensaje',
+            'enviar mensaje',
+            'envoyer un message'
+        ];
+        for (i = 0; i < containers.length; i++) {
+            var candidates = containers[i].querySelectorAll('button, a');
+            for (j = 0; j < candidates.length; j++) {
+                el = candidates[j];
+                if (!isInsideNavContainer(el) && isElementVisible(el) && !isUnsafeOrGenericLink(el)) {
+                    var text = normalizeButtonText(el);
+                    if (allowedLabels.indexOf(text) !== -1) {
+                        log('[DIRECT] Found Message control via priority 3 label: "' + text + '"');
+                        return el;
+                    }
+                }
+            }
+        }
+
+        return null;
+    };
+
+    var matchUnavailableText = function (rawText) {
+        var text = (rawText || '').toLowerCase();
+        if (!text) {
+            return '';
+        }
+        var privatePhrases = [
+            'this account is private',
+            'private account',
+            'cuenta privada',
+            'compte privé',
+            'compte prive'
+        ];
+        var notFoundPhrases = [
+            'couldn\'t find this account',
+            'could not find this account',
+            'account not found',
+            'user not found',
+            'no se pudo encontrar esta cuenta',
+            'cuenta no encontrada',
+            'compte introuvable',
+            'impossible de trouver ce compte'
+        ];
+        var i;
+        for (i = 0; i < notFoundPhrases.length; i++) {
+            if (text.indexOf(notFoundPhrases[i]) !== -1) {
+                return 'Profile not found';
+            }
+        }
+        for (i = 0; i < privatePhrases.length; i++) {
+            if (text.indexOf(privatePhrases[i]) !== -1) {
+                return 'This account is private';
+            }
+        }
+        return '';
+    };
+
+    var detectProfileUnavailableReason = function (allowBodyFallback) {
+        var privateNode = document.querySelector('[data-e2e="user-private-account"]');
+        if (privateNode && isElementVisible(privateNode)) {
+            return 'This account is private';
+        }
+        var containers = document.querySelectorAll('[data-e2e="error-page"], [class*="ErrorContainer"], [class*="EmptyState"], [data-e2e="user-private-account"]');
+        for (var i = 0; i < containers.length; i++) {
+            if (isElementVisible(containers[i])) {
+                var containerReason = matchUnavailableText(containers[i].innerText || containers[i].textContent || '');
+                if (containerReason) {
+                    return containerReason;
+                }
+            }
+        }
+        if (allowBodyFallback) {
+            var bodyText = (document.body && document.body.innerText) || '';
+            return matchUnavailableText(bodyText);
+        }
+        return '';
+    };
+
+    var activateProfileMessageButton = function (btn) {
+        var isAnchor = ((btn.tagName || '').toUpperCase() === 'A');
+        var rawHref = isAnchor ? (btn.getAttribute('href') || '').trim() : '';
+        var hasRealHref = (isAnchor && rawHref.length > 0 && rawHref !== '#');
+        var parsedHref = hasRealHref ? parseTikTokMessagesUrl(rawHref) : null;
+        if (hasRealHref && (!parsedHref || !hasDirectMessageTarget(parsedHref))) {
+            log('[DIRECT] SAFETY ABORT: Refusing unsafe or generic anchor href: ' + rawHref);
+            return;
+        }
+        var isBlankTarget = (isAnchor && (btn.getAttribute('target') || '').toLowerCase() === '_blank');
+        notifyDirectStatus('opening_chat', '');
+        setTimeout(function () {
+            if (isBlankTarget && parsedHref) {
+                log('[DIRECT] Navigating in-place to target="_blank" messages URL: ' + parsedHref.href);
+                window.location.href = parsedHref.href;
+            } else {
+                log('[DIRECT] Clicking profile Message button');
+                btn.click();
+            }
+        }, 100);
+    };
+
+    var runDirectProfilePhase = function () {
+        var checkpoints = [2000, 5000, 10000];
+        var checkAt = function (index, prevMs) {
+            var targetMs = checkpoints[index];
+            var waitMs = targetMs - prevMs;
+            setTimeout(function () {
+                var isFinal = (index === checkpoints.length - 1);
+                log('[DIRECT-PROFILE] Checkpoint ' + (targetMs / 1000) + 's for @' + userName);
+                var btn = findProfileMessageButton();
+                if (btn) {
+                    activateProfileMessageButton(btn);
+                    return;
+                }
+                var unavailableReason = detectProfileUnavailableReason(isFinal);
+                if (unavailableReason) {
+                    log('[DIRECT-PROFILE] Unavailable reason detected: ' + unavailableReason);
+                    reportError(unavailableReason);
+                    return;
+                }
+                if (isFinal) {
+                    log('[DIRECT-PROFILE] Message button not found after 10s');
+                    reportError('Direct message button not found on profile');
+                    return;
+                }
+                checkAt(index + 1, targetMs);
+            }, waitMs);
+        };
+        log('[DIRECT-PROFILE] Waiting for Message button on @' + userName + ' profile...');
+        checkAt(0, 0);
+    };
+
+    var runDirectChatPhase = function () {
+        var pollIntervalMs = 1000;
+        var maxWaitMs = 10000;
+        var elapsedMs = 0;
+        var targetLower = userName.trim().replace(/^@+/, '').toLowerCase();
+
+        var poll = function () {
+            var currentChatUser = findCurrentChatUsername();
+            if (currentChatUser) {
+                var currentLower = currentChatUser.trim().replace(/^@+/, '').toLowerCase();
+                if (currentLower === targetLower) {
+                    log('[DIRECT-CHAT] Verified chat matches @' + userName);
+                    found = true;
+                    sendMessageViaButton();
+                    return;
+                }
+                log('[DIRECT-CHAT] SAFETY ABORT: Opened chat @' + currentChatUser + ' does not match target @' + userName);
+                reportError('Opened chat does not match target user');
+                return;
+            }
+            if (elapsedMs >= maxWaitMs) {
+                log('[DIRECT-CHAT] Chat header did not load within 10s');
+                reportError('Direct chat did not load in time');
+                return;
+            }
+            elapsedMs += pollIntervalMs;
+            setTimeout(poll, pollIntervalMs);
+        };
+
+        log('[DIRECT-CHAT] Polling for verified chat header for @' + userName + '...');
+        poll();
+    };
+
     // ── Initialization with Checkpoint Retries ───────────────────────────────
 
     var init = function () {
         try {
             if (userName.startsWith('@')) {
-                userName = userName.substring(1);
+                userName = userName.replace(/^@+/, '');
             }
 
             log('[INIT] Starting automation initialization...');
             dumpEnvironment();
             log('[INIT] Target user: ' + userName);
+
+            if (directMode) {
+                log('[INIT] Direct mode active (phase=' + directPhase + ')');
+                if (directPhase === 'profile') {
+                    runDirectProfilePhase();
+                    return;
+                }
+                if (directPhase === 'chat') {
+                    runDirectChatPhase();
+                    return;
+                }
+                reportError('Unknown direct mode phase: ' + directPhase);
+                return;
+            }
 
             // Pre-check: if the target chat is already open (e.g. when re-injecting between friends)
             var preCheckName = isGroup ? findCurrentChatName() : findCurrentChatUsername();

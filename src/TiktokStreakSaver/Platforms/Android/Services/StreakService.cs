@@ -28,6 +28,7 @@ public class StreakService : Service
     private WebView? _webView;
     private Handler? _mainHandler;
     private SettingsService? _settingsService;
+    private DirectMessageSettings? _directMessageSettings;
     private List<FriendConfig>? _friendsToProcess;
     private int _currentFriendIndex;
     private StreakRunResult? _runResult;
@@ -46,6 +47,27 @@ public class StreakService : Service
     // ── Service lifecycle flags ──
     private bool _isCancelRequested = false;
     private bool _automationStarted = false;
+
+    // ── Direct username navigation state ──
+    private bool _isAdHocDirectRun = false;
+    private string? _adHocDirectUsernameRaw;
+    private bool _directModeEnabled = false;
+    private bool _useDirectForCurrentTarget = false;
+    private bool _wasOnDirectTarget = false;
+    private bool _awaitingMessagesForGroup = false;
+    private bool _profileScriptInjected = false;
+    private DirectNavigationPhase _directPhase = DirectNavigationPhase.None;
+    private int _currentNavigationToken = 0;
+    private Java.Lang.IRunnable? _directTimeoutRunnable;
+
+    private const int ProfilePageLoadTimeoutMs = 20_000;
+    private const int ProfileJsTimeoutMs = 15_000;
+    private const int ChatPageLoadTimeoutMs = 20_000;
+    private const int ChatJsTimeoutMs = 15_000;
+    private const int ChatSpaSettleDelayMs = 3_000;
+
+    private static readonly System.Text.RegularExpressions.Regex ScriptPlaceholderRegex =
+        new(@"\[(DirectMode|DirectPhase|IsGroup|UserName|Message)\]", System.Text.RegularExpressions.RegexOptions.Compiled);
 
     // ── Run-level mutex: prevents concurrent automation sessions ──
     private static volatile bool _isRunning = false;
@@ -96,6 +118,7 @@ public class StreakService : Service
 
         _mainHandler = new Handler(Looper.MainLooper!);
         _settingsService = new SettingsService();
+        _directMessageSettings = new DirectMessageSettings();
         AcquireWakeLock();
 
         // Start foreground IMMEDIATELY in OnCreate to avoid ANR
@@ -107,6 +130,7 @@ public class StreakService : Service
         if (intent?.Action == "STOP_SERVICE")
         {
             _isCancelRequested = true;
+            ResetDirectNavigationState();
             AppLog("SYSTEM", "-", "Service stop requested by user");
             CompleteService(false, "Run stopped by user.");
             return StartCommandResult.NotSticky;
@@ -127,7 +151,13 @@ public class StreakService : Service
             _isRunning = true;
         }
 
-        var targetIds = intent?.GetStringExtra(StreakScheduler.ExtraTargetFriendIds);
+        var hasDirectExtra = intent?.HasExtra(StreakScheduler.ExtraDirectUsername) ?? false;
+        _isAdHocDirectRun = hasDirectExtra;
+        _adHocDirectUsernameRaw = hasDirectExtra ? intent?.GetStringExtra(StreakScheduler.ExtraDirectUsername) : null;
+        _directModeEnabled = _directMessageSettings?.GetDirectUsernameMode() ?? false;
+        ResetDirectNavigationState();
+
+        var targetIds = hasDirectExtra ? null : intent?.GetStringExtra(StreakScheduler.ExtraTargetFriendIds);
         _targetFriendIds = string.IsNullOrWhiteSpace(targetIds)
             ? null
             : targetIds.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
@@ -137,9 +167,8 @@ public class StreakService : Service
         // Start the WebView automation on main thread
         _mainHandler?.Post(StartWebViewAutomation);
 
-        // Sticky: if Android kills the service mid-run, the system will recreate
-        // the service so the run can resume.
-        return StartCommandResult.Sticky;
+        // Ad-hoc direct runs must not restart with a null intent (which would run the full friends list).
+        return _isAdHocDirectRun ? StartCommandResult.NotSticky : StartCommandResult.Sticky;
     }
 
     private void StartForegroundServiceImmediate()
@@ -168,6 +197,9 @@ public class StreakService : Service
 
     public override void OnDestroy()
     {
+        _isCancelRequested = true;
+        ResetDirectNavigationState();
+
         // Safety net: release the run-level mutex if the service is destroyed
         // without CompleteService being called (e.g. system kill while WebView is loading).
         lock (_runLock)
@@ -280,47 +312,211 @@ public class StreakService : Service
         notificationManager?.Notify(NotificationId, builder.Build()!);
     }
 
+    private void CancelDirectTimeout()
+    {
+        if (_directTimeoutRunnable != null)
+        {
+            _mainHandler?.RemoveCallbacks(_directTimeoutRunnable);
+            _directTimeoutRunnable = null;
+        }
+    }
+
+    private int AdvanceNavigationToken()
+    {
+        CancelDirectTimeout();
+        _currentNavigationToken++;
+        return _currentNavigationToken;
+    }
+
+    private void ResetDirectNavigationState()
+    {
+        AdvanceNavigationToken();
+        _directPhase = DirectNavigationPhase.None;
+        _useDirectForCurrentTarget = false;
+        _wasOnDirectTarget = false;
+        _awaitingMessagesForGroup = false;
+        _profileScriptInjected = false;
+    }
+
+    private void ScheduleDirectTimeout(int token, int delayMs, string errorMessage)
+    {
+        CancelDirectTimeout();
+        var runnable = new Java.Lang.Runnable(() =>
+        {
+            if (_isCancelRequested || token != _currentNavigationToken || !_isRunning)
+                return;
+
+            _directTimeoutRunnable = null;
+            HandleDirectTimeout(errorMessage);
+        });
+        _directTimeoutRunnable = runnable;
+        _mainHandler?.PostDelayed(runnable, delayMs);
+    }
+
+    private void HandleDirectTimeout(string errorMessage)
+    {
+        if (!_useDirectForCurrentTarget)
+            return;
+
+        var friend = GetCurrentFriend();
+        if (friend == null)
+            return;
+
+        AppLog("TIMEOUT", $"@{friend.Username}", $"{errorMessage} (phase={_directPhase})");
+        OnMessageResult(friend.Username, false, errorMessage);
+    }
+
+    private void PostDelayedWithToken(int token, int delayMs, Action action)
+    {
+        _mainHandler?.PostDelayed(() =>
+        {
+            if (_isCancelRequested || token != _currentNavigationToken || !_isRunning)
+                return;
+
+            action();
+        }, delayMs);
+    }
+
+    private FriendConfig? GetCurrentFriend()
+    {
+        if (_friendsToProcess == null || _currentFriendIndex < 0 || _currentFriendIndex >= _friendsToProcess.Count)
+            return null;
+
+        return _friendsToProcess[_currentFriendIndex];
+    }
+
+    private bool ShouldUseDirectForFriend(FriendConfig friend) =>
+        _isAdHocDirectRun || DirectMessagePolicy.CanUseDirectNavigation(_directModeEnabled, friend.IsGroup, friend.Username);
+
+    private string GetNextMessageText()
+    {
+        if (_shuffledNormalMessages != null && _shuffledNormalMessages.Count > 0)
+        {
+            var message = _shuffledNormalMessages[_normalMessageIndex % _shuffledNormalMessages.Count];
+            _normalMessageIndex++;
+            // Reshuffle when pool is exhausted so the same per-run sequence is not repeated.
+            if (_normalMessageIndex >= _shuffledNormalMessages.Count)
+            {
+                ShuffleList(_shuffledNormalMessages);
+                _normalMessageIndex = 0;
+            }
+            return message;
+        }
+
+        return _settingsService?.GetMessageText() ?? SettingsService.DefaultMessage;
+    }
+
+    private void StartDirectNavigationForCurrentFriend()
+    {
+        if (_isCancelRequested || !_isRunning)
+            return;
+
+        var friend = GetCurrentFriend();
+        if (friend == null)
+            return;
+
+        if (!DirectMessagePolicy.TryNormalizeUsername(friend.Username, out var normalized, out _))
+        {
+            OnMessageResult(friend.Username, false, "Invalid username");
+            return;
+        }
+
+        _useDirectForCurrentTarget = true;
+        _wasOnDirectTarget = true;
+        _awaitingMessagesForGroup = false;
+        _profileScriptInjected = false;
+        _directPhase = DirectNavigationPhase.LoadingProfile;
+        _allowSendRetries = true;
+
+        int token = AdvanceNavigationToken();
+        var profileUrl = DirectMessagePolicy.BuildDirectProfileUrl(normalized);
+
+        UpdateNotification($"{_currentFriendIndex + 1}/{_friendsToProcess?.Count ?? 1} \u2014 Processing: @{normalized}",
+            _currentFriendIndex, _friendsToProcess?.Count ?? 1);
+        AppLog("DIRECT", $"@{normalized}", $"Loading profile URL: {profileUrl}");
+
+        ScheduleDirectTimeout(token, ProfilePageLoadTimeoutMs, DirectMessagePolicy.ErrorProfileLoadTimeout);
+        _webView?.LoadUrl(profileUrl);
+    }
+
     private async void StartWebViewAutomation()
     {
         try
         {
             _automationStarted = false;
+            _failureAttemptsForCurrentFriend = 0;
+            _disabledUsernames.Clear();
+            ResetDirectNavigationState();
 
             _currentFriendIndex = 0;
-            var isTargetedRetry = _targetFriendIds is { Count: > 0 };
+            var isTargetedRetry = _isAdHocDirectRun || _targetFriendIds is { Count: > 0 };
             _runResult = new StreakRunResult { IsTargetedRetry = isTargetedRetry };
             _cooldownSkippedCount = 0;
             ClearLogs();
 
             _friendsToProcess = new List<FriendConfig>();
 
-            var allEnabled = _settingsService?.GetEnabledFriends() ?? new List<FriendConfig>();
-            if (isTargetedRetry)
+            if (_isAdHocDirectRun)
             {
-                allEnabled = allEnabled
-                    .Where(friend => _targetFriendIds!.Contains(friend.Id))
-                    .ToList();
-                AppLog("SYSTEM", "-", $"Targeted retry requested for {_targetFriendIds!.Count} IDs; {allEnabled.Count} enabled targets matched");
-            }
-            var today = DateTime.Now.Date;
-
-            foreach (var friend in allEnabled)
-            {
-                if (!isTargetedRetry &&
-                    friend.LastMessageSent.HasValue &&
-                    friend.LastMessageSent.Value.Date == today)
+                if (!DirectMessagePolicy.TryNormalizeUsername(_adHocDirectUsernameRaw, out var normalizedDirect, out _))
                 {
-                    _cooldownSkippedCount++;
-                    AppLog("SKIP", $"@{friend.Username}",
-                        $"Already messaged today at {friend.LastMessageSent.Value:HH:mm}");
+                    AppLog("SYSTEM", "-", "Invalid direct username supplied");
+                    CompleteService(false, "Invalid username");
+                    return;
+                }
+
+                var savedFriends = _settingsService?.GetFriendsList() ?? new List<FriendConfig>();
+                var existingFriend = savedFriends.FirstOrDefault(f =>
+                    !f.IsGroup && DirectMessagePolicy.IsSameTarget(f.Username, normalizedDirect));
+
+                if (existingFriend != null)
+                {
+                    _friendsToProcess.Add(existingFriend);
+                    AppLog("SYSTEM", $"@{existingFriend.Username}", "Ad-hoc direct run matched saved friend (cooldown skipped, IsEnabled untouched)");
                 }
                 else
                 {
-                    _friendsToProcess.Add(friend);
+                    _friendsToProcess.Add(new FriendConfig
+                    {
+                        Id = DirectMessagePolicy.BuildDirectFriendId(normalizedDirect),
+                        Username = normalizedDirect,
+                        DisplayName = normalizedDirect,
+                        IsEnabled = true,
+                        IsGroup = false
+                    });
+                    AppLog("SYSTEM", $"@{normalizedDirect}", "Ad-hoc direct run using ephemeral target (not added to saved friends)");
                 }
             }
+            else
+            {
+                var allEnabled = _settingsService?.GetEnabledFriends() ?? new List<FriendConfig>();
+                if (isTargetedRetry)
+                {
+                    allEnabled = allEnabled
+                        .Where(friend => _targetFriendIds!.Contains(friend.Id))
+                        .ToList();
+                    AppLog("SYSTEM", "-", $"Targeted retry requested for {_targetFriendIds!.Count} IDs; {allEnabled.Count} enabled targets matched");
+                }
+                var today = DateTime.Now.Date;
 
-            ApplyChatPriority(_friendsToProcess);
+                foreach (var friend in allEnabled)
+                {
+                    if (!isTargetedRetry &&
+                        friend.LastMessageSent.HasValue &&
+                        friend.LastMessageSent.Value.Date == today)
+                    {
+                        _cooldownSkippedCount++;
+                        AppLog("SKIP", $"@{friend.Username}",
+                            $"Already messaged today at {friend.LastMessageSent.Value:HH:mm}");
+                    }
+                    else
+                    {
+                        _friendsToProcess.Add(friend);
+                    }
+                }
+
+                ApplyChatPriority(_friendsToProcess);
+            }
 
             // Initialize randomized message pool if user opted in.
             if (_settingsService?.GetRandomizeNormalMessages() == true)
@@ -368,12 +564,17 @@ public class StreakService : Service
             var loginUa = sessionService.GetLoginUserAgent()
                 ?? "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
+            var firstTargetDirect = ShouldUseDirectForFriend(_friendsToProcess[0]);
+
             // WebView must be created on a thread with a Looper. Some OEM builds
             // (HyperOS) crash or refuse navigation when it is constructed off the UI thread.
             _mainHandler!.Post(() =>
             {
                 try
                 {
+                    if (_isCancelRequested || !_isRunning)
+                        return;
+
                     _webView = new WebView(this);
                     _webView.ResumeTimers();
                     _webView.Settings.JavaScriptEnabled = true;
@@ -403,22 +604,37 @@ public class StreakService : Service
 
                     _webView.SetWebViewClient(new StreakWebViewClient(this));
                     _webView.AddJavascriptInterface(new StreakJsInterface(this), "StreakApp");
-                    _webView.LoadUrl("https://www.tiktok.com/messages?lang=en");
 
-                    _mainHandler.PostDelayed(() =>
+                    if (firstTargetDirect)
                     {
-                        if (!(_webView?.Url ?? "").Contains("tiktok.com/messages"))
+                        StartDirectNavigationForCurrentFriend();
+                    }
+                    else
+                    {
+                        int initialToken = AdvanceNavigationToken();
+                        _webView.LoadUrl("https://www.tiktok.com/messages?lang=en");
+
+                        PostDelayedWithToken(initialToken, 5000, () =>
                         {
-                            _webView?.LoadUrl("https://www.tiktok.com/messages?lang=en");
-                            _mainHandler.PostDelayed(() =>
+                            if (_useDirectForCurrentTarget)
+                                return;
+
+                            if (!(_webView?.Url ?? "").Contains("tiktok.com/messages"))
                             {
-                                if (!(_webView?.Url ?? "").Contains("tiktok.com/messages"))
+                                _webView?.LoadUrl("https://www.tiktok.com/messages?lang=en");
+                                PostDelayedWithToken(initialToken, 5000, () =>
                                 {
-                                    CompleteService(false, "Could not navigate to tiktok.com/messages");
-                                }
-                            }, 5000);
-                        }
-                    }, 5000);
+                                    if (_useDirectForCurrentTarget)
+                                        return;
+
+                                    if (!(_webView?.Url ?? "").Contains("tiktok.com/messages"))
+                                    {
+                                        CompleteService(false, "Could not navigate to tiktok.com/messages");
+                                    }
+                                });
+                            }
+                        });
+                    }
                 }
                 catch (Exception ex)
                 {
@@ -442,8 +658,163 @@ public class StreakService : Service
         });
     }
 
+    internal void OnVisitedHistoryUpdated(string url)
+    {
+        if (_isCancelRequested || !_isRunning)
+            return;
+
+        if (_useDirectForCurrentTarget && _directPhase == DirectNavigationPhase.AwaitingChat)
+        {
+            TryTransitionAwaitingChatToSending(url, "DoUpdateVisitedHistory");
+        }
+    }
+
+    private void TryTransitionAwaitingChatToSending(string url, string source)
+    {
+        if (_isCancelRequested || !_isRunning || !_useDirectForCurrentTarget)
+            return;
+
+        if (_directPhase != DirectNavigationPhase.AwaitingChat)
+            return;
+
+        if (!DirectMessagePolicy.IsMessagesUrl(url))
+            return;
+
+        var friend = GetCurrentFriend();
+        if (friend == null)
+            return;
+
+        int token = AdvanceNavigationToken();
+        _directPhase = DirectNavigationPhase.SendingInChat;
+        AppLog("DIRECT", $"@{friend.Username}", $"Messages page reached via {source}: {url}");
+        UpdateNotification($"{_currentFriendIndex + 1}/{_friendsToProcess?.Count ?? 1} \u2014 Opening chat: @{friend.Username}",
+            _currentFriendIndex, _friendsToProcess?.Count ?? 1);
+
+        PostDelayedWithToken(token, ChatSpaSettleDelayMs, () =>
+        {
+            if (_directPhase != DirectNavigationPhase.SendingInChat)
+                return;
+
+            var current = GetCurrentFriend();
+            if (current == null)
+                return;
+
+            var message = GetNextMessageText();
+            _allowSendRetries = true;
+            ScheduleDirectTimeout(token, ChatJsTimeoutMs, DirectMessagePolicy.ErrorDirectChatTimeout);
+            var js = GetFriendMessageScript(current.Username, message, false, true, "chat");
+            AppLog("DIRECT", $"@{current.Username}", "Injecting direct chat verification & send script");
+            _webView?.EvaluateJavascript(js, null);
+        });
+    }
+
+    internal void OnDirectStatus(string username, string status, string detail)
+    {
+        if (_isCancelRequested || !_isRunning || !_useDirectForCurrentTarget)
+            return;
+
+        if (_directPhase != DirectNavigationPhase.LoadingProfile)
+            return;
+
+        var friend = GetCurrentFriend();
+        if (friend == null)
+            return;
+
+        if (!DirectMessagePolicy.IsSameTarget(friend.Username, username))
+        {
+            AppLog("WARN", $"@{username}", $"Ignoring onDirectStatus for unexpected target (expected @{friend.Username})");
+            return;
+        }
+
+        if (string.Equals(status, "opening_chat", StringComparison.OrdinalIgnoreCase))
+        {
+            int token = AdvanceNavigationToken();
+            _directPhase = DirectNavigationPhase.AwaitingChat;
+            AppLog("DIRECT", $"@{friend.Username}", "Profile Message button triggered — awaiting chat navigation");
+            ScheduleDirectTimeout(token, ChatPageLoadTimeoutMs, DirectMessagePolicy.ErrorDirectChatTimeout);
+        }
+    }
+
+    private static bool IsLoginUrl(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url) || !Uri.TryCreate(url.Trim(), UriKind.Absolute, out var uri))
+            return false;
+
+        if (!uri.Scheme.Equals("http", StringComparison.OrdinalIgnoreCase) &&
+            !uri.Scheme.Equals("https", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        var path = uri.AbsolutePath;
+        return path.Equals("/login", StringComparison.OrdinalIgnoreCase) ||
+               path.StartsWith("/login/", StringComparison.OrdinalIgnoreCase);
+    }
+
     internal void OnPageLoaded(string url)
     {
+        if (_isCancelRequested || !_isRunning)
+            return;
+
+        if (IsLoginUrl(url))
+        {
+            AppLog("NAVIGATION", "-", "TikTok login required");
+            AdvanceNavigationToken();
+            // User needs to login
+            CompleteService(false, "TikTok login required. Please login via the app first.");
+            return;
+        }
+
+        if (_useDirectForCurrentTarget)
+        {
+            var friend = GetCurrentFriend();
+            if (friend == null)
+                return;
+
+            if (_directPhase == DirectNavigationPhase.LoadingProfile)
+            {
+                if (!_profileScriptInjected && DirectMessagePolicy.IsProfileUrlForUser(url, friend.Username))
+                {
+                    _profileScriptInjected = true;
+                    int token = AdvanceNavigationToken();
+                    AppLog("DIRECT", $"@{friend.Username}", $"Profile page loaded: {url}");
+
+                    PostDelayedWithToken(token, 1000, () =>
+                    {
+                        if (_directPhase != DirectNavigationPhase.LoadingProfile)
+                            return;
+
+                        var current = GetCurrentFriend();
+                        if (current == null)
+                            return;
+
+                        ScheduleDirectTimeout(token, ProfileJsTimeoutMs, DirectMessagePolicy.ErrorProfileLoadTimeout);
+                        var js = GetFriendMessageScript(current.Username, string.Empty, false, true, "profile");
+                        AppLog("DIRECT", $"@{current.Username}", "Injecting profile Message-button script");
+                        _webView?.EvaluateJavascript(js, null);
+                    });
+                }
+                return;
+            }
+
+            if (_directPhase == DirectNavigationPhase.AwaitingChat)
+            {
+                TryTransitionAwaitingChatToSending(url, "OnPageFinished");
+            }
+            return;
+        }
+
+        if (_awaitingMessagesForGroup && DirectMessagePolicy.IsMessagesUrl(url))
+        {
+            _awaitingMessagesForGroup = false;
+            _automationStarted = true;
+            int token = AdvanceNavigationToken();
+            UpdateNotification(L.T("Connecting_to_TikTok"));
+            AppLog("NAVIGATION", "-", "Messages page ready for group chat");
+            PostDelayedWithToken(token, ChatSpaSettleDelayMs, SendCurrentFriendMessage);
+            return;
+        }
+
         // Check if we're on the messages page
         if (url.Contains("tiktok.com/messages"))
         {
@@ -454,14 +825,9 @@ public class StreakService : Service
 
             UpdateNotification(L.T("Connecting_to_TikTok"));
             AppLog("NAVIGATION", "-", "Messages page ready");
+            int token = _currentNavigationToken;
             // Wait a bit for the page to fully render, then start automation
-            _mainHandler?.PostDelayed(ProcessNextFriend, 3000);
-        }
-        else if (url.Contains("login"))
-        {
-            AppLog("NAVIGATION", "-", "TikTok login required");
-            // User needs to login
-            CompleteService(false, "TikTok login required. Please login via the app first.");
+            PostDelayedWithToken(token, 3000, ProcessNextFriend);
         }
     }
 
@@ -490,6 +856,48 @@ public class StreakService : Service
 
         var friend = _friendsToProcess[_currentFriendIndex];
 
+        if (ShouldUseDirectForFriend(friend))
+        {
+            AppLog("PROCESS", $"@{friend.Username}", "Starting direct profile messaging");
+            StartDirectNavigationForCurrentFriend();
+            return;
+        }
+
+        if (_wasOnDirectTarget || _useDirectForCurrentTarget)
+        {
+            _wasOnDirectTarget = false;
+            _useDirectForCurrentTarget = false;
+            _directPhase = DirectNavigationPhase.None;
+            _profileScriptInjected = false;
+            _awaitingMessagesForGroup = true;
+
+            var logTargetGroup = friend.IsGroup ? $"Group: {friend.DisplayName}" : $"@{friend.Username}";
+            AppLog("PROCESS", logTargetGroup, "Returning to /messages for inbox-based messaging");
+            UpdateNotification($"{_currentFriendIndex + 1}/{_friendsToProcess.Count} \u2014 Processing: {logTargetGroup}",
+                _currentFriendIndex, _friendsToProcess.Count);
+
+            int token = AdvanceNavigationToken();
+            const string messagesUrl = "https://www.tiktok.com/messages?lang=en";
+            _webView?.LoadUrl(messagesUrl);
+
+            PostDelayedWithToken(token, 5000, () =>
+            {
+                if (_awaitingMessagesForGroup && !DirectMessagePolicy.IsMessagesUrl(_webView?.Url))
+                {
+                    AppLog("NAVIGATION", "-", "Retrying /messages navigation for group chat");
+                    _webView?.LoadUrl(messagesUrl);
+                    PostDelayedWithToken(token, 5000, () =>
+                    {
+                        if (_awaitingMessagesForGroup && !DirectMessagePolicy.IsMessagesUrl(_webView?.Url))
+                        {
+                            CompleteService(false, "Could not navigate to tiktok.com/messages");
+                        }
+                    });
+                }
+            });
+            return;
+        }
+
         var logTarget = friend.IsGroup ? $"Group: {friend.DisplayName}" : $"@{friend.Username}";
         AppLog("PROCESS", logTarget, "Starting regular messaging");
 
@@ -501,23 +909,7 @@ public class StreakService : Service
         if (_isCancelRequested) return;
 
         var friend = _friendsToProcess![_currentFriendIndex];
-        string message;
-
-        if (_shuffledNormalMessages != null && _shuffledNormalMessages.Count > 0)
-        {
-            message = _shuffledNormalMessages[_normalMessageIndex % _shuffledNormalMessages.Count];
-            _normalMessageIndex++;
-            // Reshuffle when pool is exhausted so the same per-run sequence is not repeated.
-            if (_normalMessageIndex >= _shuffledNormalMessages.Count)
-            {
-                ShuffleList(_shuffledNormalMessages);
-                _normalMessageIndex = 0;
-            }
-        }
-        else
-        {
-            message = _settingsService?.GetMessageText() ?? SettingsService.DefaultMessage;
-        }
+        var message = GetNextMessageText();
 
         var displayLabel = friend.IsGroup ? friend.DisplayName : $"@{friend.Username}";
         UpdateNotification($"{_currentFriendIndex + 1}/{_friendsToProcess.Count} \u2014 Processing: {displayLabel}",
@@ -540,7 +932,8 @@ public class StreakService : Service
             });
             AppLog("FAIL", "-", error);
             _currentFriendIndex++;
-            _mainHandler?.PostDelayed(ProcessNextFriend, 1000);
+            int nextToken = AdvanceNavigationToken();
+            PostDelayedWithToken(nextToken, 1000, ProcessNextFriend);
             return;
         }
 
@@ -576,18 +969,25 @@ public class StreakService : Service
         AppLog("SYSTEM", "-", $"Chat priority applied: {priority}");
     }
 
-    private string GetFriendMessageScript(string target, string message, bool isGroup)
+    private string GetFriendMessageScript(string target, string message, bool isGroup, bool directMode = false, string directPhase = "")
     {
-        // Escape special characters for JavaScript string literals
-        target ??= string.Empty;
-        message ??= string.Empty;
-        var escapedTarget = target.Replace("\\", "\\\\").Replace("'", "\\'").Replace("\"", "\\\"");
-        var escapedMessage = message.Replace("\\", "\\\\").Replace("'", "\\'").Replace("\"", "\\\"").Replace("\n", "\\n");
+        // Escape special characters for JavaScript string literals and substitute in a single pass
+        // so values (e.g. a group name containing "[Message]") are never rescanned as placeholders.
+        var escapedTarget = DirectMessagePolicy.EscapeJsString(target);
+        var escapedMessage = DirectMessagePolicy.EscapeJsString(message);
+        var escapedPhase = DirectMessagePolicy.EscapeJsString(directPhase);
+        var directModeLiteral = directMode ? "true" : "false";
+        var isGroupLiteral = isGroup ? "true" : "false";
 
-        var automationScript = this._baseScript.Replace("[UserName]", escapedTarget);
-        automationScript = automationScript.Replace("[Message]", escapedMessage);
-        automationScript = automationScript.Replace("[IsGroup]", isGroup ? "true" : "false");
-        return automationScript;
+        return ScriptPlaceholderRegex.Replace(this._baseScript, match => match.Groups[1].Value switch
+        {
+            "DirectMode" => directModeLiteral,
+            "DirectPhase" => escapedPhase,
+            "IsGroup" => isGroupLiteral,
+            "UserName" => escapedTarget,
+            "Message" => escapedMessage,
+            _ => match.Value
+        });
     }
 
     internal void OnMessageResult(string username, bool success, string error)
@@ -597,12 +997,62 @@ public class StreakService : Service
 
         // The JS callback reports the target it was given: a username for DMs, or the
         // display name for groups (groups have no @handle on TikTok).
-        var friend = _friendsToProcess.FirstOrDefault(f =>
-            (f.IsGroup && f.DisplayName.Equals(username, StringComparison.OrdinalIgnoreCase)) ||
-            (!f.IsGroup && f.Username.Equals(username, StringComparison.OrdinalIgnoreCase)));
+        FriendConfig? friend;
+        if (_useDirectForCurrentTarget)
+        {
+            var current = GetCurrentFriend();
+            friend = current != null && !current.IsGroup &&
+                (current.Username.Equals(username, StringComparison.OrdinalIgnoreCase) ||
+                 DirectMessagePolicy.IsSameTarget(current.Username, username))
+                ? current
+                : null;
+        }
+        else
+        {
+            friend = _friendsToProcess.FirstOrDefault(f =>
+                (f.IsGroup && f.DisplayName.Equals(username, StringComparison.OrdinalIgnoreCase)) ||
+                (!f.IsGroup && f.Username.Equals(username, StringComparison.OrdinalIgnoreCase)));
+        }
 
         if (friend == null)
         {
+            if (_useDirectForCurrentTarget)
+            {
+                const string mismatchError = "Max retries exceeded for unmatched callback target";
+                var currentFriend = GetCurrentFriend();
+                if (currentFriend == null) return;
+
+                _failureAttemptsForCurrentFriend++;
+                int token = AdvanceNavigationToken();
+                _directPhase = DirectNavigationPhase.None;
+
+                if (_allowSendRetries && DirectMessagePolicy.ShouldRetryDirectAttempt(_failureAttemptsForCurrentFriend, mismatchError))
+                {
+                    AppLog("WARN", $"@{username}",
+                        "Direct target from JS callback did not match current target. Reloading profile to retry...");
+                    PostDelayedWithToken(token, 3000, StartDirectNavigationForCurrentFriend);
+                }
+                else
+                {
+                    currentFriend.FailureCount++;
+                    currentFriend.ConsecutiveFailures++;
+                    _settingsService.UpdateFriend(currentFriend);
+                    _runResult?.FriendResults.Add(new FriendMessageResult
+                    {
+                        FriendId = currentFriend.Id,
+                        Username = currentFriend.Username,
+                        Success = false,
+                        ErrorMessage = mismatchError
+                    });
+                    AppLog("FAIL", $"@{username}", mismatchError);
+                    _failureAttemptsForCurrentFriend = 0;
+                    _useDirectForCurrentTarget = false;
+                    _currentFriendIndex++;
+                    PostDelayedWithToken(token, 3000, ProcessNextFriend);
+                }
+                return;
+            }
+
             // Target reported by JS doesn't match any friend/group in the list. This can happen
             // when TikTok returns a different casing/format. Retry the current friend
             // a few times rather than silently advancing past it.
@@ -635,10 +1085,51 @@ public class StreakService : Service
             return;
         }
 
-        var label = friend.IsGroup ? $"Group: {friend.DisplayName}" : $"@{username}";
+        var isDirectTarget = _useDirectForCurrentTarget;
+        if (isDirectTarget)
+        {
+            AdvanceNavigationToken();
+            _directPhase = DirectNavigationPhase.None;
+        }
+
+        var label = friend.IsGroup ? $"Group: {friend.DisplayName}" : $"@{friend.Username}";
         if (!success)
         {
             _failureAttemptsForCurrentFriend++;
+            if (isDirectTarget)
+            {
+                if (_allowSendRetries && DirectMessagePolicy.ShouldRetryDirectAttempt(_failureAttemptsForCurrentFriend, error))
+                {
+                    int retryToken = AdvanceNavigationToken();
+                    AppLog("RETRY", label,
+                        $"Direct attempt {_failureAttemptsForCurrentFriend}/{DirectMessagePolicy.MaxDirectAttempts}: {error}");
+                    PostDelayedWithToken(retryToken, 3000, StartDirectNavigationForCurrentFriend);
+                    return;
+                }
+
+                friend.FailureCount++;
+                friend.ConsecutiveFailures++;
+                AppLog("FAIL", label, error);
+                // Direct-mode errors never auto-disable saved friends.
+                _settingsService.UpdateFriend(friend);
+
+                _runResult?.FriendResults.Add(new FriendMessageResult
+                {
+                    FriendId = friend.Id,
+                    Username = friend.Username,
+                    Success = false,
+                    ErrorMessage = error
+                });
+
+                _failureAttemptsForCurrentFriend = 0;
+                _useDirectForCurrentTarget = false;
+                _currentFriendIndex++;
+                UpdateNotification(L.F("S_0_1_Failed_2", _currentFriendIndex, _friendsToProcess.Count, label), _currentFriendIndex, _friendsToProcess.Count);
+                int nextToken = AdvanceNavigationToken();
+                PostDelayedWithToken(nextToken, 3000, ProcessNextFriend);
+                return;
+            }
+
             if (_allowSendRetries && _failureAttemptsForCurrentFriend < MaxSendAttemptsPerFriend)
             {
                 AppLog("RETRY", label,
@@ -685,12 +1176,12 @@ public class StreakService : Service
         _runResult?.FriendResults.Add(new FriendMessageResult
         {
             FriendId = friend.Id,
-            Username = username,
+            Username = friend.IsGroup ? username : friend.Username,
             Success = true,
             ErrorMessage = null
         });
 
-        AdvanceToNextFriend(username);
+        AdvanceToNextFriend(friend.IsGroup ? username : friend.Username);
     }
 
     private void AdvanceToNextFriend(string username)
@@ -699,6 +1190,8 @@ public class StreakService : Service
             ? _friendsToProcess[_currentFriendIndex] : null;
         var sentLabel = prevFriend?.IsGroup == true ? prevFriend.DisplayName : $"@{username}";
 
+        _directPhase = DirectNavigationPhase.None;
+        _useDirectForCurrentTarget = false;
         _currentFriendIndex++;
         _failureAttemptsForCurrentFriend = 0;
         var completedCount = _currentFriendIndex;
@@ -706,13 +1199,20 @@ public class StreakService : Service
         var resultText = L.F("S_0_1_Sent_to_2", completedCount, totalCount, sentLabel);
         UpdateNotification(resultText, completedCount, totalCount);
 
+        int token = AdvanceNavigationToken();
         if (_currentFriendIndex < totalCount)
         {
-            AppLog("NAVIGATION", "-", "Next friend — injecting without reloading /messages");
-            _mainHandler?.PostDelayed(ProcessNextFriend, 3000);
+            var nextFriend = _friendsToProcess![_currentFriendIndex];
+            if (ShouldUseDirectForFriend(nextFriend))
+                AppLog("NAVIGATION", "-", "Next friend — navigating directly to profile");
+            else if (_wasOnDirectTarget)
+                AppLog("NAVIGATION", "-", "Next target — returning to /messages for group/inbox");
+            else
+                AppLog("NAVIGATION", "-", "Next friend — injecting without reloading /messages");
+            PostDelayedWithToken(token, 3000, ProcessNextFriend);
         }
         else
-            _mainHandler?.PostDelayed(ProcessNextFriend, 1000);
+            PostDelayedWithToken(token, 1000, ProcessNextFriend);
     }
 
     private PendingIntent CreateMainActivityPendingIntent()
@@ -726,6 +1226,8 @@ public class StreakService : Service
     {
         try
         {
+            ResetDirectNavigationState();
+
             if (_runResult != null && _settingsService != null)
             {
                 _runResult.Success = false;
@@ -733,22 +1235,32 @@ public class StreakService : Service
                 _settingsService.AddRunResult(_runResult);
             }
 
-            var attempt = StreakScheduler.TryScheduleRetryOrGiveUp(this, SettingsService.FailureReasonNoNetwork);
-            var max = SettingsService.MaxRetriesPerDay;
-
             string title;
             string body;
-            if (attempt > 0)
+            if (_isAdHocDirectRun)
             {
+                AppLog("SYSTEM", "-", "Ad-hoc direct run skipped: no network (schedule/retry budget untouched)");
                 title = L.T("TikTok_Streak_Saver_offline");
-                body = L.F("No_Wi_Fi_or_mobile", attempt, max);
-                UpdateNotification(L.F("No_Wi_Fi_or_mobile_2", attempt, max));
+                body = L.F("Stopped_0", "No Wi-Fi or mobile data");
+                UpdateNotification(body);
             }
             else
             {
-                title = L.T("TikTok_Streak_Saver_gave_up");
-                body = L.F("No_Wi_Fi_or_mobile_3", max);
-                UpdateNotification(L.F("No_Wi_Fi_or_mobile_4", max));
+                var attempt = StreakScheduler.TryScheduleRetryOrGiveUp(this, SettingsService.FailureReasonNoNetwork);
+                var max = SettingsService.MaxRetriesPerDay;
+
+                if (attempt > 0)
+                {
+                    title = L.T("TikTok_Streak_Saver_offline");
+                    body = L.F("No_Wi_Fi_or_mobile", attempt, max);
+                    UpdateNotification(L.F("No_Wi_Fi_or_mobile_2", attempt, max));
+                }
+                else
+                {
+                    title = L.T("TikTok_Streak_Saver_gave_up");
+                    body = L.F("No_Wi_Fi_or_mobile_3", max);
+                    UpdateNotification(L.F("No_Wi_Fi_or_mobile_4", max));
+                }
             }
 
             var finalNotification = new NotificationCompat.Builder(this, StatusChannelId)
@@ -766,6 +1278,7 @@ public class StreakService : Service
         }
         finally
         {
+            ResetDirectNavigationState();
             lock (_runLock)
             {
                 _isRunning = false;
@@ -781,6 +1294,8 @@ public class StreakService : Service
     {
         try
         {
+            ResetDirectNavigationState();
+
             // Update run result
             if (_runResult != null && _settingsService != null)
             {
@@ -788,7 +1303,10 @@ public class StreakService : Service
                 _runResult.ErrorMessage = success ? null : message;
                 _runResult.Duration = DateTime.Now - _runResult.RunTime;
                 _settingsService.AddRunResult(_runResult);
-                _settingsService.SetLastRunTime(DateTime.Now);
+                if (!_isAdHocDirectRun)
+                {
+                    _settingsService.SetLastRunTime(DateTime.Now);
+                }
             }
 
             // Show completion notification
@@ -838,10 +1356,10 @@ public class StreakService : Service
             var notificationManager = (NotificationManager?)GetSystemService(NotificationService);
             notificationManager?.Notify(NotificationId + 1, finalNotification);
 
-            // Re-arm the scheduler if scheduling is enabled. Either:
+            // Re-arm the scheduler if scheduling is enabled (skip for ad-hoc direct runs). Either:
             //   - everything succeeded → normal next-run slot, retry counter reset
             //   - anything failed → 1-hour retry (up to MaxRetriesPerDay), then normal slot
-            if (_settingsService?.IsScheduled() == true)
+            if (!_isAdHocDirectRun && _settingsService?.IsScheduled() == true)
             {
                 bool allSucceeded = success
                     && (_runResult?.FriendResults.Count == 0
@@ -913,10 +1431,26 @@ public class StreakService : Service
             }
         }
 
+        public override void DoUpdateVisitedHistory(WebView? view, string? url, bool isReload)
+        {
+            base.DoUpdateVisitedHistory(view, url, isReload);
+            if (!string.IsNullOrEmpty(url))
+            {
+                _service.OnVisitedHistoryUpdated(url);
+            }
+        }
+
         public override bool ShouldOverrideUrlLoading(WebView? view, IWebResourceRequest? request)
         {
             if (request?.Url is not null)
             {
+                var scheme = (request.Url.Scheme ?? string.Empty).ToLowerInvariant();
+                if (scheme != "http" && scheme != "https")
+                {
+                    StreakService.AppLog("NAV-BLOCK", "-", $"Blocked non-http(s) navigation scheme: {scheme}");
+                    return true;
+                }
+
                 if ((request.Url.EncodedSchemeSpecificPart ?? "").StartsWith("//aweme"))
                 {
                     return true;
@@ -945,6 +1479,13 @@ public class StreakService : Service
         public void OnMessageSent(string username, bool success, string error)
         {
             _service._mainHandler?.Post(() => _service.OnMessageResult(username, success, error));
+        }
+
+        [JavascriptInterface]
+        [Export("onDirectStatus")]
+        public void OnDirectStatus(string username, string status, string detail)
+        {
+            _service._mainHandler?.Post(() => _service.OnDirectStatus(username, status, detail));
         }
 
         [JavascriptInterface]
