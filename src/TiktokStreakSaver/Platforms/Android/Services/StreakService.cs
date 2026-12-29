@@ -162,7 +162,8 @@ public class StreakService : Service
         // Start the WebView automation on main thread
         _mainHandler?.Post(StartWebViewAutomation);
 
-        return StartCommandResult.Sticky;
+        // A restarted service gets no intent and would send for real, so never restart a read-only run.
+        return _readOnly ? StartCommandResult.NotSticky : StartCommandResult.Sticky;
     }
 
     private void StartForegroundServiceImmediate()
