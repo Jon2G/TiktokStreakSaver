@@ -580,6 +580,24 @@
 
     // ── Chat Processing ──────────────────────────────────────────────────────
 
+    var reportReplyStatus = function () {
+        if (isGroup || typeof StreakApp === 'undefined' || typeof StreakApp.onReplyStatus !== 'function') return;
+        var items = document.querySelectorAll('[data-e2e="dm-new-chat-item"]');
+        var friendName = userName.toLowerCase();
+        var known = false;
+        var theirsLast = false;
+        for (var i = 0; i < items.length; i++) {
+            var avatar = items[i].querySelector('[data-e2e="chat-avatar"]');
+            var link = avatar && (avatar.closest('a[href*="/@"]') || avatar.querySelector('a[href*="/@"]'));
+            link = link || items[i].querySelector('a[href*="/@"]:not([href*="/video/"]):not([href*="/photo/"])');
+            if (!link) continue;
+            var sender = (link.getAttribute('href') || '').split('/@')[1].split(/[\/?#]/)[0].toLowerCase();
+            known = true;
+            theirsLast = sender === friendName;
+        }
+        if (known) StreakApp.onReplyStatus(userName, theirsLast);
+    };
+
     var sendMessageViaButton = function () {
         var preChatError = matchChatSendError(getChatAreaText());
         if (preChatError === 'Message blocked by TikTok privacy settings') {
@@ -592,6 +610,7 @@
 
         if (messageInput) {
             log('[CHAT] Found message input, typing...');
+            try { reportReplyStatus(); } catch (e) { log('[REPLY] ' + e.message); }
             typeMessage(messageInput, function () {
                 var pasted = normalizeComposerText(messageInput.textContent || '');
                 if (pasted.length === 0) {

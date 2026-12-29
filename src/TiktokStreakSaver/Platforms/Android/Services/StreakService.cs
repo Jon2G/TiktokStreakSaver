@@ -441,6 +441,7 @@ public class StreakService : Service
             _currentFriendIndex = 0;
             var isTargetedRetry = _targetFriendIds is { Count: > 0 };
             _runResult = new StreakRunResult { IsTargetedRetry = isTargetedRetry };
+            _noReplyIds.Clear();
             _cooldownSkippedCount = 0;
             ClearLogs();
 
@@ -1129,6 +1130,7 @@ public class StreakService : Service
 
         friend.SuccessCount++;
         friend.ConsecutiveFailures = 0;
+        friend.StreakDays = StreakInsights.NextStreakDays(friend.LastMessageSent, friend.StreakDays, DateTime.Now);
         friend.LastMessageSent = DateTime.Now;
         AppLog("SUCCESS", label, "Message sent");
 
@@ -1143,6 +1145,54 @@ public class StreakService : Service
         });
 
         AdvanceToNextFriend(friend.IsGroup ? username : friend.Username);
+    }
+
+    private readonly HashSet<string> _noReplyIds = new();
+
+    internal void OnReplyStatus(string username, bool replied)
+    {
+        var friend = _friendsToProcess?.FirstOrDefault(f =>
+            !f.IsGroup && f.Username.Equals(username, StringComparison.OrdinalIgnoreCase));
+        if (friend == null) return;
+
+        friend.FriendRepliedSinceLast = replied;
+        if (replied) _noReplyIds.Remove(friend.Id);
+        else _noReplyIds.Add(friend.Id);
+        _settingsService?.UpdateFriend(friend);
+    }
+
+    private void NotifyStreakRisks(NotificationManager? manager, IReadOnlyList<FriendMessageResult> failed)
+    {
+        var failedIds = failed.Select(r => r.FriendId).ToHashSet();
+        var friends = _friendsToProcess?.Where(f => !f.IsGroup).ToList() ?? new List<FriendConfig>();
+        for (int i = 0; i < friends.Count; i++)
+        {
+            var friend = friends[i];
+            var name = string.IsNullOrWhiteSpace(friend.DisplayName) ? friend.Username : friend.DisplayName;
+            if (failedIds.Contains(friend.Id))
+                manager?.Notify(2000 + i, BuildChatReminder(2000 + i, friend.Username,
+                    L.F("Send_failed_0", name), L.T("Send_failed_body")));
+            else if (_noReplyIds.Contains(friend.Id))
+                manager?.Notify(3000 + i, BuildChatReminder(3000 + i, friend.Username,
+                    L.F("No_reply_0", name), L.T("No_reply_body")));
+        }
+    }
+
+    private Notification BuildChatReminder(int requestCode, string username, string title, string text)
+    {
+        var open = new Intent(Intent.ActionView, global::Android.Net.Uri.Parse(StreakInsights.ProfileUrl(username)));
+        open.AddFlags(ActivityFlags.NewTask);
+        var pending = PendingIntent.GetActivity(this, requestCode, open,
+            PendingIntentFlags.UpdateCurrent | PendingIntentFlags.Immutable);
+
+        return new NotificationCompat.Builder(this, StatusChannelId)
+            .SetContentTitle(title)
+            .SetContentText(text)
+            .SetStyle(new NotificationCompat.BigTextStyle().BigText(text))
+            .SetSmallIcon(Resource.Drawable.ic_notification)
+            .SetContentIntent(pending)
+            .SetAutoCancel(true)
+            .Build()!;
     }
 
     private void AdvanceToNextFriend(string username)
@@ -1303,6 +1353,7 @@ public class StreakService : Service
 
             var notificationManager = (NotificationManager?)GetSystemService(NotificationService);
             notificationManager?.Notify(NotificationId + 1, finalNotification);
+            NotifyStreakRisks(notificationManager, failedResults);
 
             // Re-arm the scheduler if scheduling is enabled (skip for ad-hoc direct runs). Either:
             //   - everything succeeded → normal next-run slot, retry counter reset
@@ -1434,6 +1485,13 @@ public class StreakService : Service
         public void OnDirectStatus(string username, string status, string detail)
         {
             _service._mainHandler?.Post(() => _service.OnDirectStatus(username, status, detail));
+        }
+
+        [JavascriptInterface]
+        [Export("onReplyStatus")]
+        public void OnReplyStatus(string username, bool replied)
+        {
+            _service._mainHandler?.Post(() => _service.OnReplyStatus(username, replied));
         }
 
         [JavascriptInterface]

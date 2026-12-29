@@ -400,6 +400,14 @@ public partial class DashboardPage : ContentPage
         OverviewRemainingLabel.Text = remainingToday.ToString();
 
         OverviewProgressLabel.Text = progressText;
+        HeroLabel.Text = L.F("Hero_0_of_1", sentToday, currentEnabledFriends.Count);
+
+        var silent = currentEnabledFriends
+            .Where(f => !f.IsGroup && f.FriendRepliedSinceLast == false)
+            .Select(f => string.IsNullOrWhiteSpace(f.DisplayName) ? f.Username : f.DisplayName)
+            .ToList();
+        NoReplyCard.IsVisible = silent.Count > 0;
+        if (silent.Count > 0) NoReplyTitleLabel.Text = L.F("No_reply_0", string.Join(", ", silent));
         _normalProgressDrawable.Progress = progressFraction;
         _normalProgressDrawable.IsDarkTheme = Application.Current?.RequestedTheme == AppTheme.Dark;
         OverviewProgressGraphicsView.Invalidate();

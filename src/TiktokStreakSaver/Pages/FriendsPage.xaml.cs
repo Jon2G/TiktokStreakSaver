@@ -197,12 +197,18 @@ public partial class FriendsPage : ContentPage
             ColumnDefinitions = new ColumnDefinitionCollection
             {
                 new ColumnDefinition { Width = GridLength.Star },
-                new ColumnDefinition { Width = GridLength.Auto },
-                new ColumnDefinition { Width = GridLength.Auto },
                 new ColumnDefinition { Width = GridLength.Auto }
+            },
+            RowDefinitions = new RowDefinitionCollection
+            {
+                new RowDefinition { Height = GridLength.Auto },
+                new RowDefinition { Height = GridLength.Auto }
             },
             ColumnSpacing = 8
         };
+        var actions = new HorizontalStackLayout { Spacing = 4 };
+        Grid.SetRow(actions, 1);
+        Grid.SetColumnSpan(actions, 2);
 
         var infoStack = new VerticalStackLayout { Spacing = 3 };
         var displayName = string.IsNullOrEmpty(friend.DisplayName) ? friend.Username : friend.DisplayName;
@@ -240,7 +246,25 @@ public partial class FriendsPage : ContentPage
         });
         SemanticProperties.SetDescription(healthRow, healthText);
         infoStack.Children.Add(healthRow);
+
+        var insights = new List<string>();
+        var days = StreakInsights.CurrentStreakDays(friend.LastMessageSent, friend.StreakDays, DateTime.Now);
+        if (days > 0) insights.Add(days == 1 ? L.T("Day_sending") : L.F("Days_sending_0", days));
+        if (!friend.IsGroup && friend.FriendRepliedSinceLast.HasValue)
+            insights.Add(friend.FriendRepliedSinceLast.Value ? L.T("Replied") : L.T("No_reply_yet"));
+        if (insights.Count > 0)
+            infoStack.Children.Add(new Label { Text = string.Join(" · ", insights), FontSize = 12, TextColor = GetThemeColor("Gray400", "#8B8F96") });
+
         grid.Children.Add(infoStack);
+        grid.Children.Add(actions);
+
+        if (!friend.IsGroup)
+        {
+            var openButton = new Button { Text = L.T("Open_chat"), BackgroundColor = Colors.Transparent, FontSize = 12, Padding = new Thickness(0, 8, 16, 8), HeightRequest = 44 };
+            openButton.TextColor = GetThemeColor("Primary", "#FE2C55");
+            openButton.Clicked += async (s, e) => await Launcher.Default.OpenAsync(StreakInsights.ProfileUrl(friend.Username));
+            actions.Children.Add(openButton);
+        }
 
         var editButton = new Button { Text = L.T("Edit"), BackgroundColor = Colors.Transparent, FontSize = 12, Padding = new Thickness(8), HeightRequest = 44, VerticalOptions = LayoutOptions.Center, IsEnabled = !_lastIsRunning, Opacity = _lastIsRunning ? 0.6 : 1.0 };
         editButton.SetAppThemeColor(Button.TextColorProperty, GetThemeColor("Gray400"), GetThemeColor("Gray400"));
@@ -253,7 +277,7 @@ public partial class FriendsPage : ContentPage
             var newName = await DisplayPromptAsync(promptTitle, promptMessage, initialValue: friend.DisplayName ?? friend.Username);
             if (newName != null) { friend.DisplayName = newName; _settingsService.UpdateFriend(friend); LoadLists(); }
         };
-        Grid.SetColumn(editButton, 1); grid.Children.Add(editButton);
+        actions.Children.Add(editButton);
 
         var deleteButton = new Button { Text = L.T("Delete"), BackgroundColor = Colors.Transparent, FontSize = 12, Padding = new Thickness(8), HeightRequest = 44, VerticalOptions = LayoutOptions.Center, IsEnabled = !_lastIsRunning, Opacity = _lastIsRunning ? 0.6 : 1.0 };
         deleteButton.TextColor = GetThemeColor("DeleteColor", "#EE1D52");
@@ -263,13 +287,13 @@ public partial class FriendsPage : ContentPage
             var confirm = await DisplayAlert(L.T(L.T("Remove")), L.F("Remove_0_from_the_list", displayName), L.T("Remove"), L.T("Cancel"));
             if (confirm) { _settingsService.RemoveFriend(friend.Id); LoadLists(); }
         };
-        Grid.SetColumn(deleteButton, 2); grid.Children.Add(deleteButton);
+        actions.Children.Add(deleteButton);
 
         var toggleSwitch = new Switch { IsToggled = friend.IsEnabled, VerticalOptions = LayoutOptions.Center, IsEnabled = !_lastIsRunning, Opacity = _lastIsRunning ? 0.6 : 1.0 };
         toggleSwitch.SetAppThemeColor(Switch.ThumbColorProperty, GetThemeColor("White"), GetThemeColor("White"));
         toggleSwitch.SetAppThemeColor(Switch.OnColorProperty, GetThemeColor("Primary", "#FE2C55"), GetThemeColor("Primary", "#FE2C55"));
         toggleSwitch.Toggled += (s, e) => { friend.IsEnabled = e.Value; _settingsService.UpdateFriend(friend); };
-        Grid.SetColumn(toggleSwitch, 3); grid.Children.Add(toggleSwitch);
+        Grid.SetColumn(toggleSwitch, 1); grid.Children.Add(toggleSwitch);
 
         border.Content = grid;
         return border;

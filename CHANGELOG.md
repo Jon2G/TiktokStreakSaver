@@ -5,6 +5,17 @@ All notable changes to Streak Saver are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- Reminder when a friend had not replied by the last send (direct messages only), and when a message could not be sent; tapping it opens their TikTok profile.
+- Each friend shows how many days in a row the app has sent, and an **Open** button to their TikTok profile.
+
+### Changed
+
+- One UI style redesign: large centred headers, rounder cards and a new dashboard summary.
+
 ## [2.4.0] - 2026-12-28
 
 ### Added

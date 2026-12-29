@@ -378,4 +378,14 @@ Chemins vérifiés :
   <data name="Ahead_Of_Stable_Message" xml:space="preserve"><value>La version Canary installée est plus récente que la dernière version Stable. Vous pouvez attendre la prochaine version Stable égale ou supérieure, ou installer manuellement le dernier APK Stable depuis GitHub. Désinstaller d'abord pour revenir en arrière peut effacer les données locales.</value></data>
   <data name="View_Latest_Stable" xml:space="preserve"><value>Voir la dernière Stable</value></data>
   <data name="Canary_PreRelease_Badge" xml:space="preserve"><value>Préversion</value></data>
+  <data name="Hero_0_of_1" xml:space="preserve"><value>{0} séries sur {1}</value></data>
+  <data name="Day_sending" xml:space="preserve"><value>1 jour d'envoi</value></data>
+  <data name="Days_sending_0" xml:space="preserve"><value>{0} jours d'envoi</value></data>
+  <data name="Replied" xml:space="preserve"><value>a répondu</value></data>
+  <data name="No_reply_yet" xml:space="preserve"><value>sans réponse</value></data>
+  <data name="Open_chat" xml:space="preserve"><value>Ouvrir</value></data>
+  <data name="No_reply_0" xml:space="preserve"><value>{0} n'a pas répondu</value></data>
+  <data name="No_reply_body" xml:space="preserve"><value>Sans réponse au dernier envoi. La série exige des messages des deux.</value></data>
+  <data name="Send_failed_0" xml:space="preserve"><value>Envoi impossible à {0}</value></data>
+  <data name="Send_failed_body" xml:space="preserve"><value>Touchez pour ouvrir TikTok et l'envoyer vous-même.</value></data>
 </root>

@@ -32,6 +32,16 @@ public class FriendConfig
     public DateTime? LastMessageSent { get; set; }
 
     /// <summary>
+    /// Consecutive days this app has sent a message. Not TikTok's official streak count.
+    /// </summary>
+    public int StreakDays { get; set; }
+
+    /// <summary>
+    /// Whether the friend had written since our previous message, as seen at the last send. Null if unknown.
+    /// </summary>
+    public bool? FriendRepliedSinceLast { get; set; }
+
+    /// <summary>
     /// Number of successful messages sent
     /// </summary>
     public int SuccessCount { get; set; }

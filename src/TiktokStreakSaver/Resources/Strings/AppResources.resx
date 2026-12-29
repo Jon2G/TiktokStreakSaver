@@ -378,4 +378,14 @@ Checked paths:
   <data name="Ahead_Of_Stable_Message" xml:space="preserve"><value>Your installed Canary version is newer than the latest Stable release. You can wait for the next Stable release at or above this version, or manually install the latest Stable APK from GitHub. Uninstalling first to downgrade may clear local app data.</value></data>
   <data name="View_Latest_Stable" xml:space="preserve"><value>View latest Stable</value></data>
   <data name="Canary_PreRelease_Badge" xml:space="preserve"><value>Pre-release</value></data>
+  <data name="Hero_0_of_1" xml:space="preserve"><value>{0} of {1} streaks</value></data>
+  <data name="Day_sending" xml:space="preserve"><value>1 day sending</value></data>
+  <data name="Days_sending_0" xml:space="preserve"><value>{0} days sending</value></data>
+  <data name="Replied" xml:space="preserve"><value>replied</value></data>
+  <data name="No_reply_yet" xml:space="preserve"><value>no reply yet</value></data>
+  <data name="Open_chat" xml:space="preserve"><value>Open</value></data>
+  <data name="No_reply_0" xml:space="preserve"><value>{0} has not replied</value></data>
+  <data name="No_reply_body" xml:space="preserve"><value>No reply at the last send. A streak needs messages from both.</value></data>
+  <data name="Send_failed_0" xml:space="preserve"><value>Could not send to {0}</value></data>
+  <data name="Send_failed_body" xml:space="preserve"><value>Tap to open TikTok and send it yourself.</value></data>
 </root>

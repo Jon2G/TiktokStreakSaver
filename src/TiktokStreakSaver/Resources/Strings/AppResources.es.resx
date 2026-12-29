@@ -378,4 +378,14 @@ Rutas revisadas:
   <data name="Ahead_Of_Stable_Message" xml:space="preserve"><value>La versión Canary instalada es más reciente que la última versión Estable. Puedes esperar la próxima versión Estable igual o superior, o instalar manualmente el último APK Estable desde GitHub. Desinstalar antes para bajar de versión puede borrar los datos locales.</value></data>
   <data name="View_Latest_Stable" xml:space="preserve"><value>Ver última Estable</value></data>
   <data name="Canary_PreRelease_Badge" xml:space="preserve"><value>Prelanzamiento</value></data>
+  <data name="Hero_0_of_1" xml:space="preserve"><value>{0} de {1} rachas</value></data>
+  <data name="Day_sending" xml:space="preserve"><value>1 día enviando</value></data>
+  <data name="Days_sending_0" xml:space="preserve"><value>{0} días enviando</value></data>
+  <data name="Replied" xml:space="preserve"><value>respondió</value></data>
+  <data name="No_reply_yet" xml:space="preserve"><value>sin respuesta</value></data>
+  <data name="Open_chat" xml:space="preserve"><value>Abrir</value></data>
+  <data name="No_reply_0" xml:space="preserve"><value>{0} no ha respondido</value></data>
+  <data name="No_reply_body" xml:space="preserve"><value>Sin respuesta en el último envío. La racha necesita mensajes de ambos.</value></data>
+  <data name="Send_failed_0" xml:space="preserve"><value>No se pudo enviar a {0}</value></data>
+  <data name="Send_failed_body" xml:space="preserve"><value>Toca para abrir TikTok y enviarlo tú.</value></data>
 </root>
