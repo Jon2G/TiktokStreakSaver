@@ -204,7 +204,7 @@ public partial class FriendsPage : ContentPage
                 new RowDefinition { Height = GridLength.Auto },
                 new RowDefinition { Height = GridLength.Auto }
             },
-            ColumnSpacing = 8
+            ColumnSpacing = 24
         };
         var actions = new HorizontalStackLayout { Spacing = 4 };
         Grid.SetRow(actions, 1);
