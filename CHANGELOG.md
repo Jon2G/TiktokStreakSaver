@@ -10,6 +10,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 ### Added
 
 - TikTok flame per friend (level, lost or active, estimated days), read from the chat on each send.
+- **Update flames** button on Friends: opens each direct chat to read flames and pictures without sending anything.
 - Portuguese, German and Italian translations, including built-in streak messages.
 - Friend profile pictures, saved from the chat on each send.
 - Activity shows the message sent to each friend.
