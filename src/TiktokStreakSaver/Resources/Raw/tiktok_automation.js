@@ -681,6 +681,17 @@
         return hasTargetParam;
     };
 
+    var isSafePriority1Control = function (el) {
+        if (!el || (el.tagName || '').toUpperCase() !== 'A') {
+            return true;
+        }
+        var href = (el.getAttribute('href') || '').trim();
+        if (!href || href === '#') {
+            return true;
+        }
+        return !!parseTikTokMessagesUrl(href);
+    };
+
     var isUnsafeOrGenericLink = function (el) {
         if (!el || (el.tagName || '').toUpperCase() !== 'A') {
             return false;
@@ -703,6 +714,23 @@
         return (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
     };
 
+    var dumpProfileButtonDiagnostics = function () {
+        dumpDataE2eValues();
+        var controls = document.querySelectorAll('button, a[href*="/messages"]');
+        var labels = [];
+        for (var i = 0; i < controls.length && labels.length < 20; i++) {
+            var el = controls[i];
+            if (isInsideNavContainer(el) || !isElementVisible(el)) {
+                continue;
+            }
+            var text = normalizeButtonText(el).substring(0, 40);
+            var e2e = el.getAttribute('data-e2e') || '';
+            var href = el.getAttribute('href') || '';
+            labels.push(el.tagName + '[e2e=' + e2e + ',text="' + text + '",href=' + href.substring(0, 40) + ']');
+        }
+        log('[DIRECT-PROFILE] Visible controls (' + labels.length + '): ' + labels.join(' | '));
+    };
+
     var findProfileMessageButton = function () {
         var i;
         var j;
@@ -710,9 +738,9 @@
         var priority1 = document.querySelectorAll('[data-e2e="message-button"], [data-e2e*="message-btn"]');
         for (i = 0; i < priority1.length; i++) {
             el = priority1[i];
-            if (!isInsideNavContainer(el) && isElementVisible(el) && !isUnsafeOrGenericLink(el)) {
+            if (!isInsideNavContainer(el) && isElementVisible(el) && isSafePriority1Control(el)) {
                 log('[DIRECT] Found Message button via priority 1 selector');
-                return el;
+                return { el: el, allowGenericMessagesAnchor: true };
             }
         }
 
@@ -725,7 +753,7 @@
                     var parsedLink = parseTikTokMessagesUrl(el.getAttribute('href'));
                     if (hasDirectMessageTarget(parsedLink)) {
                         log('[DIRECT] Found Message link via priority 2 selector');
-                        return el;
+                        return { el: el, allowGenericMessagesAnchor: false };
                     }
                 }
             }
@@ -746,7 +774,7 @@
                     var text = normalizeButtonText(el);
                     if (allowedLabels.indexOf(text) !== -1) {
                         log('[DIRECT] Found Message control via priority 3 label: "' + text + '"');
-                        return el;
+                        return { el: el, allowGenericMessagesAnchor: false };
                     }
                 }
             }
@@ -812,19 +840,22 @@
         return '';
     };
 
-    var activateProfileMessageButton = function (btn) {
+    var activateProfileMessageButton = function (match) {
+        var btn = match.el;
+        var allowGenericMessagesAnchor = !!match.allowGenericMessagesAnchor;
         var isAnchor = ((btn.tagName || '').toUpperCase() === 'A');
         var rawHref = isAnchor ? (btn.getAttribute('href') || '').trim() : '';
         var hasRealHref = (isAnchor && rawHref.length > 0 && rawHref !== '#');
         var parsedHref = hasRealHref ? parseTikTokMessagesUrl(rawHref) : null;
-        if (hasRealHref && (!parsedHref || !hasDirectMessageTarget(parsedHref))) {
+        var hasTarget = hasDirectMessageTarget(parsedHref);
+        if (hasRealHref && (!parsedHref || (!hasTarget && !allowGenericMessagesAnchor))) {
             log('[DIRECT] SAFETY ABORT: Refusing unsafe or generic anchor href: ' + rawHref);
             return;
         }
         var isBlankTarget = (isAnchor && (btn.getAttribute('target') || '').toLowerCase() === '_blank');
         notifyDirectStatus('opening_chat', '');
         setTimeout(function () {
-            if (isBlankTarget && parsedHref) {
+            if (isBlankTarget && parsedHref && hasTarget) {
                 log('[DIRECT] Navigating in-place to target="_blank" messages URL: ' + parsedHref.href);
                 window.location.href = parsedHref.href;
             } else {
@@ -842,9 +873,9 @@
             setTimeout(function () {
                 var isFinal = (index === checkpoints.length - 1);
                 log('[DIRECT-PROFILE] Checkpoint ' + (targetMs / 1000) + 's for @' + userName);
-                var btn = findProfileMessageButton();
-                if (btn) {
-                    activateProfileMessageButton(btn);
+                var btnMatch = findProfileMessageButton();
+                if (btnMatch) {
+                    activateProfileMessageButton(btnMatch);
                     return;
                 }
                 var unavailableReason = detectProfileUnavailableReason(isFinal);
@@ -855,6 +886,7 @@
                 }
                 if (isFinal) {
                     log('[DIRECT-PROFILE] Message button not found after 10s');
+                    dumpProfileButtonDiagnostics();
                     reportError('Direct message button not found on profile');
                     return;
                 }

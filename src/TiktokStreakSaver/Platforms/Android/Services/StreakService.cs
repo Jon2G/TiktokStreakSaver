@@ -818,6 +818,12 @@ public class StreakService : Service
             return;
         }
 
+        if (!friend.IsGroup)
+        {
+            AppLog("WARN", $"@{friend.Username}",
+                "Username failed validation for direct navigation — falling back to /messages");
+        }
+
         if (_wasOnDirectTarget || _useDirectForCurrentTarget)
         {
             _wasOnDirectTarget = false;
