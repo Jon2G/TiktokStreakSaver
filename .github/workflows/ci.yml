@@ -48,9 +48,6 @@ jobs:
           dotnet-version: ${{ env.DOTNET_VERSION }}
           global-json-file: global.json
 
-      - name: Run unit tests
-        run: dotnet test src/TiktokStreakSaver.Tests/TiktokStreakSaver.Tests.csproj -c Release
-
       - name: Setup Java JDK
         uses: actions/setup-java@v4
         with:
@@ -59,6 +56,9 @@ jobs:
 
       - name: Restore workloads
         run: dotnet workload restore ${{ env.PROJECT_PATH }}
+
+      - name: Run unit tests
+        run: dotnet test src/TiktokStreakSaver.Tests/TiktokStreakSaver.Tests.csproj -c Release
 
       - name: Build
         run: dotnet build ${{ env.PROJECT_PATH }} -f net9.0-android -c Debug -p:SkipIosNativeBuild=true -p:TargetFrameworks=net9.0-android
