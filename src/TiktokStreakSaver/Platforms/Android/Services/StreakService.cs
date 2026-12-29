@@ -28,7 +28,6 @@ public class StreakService : Service
     private WebView? _webView;
     private Handler? _mainHandler;
     private SettingsService? _settingsService;
-    private DirectMessageSettings? _directMessageSettings;
     private List<FriendConfig>? _friendsToProcess;
     private int _currentFriendIndex;
     private StreakRunResult? _runResult;
@@ -49,9 +48,6 @@ public class StreakService : Service
     private bool _automationStarted = false;
 
     // ── Direct username navigation state ──
-    private bool _isAdHocDirectRun = false;
-    private string? _adHocDirectUsernameRaw;
-    private bool _directModeEnabled = false;
     private bool _useDirectForCurrentTarget = false;
     private bool _wasOnDirectTarget = false;
     private bool _awaitingMessagesForGroup = false;
@@ -118,7 +114,6 @@ public class StreakService : Service
 
         _mainHandler = new Handler(Looper.MainLooper!);
         _settingsService = new SettingsService();
-        _directMessageSettings = new DirectMessageSettings();
         AcquireWakeLock();
 
         // Start foreground IMMEDIATELY in OnCreate to avoid ANR
@@ -151,13 +146,9 @@ public class StreakService : Service
             _isRunning = true;
         }
 
-        var hasDirectExtra = intent?.HasExtra(StreakScheduler.ExtraDirectUsername) ?? false;
-        _isAdHocDirectRun = hasDirectExtra;
-        _adHocDirectUsernameRaw = hasDirectExtra ? intent?.GetStringExtra(StreakScheduler.ExtraDirectUsername) : null;
-        _directModeEnabled = _directMessageSettings?.GetDirectUsernameMode() ?? false;
         ResetDirectNavigationState();
 
-        var targetIds = hasDirectExtra ? null : intent?.GetStringExtra(StreakScheduler.ExtraTargetFriendIds);
+        var targetIds = intent?.GetStringExtra(StreakScheduler.ExtraTargetFriendIds);
         _targetFriendIds = string.IsNullOrWhiteSpace(targetIds)
             ? null
             : targetIds.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
@@ -167,8 +158,7 @@ public class StreakService : Service
         // Start the WebView automation on main thread
         _mainHandler?.Post(StartWebViewAutomation);
 
-        // Ad-hoc direct runs must not restart with a null intent (which would run the full friends list).
-        return _isAdHocDirectRun ? StartCommandResult.NotSticky : StartCommandResult.Sticky;
+        return StartCommandResult.Sticky;
     }
 
     private void StartForegroundServiceImmediate()
@@ -386,7 +376,7 @@ public class StreakService : Service
     }
 
     private bool ShouldUseDirectForFriend(FriendConfig friend) =>
-        _isAdHocDirectRun || DirectMessagePolicy.CanUseDirectNavigation(_directModeEnabled, friend.IsGroup, friend.Username);
+        DirectMessagePolicy.CanUseDirectNavigation(directModeEnabled: true, friend.IsGroup, friend.Username);
 
     private string GetNextMessageText()
     {
@@ -449,74 +439,39 @@ public class StreakService : Service
             ResetDirectNavigationState();
 
             _currentFriendIndex = 0;
-            var isTargetedRetry = _isAdHocDirectRun || _targetFriendIds is { Count: > 0 };
+            var isTargetedRetry = _targetFriendIds is { Count: > 0 };
             _runResult = new StreakRunResult { IsTargetedRetry = isTargetedRetry };
             _cooldownSkippedCount = 0;
             ClearLogs();
 
             _friendsToProcess = new List<FriendConfig>();
-
-            if (_isAdHocDirectRun)
+            var allEnabled = _settingsService?.GetEnabledFriends() ?? new List<FriendConfig>();
+            if (isTargetedRetry)
             {
-                if (!DirectMessagePolicy.TryNormalizeUsername(_adHocDirectUsernameRaw, out var normalizedDirect, out _))
-                {
-                    AppLog("SYSTEM", "-", "Invalid direct username supplied");
-                    CompleteService(false, "Invalid username");
-                    return;
-                }
+                allEnabled = allEnabled
+                    .Where(friend => _targetFriendIds!.Contains(friend.Id))
+                    .ToList();
+                AppLog("SYSTEM", "-", $"Targeted retry requested for {_targetFriendIds!.Count} IDs; {allEnabled.Count} enabled targets matched");
+            }
+            var today = DateTime.Now.Date;
 
-                var savedFriends = _settingsService?.GetFriendsList() ?? new List<FriendConfig>();
-                var existingFriend = savedFriends.FirstOrDefault(f =>
-                    !f.IsGroup && DirectMessagePolicy.IsSameTarget(f.Username, normalizedDirect));
-
-                if (existingFriend != null)
+            foreach (var friend in allEnabled)
+            {
+                if (!isTargetedRetry &&
+                    friend.LastMessageSent.HasValue &&
+                    friend.LastMessageSent.Value.Date == today)
                 {
-                    _friendsToProcess.Add(existingFriend);
-                    AppLog("SYSTEM", $"@{existingFriend.Username}", "Ad-hoc direct run matched saved friend (cooldown skipped, IsEnabled untouched)");
+                    _cooldownSkippedCount++;
+                    AppLog("SKIP", $"@{friend.Username}",
+                        $"Already messaged today at {friend.LastMessageSent.Value:HH:mm}");
                 }
                 else
                 {
-                    _friendsToProcess.Add(new FriendConfig
-                    {
-                        Id = DirectMessagePolicy.BuildDirectFriendId(normalizedDirect),
-                        Username = normalizedDirect,
-                        DisplayName = normalizedDirect,
-                        IsEnabled = true,
-                        IsGroup = false
-                    });
-                    AppLog("SYSTEM", $"@{normalizedDirect}", "Ad-hoc direct run using ephemeral target (not added to saved friends)");
+                    _friendsToProcess.Add(friend);
                 }
             }
-            else
-            {
-                var allEnabled = _settingsService?.GetEnabledFriends() ?? new List<FriendConfig>();
-                if (isTargetedRetry)
-                {
-                    allEnabled = allEnabled
-                        .Where(friend => _targetFriendIds!.Contains(friend.Id))
-                        .ToList();
-                    AppLog("SYSTEM", "-", $"Targeted retry requested for {_targetFriendIds!.Count} IDs; {allEnabled.Count} enabled targets matched");
-                }
-                var today = DateTime.Now.Date;
 
-                foreach (var friend in allEnabled)
-                {
-                    if (!isTargetedRetry &&
-                        friend.LastMessageSent.HasValue &&
-                        friend.LastMessageSent.Value.Date == today)
-                    {
-                        _cooldownSkippedCount++;
-                        AppLog("SKIP", $"@{friend.Username}",
-                            $"Already messaged today at {friend.LastMessageSent.Value:HH:mm}");
-                    }
-                    else
-                    {
-                        _friendsToProcess.Add(friend);
-                    }
-                }
-
-                ApplyChatPriority(_friendsToProcess);
-            }
+            ApplyChatPriority(_friendsToProcess);
 
             // Initialize randomized message pool if user opted in.
             if (_settingsService?.GetRandomizeNormalMessages() == true)
@@ -861,6 +816,12 @@ public class StreakService : Service
             AppLog("PROCESS", $"@{friend.Username}", "Starting direct profile messaging");
             StartDirectNavigationForCurrentFriend();
             return;
+        }
+
+        if (!friend.IsGroup)
+        {
+            AppLog("WARN", $"@{friend.Username}",
+                "Username failed validation for direct navigation — falling back to /messages");
         }
 
         if (_wasOnDirectTarget || _useDirectForCurrentTarget)
@@ -1237,30 +1198,20 @@ public class StreakService : Service
 
             string title;
             string body;
-            if (_isAdHocDirectRun)
+            var attempt = StreakScheduler.TryScheduleRetryOrGiveUp(this, SettingsService.FailureReasonNoNetwork);
+            var max = SettingsService.MaxRetriesPerDay;
+
+            if (attempt > 0)
             {
-                AppLog("SYSTEM", "-", "Ad-hoc direct run skipped: no network (schedule/retry budget untouched)");
                 title = L.T("TikTok_Streak_Saver_offline");
-                body = L.F("Stopped_0", "No Wi-Fi or mobile data");
-                UpdateNotification(body);
+                body = L.F("No_Wi_Fi_or_mobile", attempt, max);
+                UpdateNotification(L.F("No_Wi_Fi_or_mobile_2", attempt, max));
             }
             else
             {
-                var attempt = StreakScheduler.TryScheduleRetryOrGiveUp(this, SettingsService.FailureReasonNoNetwork);
-                var max = SettingsService.MaxRetriesPerDay;
-
-                if (attempt > 0)
-                {
-                    title = L.T("TikTok_Streak_Saver_offline");
-                    body = L.F("No_Wi_Fi_or_mobile", attempt, max);
-                    UpdateNotification(L.F("No_Wi_Fi_or_mobile_2", attempt, max));
-                }
-                else
-                {
-                    title = L.T("TikTok_Streak_Saver_gave_up");
-                    body = L.F("No_Wi_Fi_or_mobile_3", max);
-                    UpdateNotification(L.F("No_Wi_Fi_or_mobile_4", max));
-                }
+                title = L.T("TikTok_Streak_Saver_gave_up");
+                body = L.F("No_Wi_Fi_or_mobile_3", max);
+                UpdateNotification(L.F("No_Wi_Fi_or_mobile_4", max));
             }
 
             var finalNotification = new NotificationCompat.Builder(this, StatusChannelId)
@@ -1303,10 +1254,7 @@ public class StreakService : Service
                 _runResult.ErrorMessage = success ? null : message;
                 _runResult.Duration = DateTime.Now - _runResult.RunTime;
                 _settingsService.AddRunResult(_runResult);
-                if (!_isAdHocDirectRun)
-                {
-                    _settingsService.SetLastRunTime(DateTime.Now);
-                }
+                _settingsService.SetLastRunTime(DateTime.Now);
             }
 
             // Show completion notification
@@ -1359,7 +1307,7 @@ public class StreakService : Service
             // Re-arm the scheduler if scheduling is enabled (skip for ad-hoc direct runs). Either:
             //   - everything succeeded → normal next-run slot, retry counter reset
             //   - anything failed → 1-hour retry (up to MaxRetriesPerDay), then normal slot
-            if (!_isAdHocDirectRun && _settingsService?.IsScheduled() == true)
+            if (_settingsService?.IsScheduled() == true)
             {
                 bool allSucceeded = success
                     && (_runResult?.FriendResults.Count == 0
