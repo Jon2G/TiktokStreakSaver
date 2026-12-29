@@ -364,4 +364,18 @@ Rutas revisadas:
   <data name="Default_streak_message" xml:space="preserve"><value>¡Ey! ¡Que no se apague la racha! 🔥</value></data>
   <data name="Edit" xml:space="preserve"><value>Editar</value></data>
   <data name="Delete" xml:space="preserve"><value>Eliminar</value></data>
+  <data name="Update_Channel" xml:space="preserve"><value>Canal de actualizaciones</value></data>
+  <data name="Channel_Stable" xml:space="preserve"><value>Estable</value></data>
+  <data name="Channel_Canary" xml:space="preserve"><value>Canary (prelanzamiento)</value></data>
+  <data name="Channel_Canary_Badge" xml:space="preserve"><value>Canary</value></data>
+  <data name="Channel_Switch_Back_Stable" xml:space="preserve"><value>Volver a Estable</value></data>
+  <data name="Canary_OptIn_Title" xml:space="preserve"><value>¿Cambiar a Canary?</value></data>
+  <data name="Canary_OptIn_Message" xml:space="preserve"><value>Las versiones Canary incluyen cambios recientes y pueden tener errores o afectar tus rachas. Para volver a Estable más tarde tendrás que esperar la próxima versión estable o instalar manualmente un APK anterior (desinstalar antes puede borrar los datos locales).</value></data>
+  <data name="Canary_Enable" xml:space="preserve"><value>Activar Canary</value></data>
+  <data name="Channel_Switched_Stable_Title" xml:space="preserve"><value>Cambiado a Estable</value></data>
+  <data name="Channel_Switched_Stable_Message" xml:space="preserve"><value>Tu canal de actualizaciones ahora es Estable. La app solo te avisará de versiones estables.</value></data>
+  <data name="Ahead_Of_Stable_Title" xml:space="preserve"><value>Usando una versión Canary más reciente</value></data>
+  <data name="Ahead_Of_Stable_Message" xml:space="preserve"><value>La versión Canary instalada es más reciente que la última versión Estable. Puedes esperar la próxima versión Estable igual o superior, o instalar manualmente el último APK Estable desde GitHub. Desinstalar antes para bajar de versión puede borrar los datos locales.</value></data>
+  <data name="View_Latest_Stable" xml:space="preserve"><value>Ver última Estable</value></data>
+  <data name="Canary_PreRelease_Badge" xml:space="preserve"><value>Prelanzamiento</value></data>
 </root>

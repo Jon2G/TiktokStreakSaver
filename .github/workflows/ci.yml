@@ -5,12 +5,14 @@ on:
     branches: [main]
     paths:
       - 'src/TiktokStreakSaver/**'
+      - 'src/TiktokStreakSaver.Tests/**'
       - 'global.json'
       - 'global.ci.json'
       - '.github/workflows/ci.yml'
   pull_request:
     paths:
       - 'src/TiktokStreakSaver/**'
+      - 'src/TiktokStreakSaver.Tests/**'
       - 'global.json'
       - 'global.ci.json'
       - '.github/workflows/ci.yml'
@@ -45,6 +47,9 @@ jobs:
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
           global-json-file: global.json
+
+      - name: Run unit tests
+        run: dotnet test src/TiktokStreakSaver.Tests/TiktokStreakSaver.Tests.csproj -c Release
 
       - name: Setup Java JDK
         uses: actions/setup-java@v4

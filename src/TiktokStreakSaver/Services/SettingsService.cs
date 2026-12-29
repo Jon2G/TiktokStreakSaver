@@ -24,6 +24,7 @@ public class SettingsService
     private const string FixedTimeMinuteKey = "fixed_time_minute";
     private const string NextScheduledRunKey = "next_scheduled_run";
     private const string ChatPriorityKey = "chat_priority";
+    private const string UpdateChannelKey = "update_channel";
 
     // ── Resilience: retry tracking + event-driven recovery flags ──
     private const string RetryCountTodayKey = "retry_count_today";
@@ -631,6 +632,12 @@ public class SettingsService
             : ChatPriorityMixed;
         _storage.SetString(ChatPriorityKey, normalized);
     }
+
+    public UpdateChannel GetUpdateChannel() =>
+        UpdateChannelPolicy.ParseChannel(_storage.GetString(UpdateChannelKey, UpdateChannelPolicy.StableStorageValue));
+
+    public void SetUpdateChannel(UpdateChannel channel) =>
+        _storage.SetString(UpdateChannelKey, UpdateChannelPolicy.ToStorageValue(channel));
 
     /// <summary>
     /// Alarm actually armed by the scheduler (daily slot or hourly retry), if any.

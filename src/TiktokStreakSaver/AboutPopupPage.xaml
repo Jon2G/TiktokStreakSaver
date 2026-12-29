@@ -20,6 +20,19 @@
                    Style="{StaticResource DataLabel}" 
                    HorizontalOptions="Center"
                    HorizontalTextAlignment="Center"/>
+            <Border x:Name="PrereleaseBadgeBorder"
+                    IsVisible="False"
+                    HorizontalOptions="Center"
+                    Padding="10,3"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 10"
+                    Stroke="{AppThemeBinding Light=#FCD34D, Dark=#92400E}"
+                    BackgroundColor="{AppThemeBinding Light=#FFFBEB, Dark=#451A03}">
+                <Label Text="{l:Tr Canary_PreRelease_Badge}"
+                       FontFamily="InterSemiBold"
+                       FontSize="11"
+                       TextColor="{AppThemeBinding Light=#92400E, Dark=#FCD34D}"/>
+            </Border>
             <Label x:Name="SubHeaderLabel" 
                    Text="{l:Tr Keep_your_streaks_alive_automatically}" 
                    Style="{StaticResource DataLabel}" 

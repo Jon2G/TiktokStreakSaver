@@ -263,9 +263,10 @@ public partial class DashboardPage : ContentPage
             string lastAppSeen = NormalizeVersion(Preferences.Default.Get("LastAppVersionSeen", string.Empty));
             if (string.IsNullOrEmpty(lastAppSeen) || lastAppSeen != currentVersion)
             {
+                bool isPrerelease = ParsedAppVersion.TryParse(currentVersion, out var parsed) && parsed.IsPrerelease;
                 await MainThread.InvokeOnMainThreadAsync(async () =>
                     await Navigation.PushModalAsync(new AboutPopupPage(
-                        L.T("Welcome_to_Streak_Saver"), currentVersion, string.Empty, false)));
+                        L.T("Welcome_to_Streak_Saver"), currentVersion, string.Empty, false, null, isPrerelease)));
                 return;
             }
 
@@ -294,7 +295,7 @@ public partial class DashboardPage : ContentPage
             string lastRemoteSeen = NormalizeVersion(Preferences.Default.Get("LastRemoteVersionSeen", string.Empty));
 
             var updateCheck = await _updateService.CheckForUpdatesAsync();
-            if (updateCheck == null || !updateCheck.HasUpdate) return;
+            if (updateCheck == null || updateCheck.Status != Services.UpdateStatus.UpdateAvailable) return;
 
             string remoteVersion = NormalizeVersion(updateCheck.LatestVersion);
             if (remoteVersion == lastRemoteSeen || remoteVersion == currentVersion) return;
@@ -302,7 +303,13 @@ public partial class DashboardPage : ContentPage
 
             await MainThread.InvokeOnMainThreadAsync(async () =>
                 await Navigation.PushModalAsync(new AboutPopupPage(
-                    L.T("Update_Available"), remoteVersion, updateCheck.Changelog, true, updateCheck.ApkDownloadUrl)));
+                    L.T("Update_Available"),
+                    remoteVersion,
+                    updateCheck.Changelog,
+                    true,
+                    updateCheck.ApkDownloadUrl,
+                    updateCheck.IsPrerelease,
+                    updateCheck.ReleaseUrl)));
         }
         catch { }
         finally { _isCheckingForUpdates = false; }

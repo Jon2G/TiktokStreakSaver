@@ -1,0 +1,331 @@
+name: Canary Pre-Release Build
+
+on:
+  push:
+    tags:
+      - 'v[0-9]*.[0-9]*.[0-9]*-canary.[0-9]*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Canary version (e.g., 2.5.0-canary.1)'
+        required: true
+        type: string
+      dry_run:
+        description: 'Build, verify, and preview notes without publishing'
+        required: true
+        type: boolean
+        default: true
+      notes:
+        description: 'Optional notes prepended under canary banner'
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: write
+
+env:
+  DOTNET_VERSION: '9.0.x'
+  PROJECT_PATH: 'src/TiktokStreakSaver/TiktokStreakSaver.csproj'
+  EXPECTED_PACKAGE: 'com.jon2g.tiktokstreaksaver'
+
+jobs:
+  build-canary:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Validate canary version and compute versionCode
+        id: get_version
+        shell: pwsh
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_VERSION: ${{ github.event.inputs.version }}
+        run: |
+          if ($env:EVENT_NAME -eq 'workflow_dispatch') {
+            $ver = $env:INPUT_VERSION.Trim()
+          } else {
+            if ($env:REF_NAME -notmatch '^v') {
+              Write-Error "Invalid canary tag '$env:REF_NAME'. Expected leading 'v'."
+              exit 1
+            }
+            $ver = $env:REF_NAME -replace '^v', ''
+          }
+          if ($ver -notmatch '^(\d+)\.(\d+)\.(\d+)-canary\.(\d+)$') {
+            Write-Error "Invalid canary version '$ver'. Expected X.Y.Z-canary.N."
+            exit 1
+          }
+          $major = [long]$Matches[1]
+          $minor = [long]$Matches[2]
+          $patch = [long]$Matches[3]
+          $n = [long]$Matches[4]
+          if ([string]$major -ne $Matches[1] -or [string]$minor -ne $Matches[2] -or [string]$patch -ne $Matches[3] -or [string]$n -ne $Matches[4]) {
+            Write-Error "Invalid canary version '$ver'. Remove leading zeros from version numbers."
+            exit 1
+          }
+          if ($minor -gt 99 -or $patch -gt 99) {
+            Write-Error "Invalid canary version '$ver'. minor and patch must be <= 99."
+            exit 1
+          }
+          if ($n -lt 1 -or $n -gt 998) {
+            Write-Error "Invalid canary build number '$n'. Must be between 1 and 998."
+            exit 1
+          }
+          # Keep canary slot strictly below stable slot 999 so stable always upgrades cleanly.
+          $vc = $major * 10000000 + $minor * 100000 + $patch * 1000 + $n
+          $stableVc = $major * 10000000 + $minor * 100000 + $patch * 1000 + 999
+          if ($vc -le 0 -or $vc -ge 2147483647 -or $vc -ge $stableVc) {
+            Write-Error "Computed versionCode '$vc' failed range or monotonicity check (stable=$stableVc)."
+            exit 1
+          }
+          "VERSION=$ver" >> $env:GITHUB_OUTPUT
+          "VERSION_CODE=$vc" >> $env:GITHUB_OUTPUT
+          Write-Host "Validated canary version=$ver versionCode=$vc (stable slot=$stableVc)"
+
+      - name: Decode Keystore
+        shell: pwsh
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:KEYSTORE_B64)) {
+            Write-Error "ANDROID_KEYSTORE_BASE64 is not set. Cannot sign the APK."
+            exit 1
+          }
+          $keystoreBytes = [Convert]::FromBase64String($env:KEYSTORE_B64)
+          [IO.File]::WriteAllBytes("src/TiktokStreakSaver/streaksaver.keystore", $keystoreBytes)
+          Write-Host "Keystore file created successfully"
+
+      - name: Validate signing configuration
+        shell: pwsh
+        env:
+          SIGNING_PASSWORD_CHECK: ${{ secrets.ANDROID_SIGNING_PASSWORD }}
+        run: |
+          if (-not (Test-Path "src/TiktokStreakSaver/streaksaver.keystore")) {
+            Write-Error "streaksaver.keystore was not created. Check ANDROID_KEYSTORE_BASE64 secret."
+            exit 1
+          }
+          $size = (Get-Item "src/TiktokStreakSaver/streaksaver.keystore").Length
+          if ($size -lt 100) {
+            Write-Error "streaksaver.keystore is too small ($size bytes). Secret may be empty or corrupt."
+            exit 1
+          }
+          if ([string]::IsNullOrEmpty($env:SIGNING_PASSWORD_CHECK)) {
+            Write-Error "ANDROID_SIGNING_PASSWORD is not set. Cannot sign the APK."
+            exit 1
+          }
+          Write-Host "Signing configuration validated: keystore=$size bytes, password=set"
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Setup Java JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'microsoft'
+          java-version: '17'
+
+      - name: Install MAUI Android workload
+        run: dotnet workload install maui-android
+
+      - name: Restore dependencies
+        run: dotnet restore ${{ env.PROJECT_PATH }} -p:TargetFrameworks=net9.0-android -p:SkipIosNativeBuild=true
+
+      - name: Build Android Canary Release
+        shell: pwsh
+        env:
+          ANDROID_SIGNING_PASSWORD: ${{ secrets.ANDROID_SIGNING_PASSWORD }}
+          VERSION: ${{ steps.get_version.outputs.VERSION }}
+          VERSION_CODE: ${{ steps.get_version.outputs.VERSION_CODE }}
+        run: |
+          Write-Host "Building canary ApplicationVersion=$env:VERSION_CODE ApplicationDisplayVersion=$env:VERSION"
+          dotnet publish $env:PROJECT_PATH -f net9.0-android -c Release -o ./artifacts -p:TargetFrameworks=net9.0-android -p:SkipIosNativeBuild=true -p:ApplicationVersion=$env:VERSION_CODE -p:ApplicationDisplayVersion=$env:VERSION
+
+      - name: Rename canary APK
+        id: rename_apk
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.get_version.outputs.VERSION }}
+        run: |
+          $newName = "StreakSaver-v$env:VERSION.apk"
+          $apk = Get-ChildItem -Path ./artifacts -Filter "*-Signed.apk" | Select-Object -First 1
+          if (-not $apk) {
+            $apk = Get-ChildItem -Path ./artifacts -Filter "*.apk" | Select-Object -First 1
+          }
+          if (-not $apk) {
+            Write-Error "No APK produced in ./artifacts."
+            exit 1
+          }
+          Rename-Item -Path $apk.FullName -NewName $newName
+          # Never emit the StreakSaver.apk alias on canary builds.
+          Get-ChildItem -Path ./artifacts -Filter "*.apk" |
+            Where-Object { $_.Name -ne $newName } |
+            Remove-Item -Force
+          "APK_NAME=$newName" >> $env:GITHUB_OUTPUT
+          "APK_PATH=./artifacts/$newName" >> $env:GITHUB_OUTPUT
+          Write-Host "Prepared canary APK: $newName"
+
+      - name: Verify APK identity and signature
+        id: apk_identity
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.get_version.outputs.VERSION }}
+          VERSION_CODE: ${{ steps.get_version.outputs.VERSION_CODE }}
+          APK_PATH: ${{ steps.rename_apk.outputs.APK_PATH }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (-not (Test-Path $env:APK_PATH)) {
+            Write-Error "Expected APK not found at $env:APK_PATH."
+            exit 1
+          }
+          $sdkRoot = if ($env:ANDROID_SDK_ROOT) { $env:ANDROID_SDK_ROOT } else { $env:ANDROID_HOME }
+          if (-not $sdkRoot -or -not (Test-Path "$sdkRoot\build-tools")) {
+            Write-Error "Android SDK build-tools not found (ANDROID_SDK_ROOT/ANDROID_HOME)."
+            exit 1
+          }
+          $aapt = Get-ChildItem "$sdkRoot\build-tools" -Recurse -Filter "aapt.exe" |
+            Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
+          if (-not $aapt) {
+            Write-Error "aapt.exe not found under $sdkRoot\build-tools."
+            exit 1
+          }
+          $badging = & $aapt dump badging $env:APK_PATH 2>&1
+          if ($LASTEXITCODE -ne 0) {
+            Write-Error "aapt dump badging failed (exit $LASTEXITCODE): $badging"
+            exit 1
+          }
+          $packageLine = ($badging | Where-Object { $_ -match "^package:" }) | Select-Object -First 1
+          if (-not $packageLine) {
+            Write-Error "No package line found in aapt dump badging output."
+            exit 1
+          }
+          $pkgName = if ($packageLine -match "name='([^']+)'") { $Matches[1] } else { '' }
+          $verCode = if ($packageLine -match "versionCode='([^']+)'") { $Matches[1] } else { '' }
+          $verName = if ($packageLine -match "versionName='([^']+)'") { $Matches[1] } else { '' }
+          Write-Host "PackageName = $pkgName"
+          Write-Host "VersionName = $verName"
+          Write-Host "VersionCode = $verCode"
+          if ($pkgName -ne $env:EXPECTED_PACKAGE) {
+            Write-Error "Package mismatch: expected '$env:EXPECTED_PACKAGE', got '$pkgName'."
+            exit 1
+          }
+          if ($verName -ne $env:VERSION) {
+            Write-Error "versionName mismatch: expected '$env:VERSION', got '$verName'."
+            exit 1
+          }
+          if ($verCode -ne $env:VERSION_CODE) {
+            Write-Error "versionCode mismatch: expected '$env:VERSION_CODE', got '$verCode'."
+            exit 1
+          }
+
+          $apkSigner = Get-ChildItem "$sdkRoot\build-tools" -Recurse -Filter "apksigner.bat" |
+            Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
+          if (-not $apkSigner) {
+            Write-Error "apksigner.bat not found under $sdkRoot\build-tools."
+            exit 1
+          }
+          $sigInfo = & $apkSigner verify --print-certs $env:APK_PATH 2>&1
+          if ($LASTEXITCODE -ne 0) {
+            Write-Error "apksigner verify failed (exit $LASTEXITCODE): $sigInfo"
+            exit 1
+          }
+          $sha256Line = ($sigInfo | Where-Object { $_ -match "SHA-256" }) | Select-Object -First 1
+          if (-not $sha256Line) {
+            Write-Error "apksigner did not emit a SHA-256 certificate digest."
+            exit 1
+          }
+          Write-Host "Signature $sha256Line"
+
+      - name: Prepare canary release notes
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.get_version.outputs.VERSION }}
+          INPUT_NOTES: ${{ github.event.inputs.notes }}
+          EVENT_NAME: ${{ github.event_name }}
+          DRY_RUN: ${{ github.event.inputs.dry_run }}
+        run: |
+          $tag = "v$env:VERSION"
+          $prevTag = (git describe --tags --abbrev=0 --exclude $tag 2>$null | Select-Object -First 1)
+          if ($prevTag) { $prevTag = $prevTag.Trim() }
+
+          $changelogText = Get-Content CHANGELOG.md -Raw
+          $match = [regex]::Match($changelogText, '(?ms)^## \[Unreleased\][^\n]*\r?\n(.*?)(?=^## \[|\z)')
+          $unreleasedBody = if ($match.Success) { $match.Groups[1].Value.Trim() } else { '' }
+
+          $lines = [System.Collections.Generic.List[string]]::new()
+          $lines.Add('> **Canary Pre-Release** — Experimental build for early testing. It may contain bugs or incomplete changes.')
+          $lines.Add('> To switch back to stable, install the next stable release (it carries a higher Android `versionCode`, so it upgrades in place without uninstalling).')
+          $lines.Add('')
+
+          if (-not [string]::IsNullOrWhiteSpace($env:INPUT_NOTES)) {
+            $lines.Add($env:INPUT_NOTES.Trim())
+            $lines.Add('')
+          }
+
+          if (-not [string]::IsNullOrWhiteSpace($unreleasedBody)) {
+            $lines.Add('### Unreleased changes')
+            $lines.Add('')
+            $lines.Add($unreleasedBody)
+          } else {
+            $lines.Add('### Commits in this canary')
+            $lines.Add('')
+            $commits = if ($prevTag) {
+              git log "$prevTag..HEAD" --no-merges --pretty=format:"- %s (%h)"
+            } else {
+              git log -n 20 --no-merges --pretty=format:"- %s (%h)"
+            }
+            if ($commits) {
+              foreach ($c in $commits) { $lines.Add($c) }
+            } else {
+              $lines.Add('- No new commits since the previous tag.')
+            }
+          }
+
+          if ($prevTag) {
+            $compareRef = if ($env:EVENT_NAME -eq 'workflow_dispatch' -and $env:DRY_RUN -eq 'true') {
+              $env:GITHUB_SHA
+            } else {
+              $tag
+            }
+            $lines.Add('')
+            $lines.Add("**Full Changelog**: https://github.com/$env:GITHUB_REPOSITORY/compare/$prevTag...$compareRef")
+          }
+
+          Set-Content -Path canary-release-notes.md -Value ($lines -join "`n") -Encoding utf8
+          if ($env:GITHUB_STEP_SUMMARY) {
+            "## Canary Release Notes Preview ($tag)`n" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+            Get-Content canary-release-notes.md | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          }
+
+          # Enforce read-only CHANGELOG.md handling.
+          git diff --exit-code CHANGELOG.md
+
+      - name: Upload canary APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-canary-apk
+          path: |
+            ./artifacts/StreakSaver-v${{ steps.get_version.outputs.VERSION }}.apk
+            canary-release-notes.md
+          retention-days: 14
+
+      - name: Publish canary GitHub Release
+        if: ${{ github.event_name == 'push' || inputs.dry_run == false }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.get_version.outputs.VERSION }}
+          name: Streak Saver v${{ steps.get_version.outputs.VERSION }} (Canary)
+          body_path: canary-release-notes.md
+          files: ./artifacts/StreakSaver-v${{ steps.get_version.outputs.VERSION }}.apk
+          draft: false
+          prerelease: true
+          make_latest: "false"
+          generate_release_notes: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

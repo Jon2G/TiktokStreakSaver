@@ -15,6 +15,9 @@ public partial class ProfilePage : ContentPage
 #if ANDROID
     private readonly UpdateService _updateService;
     private bool _isCheckingUpdates = false;
+    private bool _suppressUpdateChannelChanged = false;
+    private string? _latestStableUrl;
+    private const string DefaultReleasesUrl = "https://github.com/Jon2G/TiktokStreakSaver/releases/latest";
 #endif
 
     public ProfilePage()
@@ -109,6 +112,7 @@ public partial class ProfilePage : ContentPage
 #else
         IosShortcutsSettingsPanel.IsVisible = false;
         AndroidSchedulingPanel.IsVisible = true;
+        InitializeUpdateChannelUi();
 #endif
 
         await UpdateLoginButtonStateAsync();
@@ -364,11 +368,224 @@ public partial class ProfilePage : ContentPage
     private async void OnAboutClicked(object? sender, EventArgs e)
     {
         string currentVersion = AppInfo.Current.VersionString;
+        bool isPrerelease = ParsedAppVersion.TryParse(currentVersion, out var parsed) && parsed.IsPrerelease;
         await Navigation.PushModalAsync(new AboutPopupPage(
-            L.T("About_Streak_Saver"), currentVersion, string.Empty, false));
+            L.T("About_Streak_Saver"), currentVersion, string.Empty, false, null, isPrerelease));
     }
 
 #if ANDROID
+    private void InitializeUpdateChannelUi()
+    {
+        UpdateChannelPanel.IsVisible = true;
+        ChannelBadgeBorder.IsVisible = true;
+
+        _suppressUpdateChannelChanged = true;
+        try
+        {
+            UpdateChannelPicker.ItemsSource = new[] { L.T("Channel_Stable"), L.T("Channel_Canary") };
+            var channel = _settingsService.GetUpdateChannel();
+            UpdateChannelPicker.SelectedIndex = channel == UpdateChannel.Canary ? 1 : 0;
+            ApplyUpdateChannelVisuals(channel);
+        }
+        finally
+        {
+            _suppressUpdateChannelChanged = false;
+        }
+    }
+
+    private void ApplyUpdateChannelVisuals(UpdateChannel channel)
+    {
+        bool installedPrerelease = ParsedAppVersion.TryParse(AppInfo.Current.VersionString, out var parsed) && parsed.IsPrerelease;
+        bool showCanaryStyle = channel == UpdateChannel.Canary || installedPrerelease;
+
+        ChannelBadgeLabel.Text = showCanaryStyle
+            ? L.T("Channel_Canary_Badge")
+            : L.T("Channel_Stable");
+
+        if (showCanaryStyle)
+        {
+            ChannelBadgeBorder.SetAppTheme<Brush>(
+                Border.StrokeProperty,
+                new SolidColorBrush(Color.FromArgb("#FCD34D")),
+                new SolidColorBrush(Color.FromArgb("#92400E")));
+            ChannelBadgeBorder.SetAppThemeColor(
+                VisualElement.BackgroundColorProperty,
+                Color.FromArgb("#FFFBEB"),
+                Color.FromArgb("#451A03"));
+            ChannelBadgeLabel.SetAppThemeColor(
+                Label.TextColorProperty,
+                Color.FromArgb("#92400E"),
+                Color.FromArgb("#FCD34D"));
+        }
+        else
+        {
+            ChannelBadgeBorder.SetAppTheme<Brush>(
+                Border.StrokeProperty,
+                new SolidColorBrush(GetThemeColor("Gray200", "#E5E7EB")),
+                new SolidColorBrush(GetThemeColor("Gray700", "#2E3036")));
+            ChannelBadgeBorder.SetAppThemeColor(
+                VisualElement.BackgroundColorProperty,
+                GetThemeColor("Gray100", "#F2F3F5"),
+                GetThemeColor("Gray800", "#232528"));
+            ChannelBadgeLabel.SetAppThemeColor(
+                Label.TextColorProperty,
+                GetThemeColor("Gray600", "#3F4147"),
+                GetThemeColor("Gray300", "#B0B4BA"));
+        }
+
+        SwitchBackToStableButton.IsVisible = channel == UpdateChannel.Canary;
+        AheadOfStableBanner.IsVisible = channel == UpdateChannel.Stable && installedPrerelease;
+    }
+
+    private async void OnUpdateChannelChanged(object? sender, EventArgs e)
+    {
+        if (_suppressUpdateChannelChanged || UpdateChannelPicker.SelectedIndex < 0)
+            return;
+
+        var selectedChannel = UpdateChannelPicker.SelectedIndex == 1
+            ? UpdateChannel.Canary
+            : UpdateChannel.Stable;
+
+        var currentChannel = _settingsService.GetUpdateChannel();
+        if (selectedChannel == currentChannel)
+            return;
+
+        if (selectedChannel == UpdateChannel.Canary)
+        {
+            bool enable = await DisplayAlert(
+                L.T("Canary_OptIn_Title"),
+                L.T("Canary_OptIn_Message"),
+                L.T("Canary_Enable"),
+                L.T("Cancel"));
+
+            if (!enable)
+            {
+                _suppressUpdateChannelChanged = true;
+                try
+                {
+                    UpdateChannelPicker.SelectedIndex = 0;
+                }
+                finally
+                {
+                    _suppressUpdateChannelChanged = false;
+                }
+                return;
+            }
+
+            _settingsService.SetUpdateChannel(UpdateChannel.Canary);
+            ApplyUpdateChannelVisuals(UpdateChannel.Canary);
+            await CheckUpdatesForChannelAsync(UpdateChannel.Canary, showFeedbackWhenQuiet: false);
+            return;
+        }
+
+        await SwitchBackToStableAsync();
+    }
+
+    private async void OnSwitchBackToStableClicked(object? sender, EventArgs e)
+    {
+        await SwitchBackToStableAsync();
+    }
+
+    private async Task SwitchBackToStableAsync()
+    {
+        _settingsService.SetUpdateChannel(UpdateChannel.Stable);
+
+        _suppressUpdateChannelChanged = true;
+        try
+        {
+            UpdateChannelPicker.SelectedIndex = 0;
+        }
+        finally
+        {
+            _suppressUpdateChannelChanged = false;
+        }
+
+        ApplyUpdateChannelVisuals(UpdateChannel.Stable);
+        await CheckUpdatesForChannelAsync(UpdateChannel.Stable, showFeedbackWhenQuiet: true);
+    }
+
+    private async Task CheckUpdatesForChannelAsync(UpdateChannel channel, bool showFeedbackWhenQuiet)
+    {
+        if (_isCheckingUpdates) return;
+        _isCheckingUpdates = true;
+        try
+        {
+            var info = await _updateService.CheckForUpdatesAsync(channel, forceRefresh: true);
+            if (info == null)
+            {
+                if (showFeedbackWhenQuiet)
+                {
+                    await DisplayAlert(
+                        L.T("Channel_Switched_Stable_Title"),
+                        L.T("Channel_Switched_Stable_Message"),
+                        L.T("OK"));
+                }
+                return;
+            }
+
+            if (!string.IsNullOrWhiteSpace(info.LatestStableUrl))
+                _latestStableUrl = info.LatestStableUrl;
+
+            string remoteVersion = info.LatestVersion.StartsWith("v", StringComparison.OrdinalIgnoreCase)
+                ? info.LatestVersion.Substring(1)
+                : info.LatestVersion;
+
+            if (info.Status == UpdateStatus.UpdateAvailable)
+            {
+                await Navigation.PushModalAsync(new AboutPopupPage(
+                    L.T("Update_Available"),
+                    remoteVersion,
+                    info.Changelog,
+                    true,
+                    info.ApkDownloadUrl,
+                    info.IsPrerelease,
+                    info.ReleaseUrl));
+            }
+            else if (info.Status == UpdateStatus.AheadOfStable)
+            {
+                AheadOfStableBanner.IsVisible = true;
+                await DisplayAlert(
+                    L.T("Ahead_Of_Stable_Title"),
+                    L.T("Ahead_Of_Stable_Message"),
+                    L.T("OK"));
+            }
+            else if (showFeedbackWhenQuiet)
+            {
+                await DisplayAlert(
+                    L.T("Channel_Switched_Stable_Title"),
+                    L.T("Channel_Switched_Stable_Message"),
+                    L.T("OK"));
+            }
+        }
+        catch
+        {
+            if (showFeedbackWhenQuiet)
+            {
+                await DisplayAlert(
+                    L.T("Channel_Switched_Stable_Title"),
+                    L.T("Channel_Switched_Stable_Message"),
+                    L.T("OK"));
+            }
+        }
+        finally
+        {
+            _isCheckingUpdates = false;
+        }
+    }
+
+    private async void OnOpenLatestStableClicked(object? sender, EventArgs e)
+    {
+        try
+        {
+            var url = !string.IsNullOrWhiteSpace(_latestStableUrl) &&
+                      _latestStableUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
+                ? _latestStableUrl
+                : DefaultReleasesUrl;
+            await Launcher.Default.OpenAsync(url);
+        }
+        catch { }
+    }
+
     private async void OnCheckUpdatesClicked(object? sender, EventArgs e)
     {
         if (_isCheckingUpdates) return;
@@ -379,22 +596,37 @@ public partial class ProfilePage : ContentPage
             CheckUpdatesButton.IsEnabled = false;
             CheckUpdatesButton.Text = L.T("Checking_2");
 
-            var info = await _updateService.CheckForUpdatesAsync();
+            var channel = _settingsService.GetUpdateChannel();
+            var info = await _updateService.CheckForUpdatesAsync(channel, forceRefresh: true);
             if (info == null)
             {
                 await DisplayAlert(L.T("Update_Check"), L.T("Could_not_reach_the_update"), L.T("OK"));
                 return;
             }
 
+            if (!string.IsNullOrWhiteSpace(info.LatestStableUrl))
+                _latestStableUrl = info.LatestStableUrl;
+
             string currentVersion = AppInfo.Current.VersionString;
             string remoteVersion = info.LatestVersion.StartsWith("v", StringComparison.OrdinalIgnoreCase)
                 ? info.LatestVersion.Substring(1)
                 : info.LatestVersion;
 
-            if (info.HasUpdate)
+            if (info.Status == UpdateStatus.UpdateAvailable)
             {
                 await Navigation.PushModalAsync(new AboutPopupPage(
-                    L.T("Update_Available"), remoteVersion, info.Changelog, true, info.ApkDownloadUrl));
+                    L.T("Update_Available"),
+                    remoteVersion,
+                    info.Changelog,
+                    true,
+                    info.ApkDownloadUrl,
+                    info.IsPrerelease,
+                    info.ReleaseUrl));
+            }
+            else if (info.Status == UpdateStatus.AheadOfStable)
+            {
+                AheadOfStableBanner.IsVisible = true;
+                await DisplayAlert(L.T("Ahead_Of_Stable_Title"), L.T("Ahead_Of_Stable_Message"), L.T("OK"));
             }
             else
             {
@@ -413,6 +645,9 @@ public partial class ProfilePage : ContentPage
         }
     }
 #else
+    private void OnUpdateChannelChanged(object? sender, EventArgs e) { }
+    private void OnSwitchBackToStableClicked(object? sender, EventArgs e) { }
+    private void OnOpenLatestStableClicked(object? sender, EventArgs e) { }
     private void OnCheckUpdatesClicked(object? sender, EventArgs e) { }
 #endif
 

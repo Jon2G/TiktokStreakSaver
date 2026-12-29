@@ -19,6 +19,7 @@
 
   <ItemGroup>
     <Compile Include="..\TiktokStreakSaver\Services\ScheduleTimeCalculator.cs" Link="ScheduleTimeCalculator.cs" />
+    <Compile Include="..\TiktokStreakSaver\Services\UpdateChannelPolicy.cs" Link="UpdateChannelPolicy.cs" />
   </ItemGroup>
 
 </Project>

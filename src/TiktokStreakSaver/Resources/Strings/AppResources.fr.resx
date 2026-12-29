@@ -364,4 +364,18 @@ Chemins vérifiés :
   <data name="Default_streak_message" xml:space="preserve"><value>Coucou ! On garde la flamme ! 🔥</value></data>
   <data name="Edit" xml:space="preserve"><value>Modifier</value></data>
   <data name="Delete" xml:space="preserve"><value>Supprimer</value></data>
+  <data name="Update_Channel" xml:space="preserve"><value>Canal de mise à jour</value></data>
+  <data name="Channel_Stable" xml:space="preserve"><value>Stable</value></data>
+  <data name="Channel_Canary" xml:space="preserve"><value>Canary (préversion)</value></data>
+  <data name="Channel_Canary_Badge" xml:space="preserve"><value>Canary</value></data>
+  <data name="Channel_Switch_Back_Stable" xml:space="preserve"><value>Revenir à Stable</value></data>
+  <data name="Canary_OptIn_Title" xml:space="preserve"><value>Passer à Canary ?</value></data>
+  <data name="Canary_OptIn_Message" xml:space="preserve"><value>Les versions Canary contiennent des changements récents et peuvent comporter des bugs ou interrompre vos séries. Pour revenir à Stable ensuite, vous devrez attendre la prochaine version stable ou installer manuellement un APK plus ancien (désinstaller d'abord peut effacer les données locales).</value></data>
+  <data name="Canary_Enable" xml:space="preserve"><value>Activer Canary</value></data>
+  <data name="Channel_Switched_Stable_Title" xml:space="preserve"><value>Passage à Stable</value></data>
+  <data name="Channel_Switched_Stable_Message" xml:space="preserve"><value>Votre canal de mise à jour est maintenant Stable. L'application vous avertira uniquement des versions stables.</value></data>
+  <data name="Ahead_Of_Stable_Title" xml:space="preserve"><value>Version Canary plus récente installée</value></data>
+  <data name="Ahead_Of_Stable_Message" xml:space="preserve"><value>La version Canary installée est plus récente que la dernière version Stable. Vous pouvez attendre la prochaine version Stable égale ou supérieure, ou installer manuellement le dernier APK Stable depuis GitHub. Désinstaller d'abord pour revenir en arrière peut effacer les données locales.</value></data>
+  <data name="View_Latest_Stable" xml:space="preserve"><value>Voir la dernière Stable</value></data>
+  <data name="Canary_PreRelease_Badge" xml:space="preserve"><value>Préversion</value></data>
 </root>
