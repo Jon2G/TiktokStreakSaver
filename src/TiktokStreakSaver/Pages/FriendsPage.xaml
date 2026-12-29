@@ -229,6 +229,13 @@
                                     </Grid>
                                 </VerticalStackLayout>
 
+                                <Button Text="{l:Tr Update_flames}"
+                                        BackgroundColor="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray800}}"
+                                        TextColor="{AppThemeBinding Light={StaticResource Gray900}, Dark={StaticResource White}}"
+                                        FontFamily="InterSemiBold"
+                                        CornerRadius="14"
+                                        Clicked="OnUpdateFlamesClicked"/>
+
                                 <VerticalStackLayout x:Name="FriendsListContainer" Spacing="8">
                                     <Label x:Name="NoFriendsLabel"
                                            Text="{l:Tr No_friends_added_Tap_Add}"

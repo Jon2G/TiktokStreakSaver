@@ -403,4 +403,16 @@ Rutas revisadas:
   <data name="Flame_restore_0" xml:space="preserve">
     <value>recupérala antes del {0:dd MMM}</value>
   </data>
+  <data name="Update_flames" xml:space="preserve">
+    <value>Actualizar flamas (no envía nada)</value>
+  </data>
+  <data name="Updating_flames_body" xml:space="preserve">
+    <value>Abriendo tus chats para leer flamas y fotos. No se envía nada.</value>
+  </data>
+  <data name="Flames_updated" xml:space="preserve">
+    <value>Flamas actualizadas</value>
+  </data>
+  <data name="Flames_not_updated" xml:space="preserve">
+    <value>No se pudieron actualizar las flamas</value>
+  </data>
 </root>

@@ -5,6 +5,7 @@
     var userName = '[UserName]';
     var message = '[Message]';
     var isGroup = '[IsGroup]' === 'true';
+    var readOnly = '[ReadOnly]' === 'true'; // update flames and pictures; never type or send
     var directModeRaw = '[DirectMode]';
     var directMode = (directModeRaw === 'true');
     var directPhase = '[DirectPhase]';
@@ -364,6 +365,7 @@
     };
 
     var typeMessage = function (messageInput, callback) {
+        if (readOnly) return;
         log('[TYPE] Starting typeMessage...');
 
         var draftEditor = findDraftEditor(messageInput);
@@ -690,6 +692,11 @@
             try { reportReplyStatus(); } catch (e) { log('[REPLY] ' + e.message); }
             try { reportAvatar(); } catch (e) { log('[AVATAR] ' + e.message); }
             try { reportStreak(1); } catch (e) { log('[STREAK] ' + e.message); }
+            if (readOnly) {
+                log('[SYNC] Read only: nothing will be sent');
+                setTimeout(function () { StreakApp.onMessageSent(userName, true, ''); }, 2500);
+                return;
+            }
             typeMessage(messageInput, function () {
                 var pasted = normalizeComposerText(messageInput.textContent || '');
                 if (pasted.length === 0) {

@@ -403,4 +403,16 @@ Percorsi controllati:
   <data name="Flame_restore_0" xml:space="preserve">
     <value>recuperala entro il {0:dd MMM}</value>
   </data>
+  <data name="Update_flames" xml:space="preserve">
+    <value>Aggiorna fiamme (non invia nulla)</value>
+  </data>
+  <data name="Updating_flames_body" xml:space="preserve">
+    <value>Apro le tue chat per leggere fiamme e foto. Non viene inviato nulla.</value>
+  </data>
+  <data name="Flames_updated" xml:space="preserve">
+    <value>Fiamme aggiornate</value>
+  </data>
+  <data name="Flames_not_updated" xml:space="preserve">
+    <value>Impossibile aggiornare le fiamme</value>
+  </data>
 </root>

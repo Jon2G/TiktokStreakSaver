@@ -63,7 +63,7 @@ public class StreakService : Service
     private const int ChatSpaSettleDelayMs = 3_000;
 
     private static readonly System.Text.RegularExpressions.Regex ScriptPlaceholderRegex =
-        new(@"\[(DirectMode|DirectPhase|IsGroup|UserName|Message)\]", System.Text.RegularExpressions.RegexOptions.Compiled);
+        new(@"\[(DirectMode|DirectPhase|IsGroup|UserName|Message|ReadOnly)\]", System.Text.RegularExpressions.RegexOptions.Compiled);
 
     // ── Run-level mutex: prevents concurrent automation sessions ──
     private static volatile bool _isRunning = false;
@@ -80,6 +80,7 @@ public class StreakService : Service
     private int _failureAttemptsForCurrentFriend;
     private const int MaxSendAttemptsPerFriend = 4;
     private bool _allowSendRetries = true;
+    private bool _readOnly;
 
     private static readonly object LogLock = new();
     private static readonly List<string> _logs = new();
@@ -154,6 +155,7 @@ public class StreakService : Service
             : targetIds.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                 .ToHashSet(StringComparer.Ordinal);
         _isCancelRequested = false;
+        _readOnly = intent?.GetBooleanExtra(StreakScheduler.ExtraReadOnly, false) ?? false;
 
         // Start the WebView automation on main thread
         _mainHandler?.Post(StartWebViewAutomation);
@@ -460,9 +462,12 @@ public class StreakService : Service
             }
             var today = DateTime.Now.Date;
 
+            if (_readOnly)
+                allEnabled = allEnabled.Where(friend => !friend.IsGroup).ToList();
+
             foreach (var friend in allEnabled)
             {
-                if (!isTargetedRetry &&
+                if (!_readOnly && !isTargetedRetry &&
                     friend.LastMessageSent.HasValue &&
                     friend.LastMessageSent.Value.Date == today)
                 {
@@ -950,6 +955,7 @@ public class StreakService : Service
             "DirectMode" => directModeLiteral,
             "DirectPhase" => escapedPhase,
             "IsGroup" => isGroupLiteral,
+            "ReadOnly" => _readOnly ? "true" : "false",
             "UserName" => escapedTarget,
             "Message" => escapedMessage,
             _ => match.Value
@@ -960,6 +966,16 @@ public class StreakService : Service
     {
         if (_isCancelRequested) return;
         if (_friendsToProcess == null || _settingsService == null) return;
+
+        if (_readOnly)
+        {
+            // Nothing was sent, so no counters, retries or history: just move on.
+            AppLog("SYSTEM", $"@{username}", success ? "Streak data refreshed" : $"Could not refresh: {error}");
+            _useDirectForCurrentTarget = false;
+            _currentFriendIndex++;
+            PostDelayedWithToken(AdvanceNavigationToken(), 1000, ProcessNextFriend);
+            return;
+        }
 
         // The JS callback reports the target it was given: a username for DMs, or the
         // display name for groups (groups have no @handle on TikTok).
@@ -1262,6 +1278,12 @@ public class StreakService : Service
 
     private void CompleteSkippedNoNetwork()
     {
+        if (_readOnly)
+        {
+            CompleteService(false, "No network");
+            return;
+        }
+
         try
         {
             ResetDirectNavigationState();
@@ -1323,6 +1345,18 @@ public class StreakService : Service
         try
         {
             ResetDirectNavigationState();
+
+            if (_readOnly)
+            {
+                _runResult = null;
+                NotificationManager.FromContext(this)?.Notify(1002, new NotificationCompat.Builder(this, StatusChannelId)
+                    .SetContentTitle("TikTok Streak Saver")
+                    .SetContentText(L.T(success ? "Flames_updated" : "Flames_not_updated"))
+                    .SetSmallIcon(Resource.Drawable.ic_notification)
+                    .SetContentIntent(CreateMainActivityPendingIntent())
+                    .SetAutoCancel(true)
+                    .Build());
+            }
 
             // Update run result
             if (_runResult != null && _settingsService != null)

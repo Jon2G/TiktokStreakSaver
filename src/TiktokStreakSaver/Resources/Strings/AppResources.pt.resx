@@ -403,4 +403,16 @@ Caminhos verificados:
   <data name="Flame_restore_0" xml:space="preserve">
     <value>recupere antes de {0:dd MMM}</value>
   </data>
+  <data name="Update_flames" xml:space="preserve">
+    <value>Atualizar fogos (não envia nada)</value>
+  </data>
+  <data name="Updating_flames_body" xml:space="preserve">
+    <value>Abrindo seus chats para ler fogos e fotos. Nada é enviado.</value>
+  </data>
+  <data name="Flames_updated" xml:space="preserve">
+    <value>Fogos atualizados</value>
+  </data>
+  <data name="Flames_not_updated" xml:space="preserve">
+    <value>Não foi possível atualizar os fogos</value>
+  </data>
 </root>

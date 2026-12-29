@@ -403,4 +403,16 @@ Geprüfte Pfade:
   <data name="Flame_restore_0" xml:space="preserve">
     <value>vor dem {0:dd. MMM} wiederherstellen</value>
   </data>
+  <data name="Update_flames" xml:space="preserve">
+    <value>Flammen aktualisieren (ohne Senden)</value>
+  </data>
+  <data name="Updating_flames_body" xml:space="preserve">
+    <value>Deine Chats werden geöffnet, um Flammen und Fotos zu lesen. Es wird nichts gesendet.</value>
+  </data>
+  <data name="Flames_updated" xml:space="preserve">
+    <value>Flammen aktualisiert</value>
+  </data>
+  <data name="Flames_not_updated" xml:space="preserve">
+    <value>Flammen konnten nicht aktualisiert werden</value>
+  </data>
 </root>

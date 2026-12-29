@@ -403,4 +403,16 @@ Chemins vérifiés :
   <data name="Flame_restore_0" xml:space="preserve">
     <value>à restaurer avant le {0:dd MMM}</value>
   </data>
+  <data name="Update_flames" xml:space="preserve">
+    <value>Actualiser les flammes (sans envoi)</value>
+  </data>
+  <data name="Updating_flames_body" xml:space="preserve">
+    <value>Ouverture de vos discussions pour lire flammes et photos. Rien n’est envoyé.</value>
+  </data>
+  <data name="Flames_updated" xml:space="preserve">
+    <value>Flammes actualisées</value>
+  </data>
+  <data name="Flames_not_updated" xml:space="preserve">
+    <value>Impossible d’actualiser les flammes</value>
+  </data>
 </root>

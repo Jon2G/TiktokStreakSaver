@@ -176,6 +176,20 @@ public partial class FriendsPage : ContentPage
         SentTodayLabel.Text = allItems.Count(f => f.LastMessageSent.HasValue && f.LastMessageSent.Value.Date == today).ToString();
     }
 
+    private async void OnUpdateFlamesClicked(object? sender, EventArgs e)
+    {
+#if ANDROID
+        var context = Platform.CurrentActivity ?? Android.App.Application.Context;
+        var started = TiktokStreakSaver.Platforms.Android.StreakScheduler.RunSync(context);
+        await DisplayAlert(
+            started ? L.T("Started") : L.T("Already_Running"),
+            started ? L.T("Updating_flames_body") : L.T("A_process_is_already_running_2"),
+            L.T("OK"));
+#else
+        await DisplayAlert(L.T("Unavailable"), L.T("This_feature_is_only_available"), L.T("OK"));
+#endif
+    }
+
     private View CreateEntryView(FriendConfig friend)
     {
         var border = new Border
