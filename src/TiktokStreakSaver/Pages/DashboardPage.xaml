@@ -131,36 +131,6 @@
                         </VerticalStackLayout>
                     </Border>
 
-                    <Border x:Name="DirectMessagePanel"
-                            Style="{StaticResource SectionCard}"
-                            IsVisible="False">
-                        <VerticalStackLayout Spacing="12">
-                            <Label Text="{l:Tr Direct_Message}" Style="{StaticResource SectionLabel}"/>
-                            <Label Text="{l:Tr Direct_Message_Description}"
-                                   Style="{StaticResource DataLabel}"
-                                   LineBreakMode="WordWrap"/>
-                            <Border StrokeThickness="0"
-                                    StrokeShape="RoundRectangle 16"
-                                    BackgroundColor="{AppThemeBinding Light={StaticResource Gray100}, Dark={StaticResource Gray900}}">
-                                <Entry x:Name="DirectUsernameEntry"
-                                       Placeholder="{l:Tr Direct_Username_Placeholder}"
-                                       ClearButtonVisibility="WhileEditing"
-                                       ReturnType="Send"
-                                       Margin="12,4"
-                                       BackgroundColor="Transparent"
-                                       Completed="OnDirectSendClicked"/>
-                            </Border>
-                            <Button x:Name="DirectSendButton"
-                                    Text="{l:Tr Send_Directly}"
-                                    BackgroundColor="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray800}}"
-                                    TextColor="{AppThemeBinding Light={StaticResource Gray900}, Dark={StaticResource White}}"
-                                    FontFamily="InterSemiBold"
-                                    CornerRadius="14"
-                                    HeightRequest="44"
-                                    Clicked="OnDirectSendClicked"/>
-                        </VerticalStackLayout>
-                    </Border>
-
                     <Border x:Name="LiveLogPanel"
                             Style="{StaticResource SectionCard}"
                             IsVisible="False">

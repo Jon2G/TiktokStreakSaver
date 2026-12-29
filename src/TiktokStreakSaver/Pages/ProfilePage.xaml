@@ -206,17 +206,6 @@
                         <VerticalStackLayout x:Name="AndroidSchedulingPanel" Spacing="16">
                         <Grid ColumnDefinitions="*, Auto" ColumnSpacing="16">
                             <VerticalStackLayout VerticalOptions="Center" Spacing="4">
-                                <Label Text="{l:Tr Direct_Username_Mode}" Style="{StaticResource ControlTitleLabel}"/>
-                                <Label Text="{l:Tr Direct_Username_Mode_Description}" Style="{StaticResource DataLabel}" LineBreakMode="WordWrap"/>
-                            </VerticalStackLayout>
-                            <Switch x:Name="DirectUsernameModeSwitch"
-                                    Grid.Column="1"
-                                    VerticalOptions="Center"
-                                    Toggled="OnDirectUsernameModeToggled"/>
-                        </Grid>
-
-                        <Grid ColumnDefinitions="*, Auto" ColumnSpacing="16">
-                            <VerticalStackLayout VerticalOptions="Center" Spacing="4">
                                 <Label x:Name="ScheduleTitleLabel" Text="{l:Tr Background_Automation}" Style="{StaticResource ControlTitleLabel}"/>
                                 <Label x:Name="ScheduleSubtitleLabel" Text="{l:Tr Keep_streaks_alive_automatically}" Style="{StaticResource DataLabel}" LineBreakMode="WordWrap"/>
                             </VerticalStackLayout>

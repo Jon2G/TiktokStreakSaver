@@ -14,8 +14,6 @@ public partial class ProfilePage : ContentPage
     private bool _suppressScheduleUi = false;
 #if ANDROID
     private readonly UpdateService _updateService;
-    private readonly DirectMessageSettings _directMessageSettings;
-    private bool _suppressDirectUsernameModeToggle = false;
     private bool _isCheckingUpdates = false;
     private bool _suppressUpdateChannelChanged = false;
     private string? _latestStableUrl;
@@ -29,7 +27,6 @@ public partial class ProfilePage : ContentPage
         _settingsService = new SettingsService();
 #if ANDROID
         _updateService = new UpdateService();
-        _directMessageSettings = new DirectMessageSettings();
 #endif
     }
 
@@ -116,18 +113,6 @@ public partial class ProfilePage : ContentPage
         IosShortcutsSettingsPanel.IsVisible = false;
         AndroidSchedulingPanel.IsVisible = true;
         InitializeUpdateChannelUi();
-#endif
-
-#if ANDROID
-        _suppressDirectUsernameModeToggle = true;
-        try
-        {
-            DirectUsernameModeSwitch.IsToggled = _directMessageSettings.GetDirectUsernameMode();
-        }
-        finally
-        {
-            _suppressDirectUsernameModeToggle = false;
-        }
 #endif
 
         await UpdateLoginButtonStateAsync();
@@ -345,16 +330,6 @@ public partial class ProfilePage : ContentPage
         IntervalSummaryLabel.Text = hours == 1
             ? L.T("Every_hour_between_automatic_runs")
             : L.F("Every_0_hours_between_automatic", hours);
-    }
-
-    private void OnDirectUsernameModeToggled(object? sender, ToggledEventArgs e)
-    {
-#if ANDROID
-        if (_suppressDirectUsernameModeToggle)
-            return;
-
-        _directMessageSettings.SetDirectUsernameMode(e.Value);
-#endif
     }
 
     private void OnSkipUnreachableToggled(object? sender, ToggledEventArgs e)
