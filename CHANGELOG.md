@@ -7,6 +7,11 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Fixed
+
+- Android/iOS automation matches TikTok's current messages page: one item per conversation, username read from the chat header, and the real send button ([#39](https://github.com/Jon2G/TiktokStreakSaver/issues/39)).
+- Friends are no longer auto-disabled when no chat header can be read at all.
+
 ## [2.3.0] - 2026-12-07
 
 ### Added
