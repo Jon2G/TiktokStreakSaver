@@ -16,15 +16,15 @@
             <ScrollView>
                 <VerticalStackLayout Padding="20" Spacing="16">
 
-                    <VerticalStackLayout Spacing="2" Margin="0,8,0,0">
+                    <VerticalStackLayout Spacing="2" Margin="0,40,0,16">
                         <Label Text="{l:Tr Activity}"
                                Style="{StaticResource PageTitleLabel}"
-                               HorizontalOptions="Start"/>
+                               HorizontalOptions="Center"/>
                         <Label Text="{l:Tr Run_history_logs}"
                                FontFamily="InterRegular"
                                FontSize="13"
                                TextColor="{AppThemeBinding Light={StaticResource Gray400}, Dark={StaticResource Gray400}}"
-                               HorizontalOptions="Start"/>
+                               HorizontalOptions="Center"/>
                     </VerticalStackLayout>
 
                 <Border Style="{StaticResource SectionCard}">

@@ -74,12 +74,12 @@
   <data name="The_friends_and_groups_list" xml:space="preserve"><value>• La liste d'amis et de groupes ajoutée : noms d'utilisateur, noms affichés, noms de groupes, état actif/inactif et compteurs (dernier envoi, réussites et échecs).</value></data>
   <data name="Your_custom_message_text_and" xml:space="preserve"><value>• Votre message personnalisé et l'option des messages aléatoires.</value></data>
   <data name="Scheduling_preferences_interval_or_fixed" xml:space="preserve"><value>• Préférences de programmation : intervalle ou heure fixe, compteur de tentatives, l'option « Envoyer les séries si la batterie est faible » et réglages similaires.</value></data>
-  <data name="Run_history_per_run_results" xml:space="preserve"><value>• Historique des exécutions : résultats par ami, limité aux 50 dernières.</value></data>
+  <data name="Run_history_per_run_results" xml:space="preserve"><value>• Historique des exécutions : résultats par ami, limité aux 50 dernières. Le message envoyé à chaque ami et les photos de profil de vos amis sont aussi conservés.</value></data>
   <data name="Optional_display_name_and_profile" xml:space="preserve"><value>• Nom affiché et photo de profil facultatifs. La photo est stockée dans l'espace privé de l'application.</value></data>
   <data name="You_can_erase_all_of" xml:space="preserve"><value>Vous pouvez tout effacer en touchant « Déconnexion / effacer la session » dans Profil, via Paramètres Android → Applications → Streak Saver → Stockage → Effacer les données, ou en désinstallant l'application.</value></data>
   <data name="Network_connections" xml:space="preserve"><value>Connexions réseau</value></data>
   <data name="The_app_communicates_directly_with" xml:space="preserve"><value>L'application communique directement depuis votre appareil avec les services suivants. Le développeur n'exploite aucun serveur intermédiaire et ne voit pas ce trafic :</value></data>
-  <data name="S_1_TikTok_tiktok_com_and" xml:space="preserve"><value>1. TikTok (tiktok.com et sous-domaines)</value></data>
+  <data name="S_1_TikTok_tiktok_com_and" xml:space="preserve"><value>1. TikTok (tiktok.com et les serveurs d’images tiktokcdn.com pour les photos de profil)</value></data>
   <data name="When_you_log_in_and" xml:space="preserve"><value>À la connexion et à chaque exécution, l'application charge TikTok dans une WebView Android et utilise vos cookies pour ouvrir les discussions et envoyer votre message. La politique de confidentialité de TikTok s'y applique.</value></data>
   <data name="S_2_GitHub_api_github_com" xml:space="preserve"><value>2. GitHub (api.github.com, github.com et URL des fichiers de version)</value></data>
   <data name="For_the_in_app_Check" xml:space="preserve"><value>Pour la recherche de mises à jour. L'application interroge l'API publique GitHub Releases du dépôt Jon2G/TiktokStreakSaver et télécharge les APK. Seul l'en-tête « User-Agent: TiktokStreakSaver/1.0 » est envoyé. Aucun identifiant n'est transmis.</value></data>
@@ -378,4 +378,41 @@ Chemins vérifiés :
   <data name="Ahead_Of_Stable_Message" xml:space="preserve"><value>La version Canary installée est plus récente que la dernière version Stable. Vous pouvez attendre la prochaine version Stable égale ou supérieure, ou installer manuellement le dernier APK Stable depuis GitHub. Désinstaller d'abord pour revenir en arrière peut effacer les données locales.</value></data>
   <data name="View_Latest_Stable" xml:space="preserve"><value>Voir la dernière Stable</value></data>
   <data name="Canary_PreRelease_Badge" xml:space="preserve"><value>Préversion</value></data>
+  <data name="Hero_0_of_1" xml:space="preserve"><value>{0} séries sur {1}</value></data>
+  <data name="Day_sending" xml:space="preserve"><value>1 jour d'envoi</value></data>
+  <data name="Days_sending_0" xml:space="preserve"><value>{0} jours d'envoi</value></data>
+  <data name="Replied" xml:space="preserve"><value>a répondu</value></data>
+  <data name="No_reply_yet" xml:space="preserve"><value>sans réponse</value></data>
+  <data name="Open_chat" xml:space="preserve"><value>Ouvrir</value></data>
+  <data name="No_reply_0" xml:space="preserve"><value>{0} n'a pas répondu</value></data>
+  <data name="No_reply_body" xml:space="preserve"><value>Sans réponse au dernier envoi. La série exige des messages des deux.</value></data>
+  <data name="Send_failed_0" xml:space="preserve"><value>Envoi impossible à {0}</value></data>
+  <data name="Send_failed_body" xml:space="preserve"><value>Touchez pour ouvrir TikTok et l'envoyer vous-même.</value></data>
+  <data name="Flame_level_0" xml:space="preserve">
+    <value>Flamme {0}+</value>
+  </data>
+  <data name="Flame_days_0" xml:space="preserve">
+    <value>environ {0} jours</value>
+  </data>
+  <data name="Flame_lost_0" xml:space="preserve">
+    <value>perdue ({0} jours)</value>
+  </data>
+  <data name="Flame_lost" xml:space="preserve">
+    <value>perdue</value>
+  </data>
+  <data name="Flame_restore_0" xml:space="preserve">
+    <value>à restaurer avant le {0:dd MMM}</value>
+  </data>
+  <data name="Update_flames" xml:space="preserve">
+    <value>Actualiser les flammes (sans envoi)</value>
+  </data>
+  <data name="Updating_flames_body" xml:space="preserve">
+    <value>Ouverture de vos discussions pour lire flammes et photos. Rien n’est envoyé.</value>
+  </data>
+  <data name="Flames_updated" xml:space="preserve">
+    <value>Flammes actualisées</value>
+  </data>
+  <data name="Flames_not_updated" xml:space="preserve">
+    <value>Impossible d’actualiser les flammes</value>
+  </data>
 </root>

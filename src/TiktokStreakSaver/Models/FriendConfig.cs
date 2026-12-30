@@ -32,6 +32,19 @@ public class FriendConfig
     public DateTime? LastMessageSent { get; set; }
 
     /// <summary>
+    /// Consecutive days this app has sent a message. Not TikTok's official streak count.
+    /// </summary>
+    public int StreakDays { get; set; }
+
+    /// <summary>TikTok's flame as read from the chat at the last send. Null if unknown.</summary>
+    public TiktokStreakSaver.Services.StreakFlame? Flame { get; set; }
+
+    /// <summary>
+    /// Whether the friend had written since our previous message, as seen at the last send. Null if unknown.
+    /// </summary>
+    public bool? FriendRepliedSinceLast { get; set; }
+
+    /// <summary>
     /// Number of successful messages sent
     /// </summary>
     public int SuccessCount { get; set; }
@@ -75,6 +88,8 @@ public class StreakRunResult
 [Microsoft.Maui.Controls.Internals.Preserve(AllMembers = true)]
 public class FriendMessageResult
 {
+    /// <summary>The text that was sent, so randomized messages can be reviewed.</summary>
+    public string? Message { get; set; }
     public string FriendId { get; set; } = string.Empty;
     public string Username { get; set; } = string.Empty;
     public bool Success { get; set; }

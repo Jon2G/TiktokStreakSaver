@@ -16,6 +16,7 @@ namespace TiktokStreakSaver.Platforms.Android;
 public static class StreakScheduler
 {
     public const string ExtraTargetFriendIds = "target_friend_ids";
+    public const string ExtraReadOnly = "read_only";
     private const int AlarmRequestCode = 1001;
 
     /// <summary>
@@ -257,6 +258,22 @@ public static class StreakScheduler
     /// Runs automation only for the enabled targets identified by stable friend IDs.
     /// The existing daily schedule is left intact.
     /// </summary>
+    /// <summary>Opens each direct chat to refresh flames and pictures. Sends nothing.</summary>
+    public static bool RunSync(Context context)
+    {
+        if (StreakService.IsRunning)
+            return false;
+
+        var serviceIntent = new Intent(context, typeof(StreakService));
+        serviceIntent.PutExtra(ExtraReadOnly, true);
+
+        if (Build.VERSION.SdkInt >= BuildVersionCodes.O)
+            context.StartForegroundService(serviceIntent);
+        else
+            context.StartService(serviceIntent);
+        return true;
+    }
+
     public static bool RunFailedTargets(Context context, IEnumerable<string> friendIds)
     {
         if (StreakService.IsRunning)

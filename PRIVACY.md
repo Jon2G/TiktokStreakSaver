@@ -28,7 +28,7 @@ unless you back it up or export it yourself:
 - Scheduling preferences: interval or fixed daily time, retry counter for
   the day, the "Send streaks if battery is running low" toggle, and similar
   app settings.
-- Run history: per-run results (success/failure per friend), capped to the
+- Run history: per-run results (success/failure and the message sent to each friend), friends' profile pictures, capped to the
   most recent 50 runs.
 - Optional display name and profile photo you set in the app. The photo,
   if any, is stored as a file in the app's private storage.
@@ -46,7 +46,7 @@ The app communicates directly with the following services from your device.
 The developer does not operate any intermediary server and does not see
 this traffic:
 
-1. **TikTok** (`tiktok.com` and subdomains) — when you log in and whenever a
+1. **TikTok** (`tiktok.com`, plus the `tiktokcdn.com` image servers for friend profile pictures) — when you log in and whenever a
    scheduled run starts. The app loads TikTok in an Android WebView and uses
    your own cookies to open chat threads and send the message you
    configured. TikTok's own privacy policy applies to whatever happens

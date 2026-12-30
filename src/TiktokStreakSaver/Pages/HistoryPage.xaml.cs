@@ -183,10 +183,47 @@ public partial class HistoryPage : ContentPage
             infoStack.Children.Add(new Label { Text = shortMsg, FontSize = 12, TextColor = statusColor, LineBreakMode = LineBreakMode.TailTruncation });
         }
 
+        if (run.FriendResults.Count > 0)
+        {
+            var friends = _settingsService.GetFriendsList();
+            foreach (var result in run.FriendResults)
+                infoStack.Children.Add(CreateResultView(result, friends.FirstOrDefault(f => f.Id == result.FriendId)));
+        }
+
         Grid.SetColumn(infoStack, 1);
         grid.Children.Add(infoStack);
         border.Content = grid;
         return border;
+    }
+
+    private View CreateResultView(FriendMessageResult result, FriendConfig? friend)
+    {
+        var name = !string.IsNullOrWhiteSpace(friend?.DisplayName) ? friend.DisplayName : result.Username;
+        var text = new VerticalStackLayout { Spacing = 1 };
+        text.Children.Add(new Label { Text = name, FontSize = 13, FontFamily = "InterSemiBold" });
+
+        var detail = result.Success ? result.Message : result.ErrorMessage;
+        if (!string.IsNullOrWhiteSpace(detail))
+        {
+            var label = new Label { Text = detail, FontSize = 13, LineBreakMode = LineBreakMode.WordWrap };
+            label.TextColor = result.Success ? GetThemeColor("Gray400", "#8B8F96") : GetThemeColor("Error", "#9C2121");
+            text.Children.Add(label);
+        }
+
+        var row = new Grid
+        {
+            ColumnDefinitions = new ColumnDefinitionCollection
+            {
+                new ColumnDefinition { Width = GridLength.Auto },
+                new ColumnDefinition { Width = GridLength.Star }
+            },
+            ColumnSpacing = 10,
+            Margin = new Thickness(0, 6, 0, 0)
+        };
+        row.Children.Add(TiktokStreakSaver.Views.AvatarView.Create(result.FriendId, name, 28));
+        Grid.SetColumn(text, 1);
+        row.Children.Add(text);
+        return row;
     }
 
     private async void OnClearHistoryClicked(object? sender, EventArgs e)

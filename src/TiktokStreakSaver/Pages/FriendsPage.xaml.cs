@@ -176,6 +176,20 @@ public partial class FriendsPage : ContentPage
         SentTodayLabel.Text = allItems.Count(f => f.LastMessageSent.HasValue && f.LastMessageSent.Value.Date == today).ToString();
     }
 
+    private async void OnUpdateFlamesClicked(object? sender, EventArgs e)
+    {
+#if ANDROID
+        var context = Platform.CurrentActivity ?? Android.App.Application.Context;
+        var started = TiktokStreakSaver.Platforms.Android.StreakScheduler.RunSync(context);
+        await DisplayAlert(
+            started ? L.T("Started") : L.T("Already_Running"),
+            started ? L.T("Updating_flames_body") : L.T("A_process_is_already_running_2"),
+            L.T("OK"));
+#else
+        await DisplayAlert(L.T("Unavailable"), L.T("This_feature_is_only_available"), L.T("OK"));
+#endif
+    }
+
     private View CreateEntryView(FriendConfig friend)
     {
         var border = new Border
@@ -197,16 +211,24 @@ public partial class FriendsPage : ContentPage
             ColumnDefinitions = new ColumnDefinitionCollection
             {
                 new ColumnDefinition { Width = GridLength.Star },
-                new ColumnDefinition { Width = GridLength.Auto },
-                new ColumnDefinition { Width = GridLength.Auto },
                 new ColumnDefinition { Width = GridLength.Auto }
             },
-            ColumnSpacing = 8
+            RowDefinitions = new RowDefinitionCollection
+            {
+                new RowDefinition { Height = GridLength.Auto },
+                new RowDefinition { Height = GridLength.Auto }
+            },
+            ColumnSpacing = 16
         };
+        var actions = new HorizontalStackLayout { Spacing = 4 };
+        Grid.SetRow(actions, 1);
+        Grid.SetColumnSpan(actions, 2);
 
         var infoStack = new VerticalStackLayout { Spacing = 3 };
         var displayName = string.IsNullOrEmpty(friend.DisplayName) ? friend.Username : friend.DisplayName;
         infoStack.Children.Add(new Label { Text = displayName, FontSize = 15, FontFamily = "InterSemiBold" });
+        if (!friend.IsGroup && friend.Flame != null)
+            infoStack.Children.Add(TiktokStreakSaver.Views.FlameView.Create(friend.Flame));
         var subtitleText = friend.IsGroup ? "Group" : $"@{friend.Username}";
         infoStack.Children.Add(new Label { Text = subtitleText, FontSize = 13, TextColor = GetThemeColor("Gray400", "#8B8F96") });
 
@@ -223,7 +245,16 @@ public partial class FriendsPage : ContentPage
             : friend.LastMessageSent.HasValue
                 ? L.F("Last_sent_0_MMM_dd", friend.LastMessageSent.Value)
                 : L.T("Never_sent");
-        var healthRow = new HorizontalStackLayout { Spacing = 6 };
+        // Grid with a Star column so the text wraps; a horizontal stack lets it run under the switch.
+        var healthRow = new Grid
+        {
+            ColumnDefinitions = new ColumnDefinitionCollection
+            {
+                new ColumnDefinition { Width = GridLength.Auto },
+                new ColumnDefinition { Width = GridLength.Star }
+            },
+            ColumnSpacing = 6
+        };
         healthRow.Children.Add(new Ellipse
         {
             WidthRequest = 8,
@@ -231,16 +262,49 @@ public partial class FriendsPage : ContentPage
             Fill = new SolidColorBrush(healthColor),
             VerticalOptions = LayoutOptions.Center
         });
-        healthRow.Children.Add(new Label
+        var healthLabel = new Label
         {
             Text = healthText,
             FontSize = 12,
             TextColor = GetThemeColor("Gray400", "#8B8F96"),
             VerticalOptions = LayoutOptions.Center
-        });
+        };
+        Grid.SetColumn(healthLabel, 1);
+        healthRow.Children.Add(healthLabel);
         SemanticProperties.SetDescription(healthRow, healthText);
         infoStack.Children.Add(healthRow);
-        grid.Children.Add(infoStack);
+
+        var insights = new List<string>();
+        var days = StreakInsights.CurrentStreakDays(friend.LastMessageSent, friend.StreakDays, DateTime.Now);
+        if (days > 0) insights.Add(days == 1 ? L.T("Day_sending") : L.F("Days_sending_0", days));
+        if (!friend.IsGroup && friend.FriendRepliedSinceLast.HasValue)
+            insights.Add(friend.FriendRepliedSinceLast.Value ? L.T("Replied") : L.T("No_reply_yet"));
+        if (insights.Count > 0)
+            infoStack.Children.Add(new Label { Text = string.Join(" · ", insights), FontSize = 12, TextColor = GetThemeColor("Gray400", "#8B8F96") });
+
+        // A Grid (not a horizontal stack) so long lines wrap instead of running under the switch.
+        var identity = new Grid
+        {
+            ColumnDefinitions = new ColumnDefinitionCollection
+            {
+                new ColumnDefinition { Width = GridLength.Auto },
+                new ColumnDefinition { Width = GridLength.Star }
+            },
+            ColumnSpacing = 12
+        };
+        identity.Children.Add(TiktokStreakSaver.Views.AvatarView.Create(friend.Id, displayName, 44));
+        Grid.SetColumn(infoStack, 1);
+        identity.Children.Add(infoStack);
+        grid.Children.Add(identity);
+        grid.Children.Add(actions);
+
+        if (!friend.IsGroup)
+        {
+            var openButton = new Button { Text = L.T("Open_chat"), BackgroundColor = Colors.Transparent, FontSize = 12, Padding = new Thickness(0, 8, 16, 8), HeightRequest = 44 };
+            openButton.TextColor = GetThemeColor("Primary", "#FE2C55");
+            openButton.Clicked += async (s, e) => await Launcher.Default.OpenAsync(StreakInsights.ProfileUrl(friend.Username));
+            actions.Children.Add(openButton);
+        }
 
         var editButton = new Button { Text = L.T("Edit"), BackgroundColor = Colors.Transparent, FontSize = 12, Padding = new Thickness(8), HeightRequest = 44, VerticalOptions = LayoutOptions.Center, IsEnabled = !_lastIsRunning, Opacity = _lastIsRunning ? 0.6 : 1.0 };
         editButton.SetAppThemeColor(Button.TextColorProperty, GetThemeColor("Gray400"), GetThemeColor("Gray400"));
@@ -253,7 +317,7 @@ public partial class FriendsPage : ContentPage
             var newName = await DisplayPromptAsync(promptTitle, promptMessage, initialValue: friend.DisplayName ?? friend.Username);
             if (newName != null) { friend.DisplayName = newName; _settingsService.UpdateFriend(friend); LoadLists(); }
         };
-        Grid.SetColumn(editButton, 1); grid.Children.Add(editButton);
+        actions.Children.Add(editButton);
 
         var deleteButton = new Button { Text = L.T("Delete"), BackgroundColor = Colors.Transparent, FontSize = 12, Padding = new Thickness(8), HeightRequest = 44, VerticalOptions = LayoutOptions.Center, IsEnabled = !_lastIsRunning, Opacity = _lastIsRunning ? 0.6 : 1.0 };
         deleteButton.TextColor = GetThemeColor("DeleteColor", "#EE1D52");
@@ -263,13 +327,13 @@ public partial class FriendsPage : ContentPage
             var confirm = await DisplayAlert(L.T(L.T("Remove")), L.F("Remove_0_from_the_list", displayName), L.T("Remove"), L.T("Cancel"));
             if (confirm) { _settingsService.RemoveFriend(friend.Id); LoadLists(); }
         };
-        Grid.SetColumn(deleteButton, 2); grid.Children.Add(deleteButton);
+        actions.Children.Add(deleteButton);
 
         var toggleSwitch = new Switch { IsToggled = friend.IsEnabled, VerticalOptions = LayoutOptions.Center, IsEnabled = !_lastIsRunning, Opacity = _lastIsRunning ? 0.6 : 1.0 };
         toggleSwitch.SetAppThemeColor(Switch.ThumbColorProperty, GetThemeColor("White"), GetThemeColor("White"));
         toggleSwitch.SetAppThemeColor(Switch.OnColorProperty, GetThemeColor("Primary", "#FE2C55"), GetThemeColor("Primary", "#FE2C55"));
         toggleSwitch.Toggled += (s, e) => { friend.IsEnabled = e.Value; _settingsService.UpdateFriend(friend); };
-        Grid.SetColumn(toggleSwitch, 3); grid.Children.Add(toggleSwitch);
+        Grid.SetColumn(toggleSwitch, 1); grid.Children.Add(toggleSwitch);
 
         border.Content = grid;
         return border;

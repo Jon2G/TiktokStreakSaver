@@ -14,47 +14,55 @@
 
         <RefreshView x:Name="MainRefreshView" Refreshing="OnRefreshing">
             <ScrollView x:Name="DashboardScrollView">
-            <VerticalStackLayout Padding="20" Spacing="16">
+            <VerticalStackLayout Padding="20,8,20,20" Spacing="12">
 
                 <!-- ─── Header ─── -->
-                <Grid ColumnDefinitions="*, Auto" Margin="0,8,0,0">
-                    <VerticalStackLayout Grid.Column="0" Spacing="2">
+                <VerticalStackLayout Spacing="2">
+                    <HorizontalStackLayout Spacing="8" HorizontalOptions="Center">
+                        <Grid WidthRequest="32" HeightRequest="32">
+                            <Border x:Name="ProfileAvatarBorder"
+                                    WidthRequest="32" HeightRequest="32"
+                                    StrokeThickness="0"
+                                    StrokeShape="RoundRectangle 16"
+                                    BackgroundColor="{AppThemeBinding Light={StaticResource PrimarySubtle}, Dark={StaticResource Gray800}}">
+                                <Image x:Name="ProfileAvatarImage"
+                                       IsVisible="False"
+                                       Aspect="AspectFill"
+                                       WidthRequest="32" HeightRequest="32"/>
+                            </Border>
+                            <Label x:Name="ProfileAvatarEmoji"
+                                   Text="🎵" FontSize="14"
+                                   HorizontalOptions="Center" VerticalOptions="Center"
+                                   IsVisible="False"/>
+                        </Grid>
                         <Label x:Name="GreetingLabel"
                                Text="{l:Tr Hi_User}"
-                               Style="{StaticResource PageTitleLabel}"
-                               HorizontalOptions="Start"/>
-                        <Label Text="{l:Tr TikTok_Streak_Automation}"
-                               FontFamily="InterRegular"
-                               FontSize="13"
-                               TextColor="{AppThemeBinding Light={StaticResource Gray400}, Dark={StaticResource Gray400}}"
-                               HorizontalOptions="Start"/>
-                    </VerticalStackLayout>
+                               Style="{StaticResource DataLabel}"
+                               VerticalOptions="Center"/>
+                    </HorizontalStackLayout>
+                    <Label x:Name="HeroLabel"
+                           Style="{StaticResource PageTitleLabel}"
+                           HorizontalOptions="Center"
+                           HorizontalTextAlignment="Center"/>
+                    <HorizontalStackLayout Spacing="6" HorizontalOptions="Center">
+                        <Label x:Name="NextRunTitleLabel" Text="{l:Tr Next_Scheduled_Run}" Style="{StaticResource DataLabel}" VerticalOptions="Center"/>
+                        <Label x:Name="NextRunLabel" Text="{l:Tr Not_scheduled}" FontFamily="InterSemiBold" FontSize="14" VerticalOptions="Center" TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"/>
+                    </HorizontalStackLayout>
+                </VerticalStackLayout>
 
-                    <Grid Grid.Column="1" WidthRequest="44" HeightRequest="44" VerticalOptions="Center">
-                        <Border x:Name="ProfileAvatarBorder"
-                                WidthRequest="44" HeightRequest="44"
-                                StrokeThickness="0"
-                                StrokeShape="RoundRectangle 22"
-                                BackgroundColor="{AppThemeBinding Light={StaticResource PrimarySubtle}, Dark={StaticResource Gray800}}"
-                                HorizontalOptions="Center" VerticalOptions="Center">
-                            <Image x:Name="ProfileAvatarImage"
-                                   IsVisible="False"
-                                   Aspect="AspectFill"
-                                   WidthRequest="44" HeightRequest="44"/>
-                        </Border>
-                        <Label x:Name="ProfileAvatarEmoji"
-                               Text="🎵" FontSize="20"
-                               HorizontalOptions="Center" VerticalOptions="Center"
-                               IsVisible="False"/>
-                    </Grid>
-                </Grid>
+                <Border x:Name="NoReplyCard" Style="{StaticResource SectionCard}" IsVisible="False">
+                    <VerticalStackLayout Spacing="4">
+                        <Label x:Name="NoReplyTitleLabel" Style="{StaticResource SectionLabel}" TextColor="{AppThemeBinding Light={StaticResource Warning}, Dark={StaticResource WarningDark}}"/>
+                        <Label Text="{l:Tr No_reply_body}" Style="{StaticResource DataLabel}" LineBreakMode="WordWrap"/>
+                    </VerticalStackLayout>
+                </Border>
 
                 <!-- ═══ Run Overview ═══ -->
-                <VerticalStackLayout Spacing="16">
+                <VerticalStackLayout Spacing="12">
 
                     <!-- Daily Automation Progress -->
                     <Border Style="{StaticResource SectionCard}">
-                        <VerticalStackLayout Spacing="14">
+                        <VerticalStackLayout Spacing="10">
                             <Grid ColumnDefinitions="*, Auto">
                                 <Label Text="{l:Tr Daily_Automation_Progress}" Style="{StaticResource SectionLabel}"/>
                                 <Border Grid.Column="1"
@@ -89,14 +97,8 @@
                             </Grid>
 
                             <Grid ColumnDefinitions="*, Auto">
-                                <VerticalStackLayout Spacing="4" VerticalOptions="Center">
-                                    <Label x:Name="NextRunTitleLabel" Text="{l:Tr Next_Scheduled_Run}" Style="{StaticResource DataLabel}"/>
-                                    <Label x:Name="NextRunLabel" Text="{l:Tr Not_scheduled}" FontFamily="InterSemiBold" FontSize="16" TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"/>
-                                </VerticalStackLayout>
-                                <VerticalStackLayout Grid.Column="1" Spacing="4" VerticalOptions="Center" HorizontalOptions="End">
-                                    <Label Text="{l:Tr Last_Run}" Style="{StaticResource DataLabel}" HorizontalTextAlignment="End"/>
-                                    <Label x:Name="LastRunLabel" Text="{l:Tr Never}" Style="{StaticResource ValueLabel}" HorizontalTextAlignment="End"/>
-                                </VerticalStackLayout>
+                                <Label Text="{l:Tr Last_Run}" Style="{StaticResource DataLabel}" VerticalOptions="Center"/>
+                                <Label Grid.Column="1" x:Name="LastRunLabel" Text="{l:Tr Never}" Style="{StaticResource ValueLabel}"/>
                             </Grid>
                         </VerticalStackLayout>
                     </Border>
@@ -120,7 +122,7 @@
                                         BackgroundColor="{AppThemeBinding Light={StaticResource Gray100}, Dark={StaticResource Gray900}}">
                                     <Editor x:Name="MessageEditor"
                                             Placeholder="{l:Tr Enter_your_streak_message}"
-                                            HeightRequest="72"
+                                            HeightRequest="56"
                                             Margin="12,8"
                                             BackgroundColor="Transparent"
                                             TextChanged="OnMessageChanged"

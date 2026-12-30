@@ -5,6 +5,8 @@
     var userName = '[UserName]';
     var message = '[Message]';
     var isGroup = '[IsGroup]' === 'true';
+    // Read-only runs update flames and pictures; they never type or send.
+    var readOnly = '[ReadOnly]' === 'true';
     var directModeRaw = '[DirectMode]';
     var directMode = (directModeRaw === 'true');
     var directPhase = '[DirectPhase]';
@@ -364,6 +366,7 @@
     };
 
     var typeMessage = function (messageInput, callback) {
+        if (readOnly) return;
         log('[TYPE] Starting typeMessage...');
 
         var draftEditor = findDraftEditor(messageInput);
@@ -580,6 +583,101 @@
 
     // ── Chat Processing ──────────────────────────────────────────────────────
 
+    var reportReplyStatus = function () {
+        if (isGroup || typeof StreakApp === 'undefined' || typeof StreakApp.onReplyStatus !== 'function') return;
+        var items = document.querySelectorAll('[data-e2e="dm-new-chat-item"]');
+        var friendName = userName.toLowerCase();
+        var known = false;
+        var theirsLast = false;
+        for (var i = 0; i < items.length; i++) {
+            var avatar = items[i].querySelector('[data-e2e="chat-avatar"]');
+            var link = avatar && (avatar.closest('a[href*="/@"]') || avatar.querySelector('a[href*="/@"]'));
+            link = link || items[i].querySelector('a[href*="/@"]:not([href*="/video/"]):not([href*="/photo/"])');
+            if (!link) continue;
+            var sender = (link.getAttribute('href') || '').split('/@')[1].split(/[\/?#]/)[0].toLowerCase();
+            known = true;
+            theirsLast = sender === friendName;
+        }
+        if (known) StreakApp.onReplyStatus(userName, theirsLast);
+    };
+
+    var reportAvatar = function () {
+        if (isGroup || typeof StreakApp === 'undefined' || typeof StreakApp.onFriendAvatar !== 'function') return;
+        var box = document.querySelector('[data-e2e="top-chat-avatar"]');
+        var img = box && (box.tagName === 'IMG' ? box : box.querySelector('img'));
+        var src = img && (img.currentSrc || img.src);
+        if (src) StreakApp.onFriendAvatar(userName, src);
+    };
+
+    // TikTok's web chat shows no flame, but the chat history holds its streak notices.
+    // The list is reached through the client's own message manager; if TikTok changes it, nothing is reported.
+    // Returns why nothing was reported, or an empty string once the notices are sent.
+    var readStreak = function () {
+        var item = document.querySelector('[data-e2e="dm-new-chat-item"]');
+        if (!item) return 'no chat items';
+        var key = Object.keys(item).find(function (k) { return k.indexOf('__reactFiber') === 0; });
+        if (!key) return 'no react fiber';
+
+        var queue = [], seen = new Set(), message = null;
+        var push = function (value, depth) {
+            if (!value || typeof value !== 'object' || seen.has(value) || value === window || value instanceof Node) return;
+            seen.add(value);
+            queue.push([value, depth]);
+        };
+        for (var fiber = item[key], up = 0; fiber && up < 30; fiber = fiber.return, up++) {
+            push(fiber.memoizedProps, 0);
+            for (var hook = fiber.memoizedState, h = 0; hook && h < 40; hook = hook.next, h++) push(hook.memoizedState, 0);
+        }
+        var skip = { _owner: 1, return: 1, child: 1, sibling: 1, alternate: 1 };
+        for (var i = 0; i < queue.length && i < 60000 && !message; i++) {
+            var value = queue[i][0], depth = queue[i][1];
+            try {
+                if (value.conversationId && value.createdAt && value.instance && value.instance.ctx) { message = value; break; }
+                if (depth >= 12) continue;
+                if (value instanceof Map || value instanceof Set) value.forEach(function (v) { push(v, depth + 1); });
+                else Object.keys(value).forEach(function (k) { if (!skip[k]) push(value[k], depth + 1); });
+            } catch (e) { }
+        }
+        if (!message) return 'no message object after ' + i + ' of ' + queue.length;
+        if (!window.__LOADABLE_LOADED_CHUNKS__) return 'no chunk loader';
+
+        var load = null;
+        window.__LOADABLE_LOADED_CHUNKS__.push([['streakSaver' + Date.now()], {}, function (r) { load = r; }]);
+        if (!load) return 'no module require';
+        var ids = Object.keys(load.m), tokens = null;
+        for (var n = 0; n < ids.length && !tokens; n++) {
+            var source = String(load.m[ids[n]]);
+            if (source.length > 20000 || source.indexOf('StreakPlugin') < 0 || source.indexOf('MessageManager') < 0 || source.indexOf('ConversationManager') < 0) continue;
+            var exported = load(ids[n]);
+            Object.keys(exported).forEach(function (k) {
+                var o = exported[k];
+                o = o && (o.MM || o);
+                if (o && o.StreakPlugin !== undefined && o.MessageManager !== undefined) tokens = o;
+            });
+        }
+        if (!tokens) return 'message manager not found in ' + ids.length + ' modules';
+
+        var list = message.instance.ctx.resolve(tokens.MessageManager).getList(message.conversationId);
+        list = Array.isArray(list) ? list : (list && list.messages) || [];
+        var notices = list.filter(function (m) {
+            return m && typeof m.content === 'string' && m.content.indexOf('streak_badge_streak_level') >= 0;
+        }).map(function (m) { return { t: new Date(m.createdAt).getTime(), c: m.content }; });
+        if (!notices.length) return 'no notices in ' + list.length + ' messages';
+        StreakApp.onStreakNotices(userName, JSON.stringify(notices));
+        log('[STREAK] reported ' + notices.length + ' notices from ' + list.length + ' messages');
+        return '';
+    };
+
+    // The history can still be loading when the chat opens, so try a few times.
+    var reportStreak = function (attempt) {
+        if (isGroup || typeof StreakApp === 'undefined' || typeof StreakApp.onStreakNotices !== 'function') return;
+        var reason;
+        try { reason = readStreak(); } catch (e) { reason = 'error: ' + e.message; }
+        if (!reason) return;
+        log('[STREAK] attempt ' + attempt + ': ' + reason);
+        if (attempt < 4) setTimeout(function () { reportStreak(attempt + 1); }, 400);
+    };
+
     var sendMessageViaButton = function () {
         var preChatError = matchChatSendError(getChatAreaText());
         if (preChatError === 'Message blocked by TikTok privacy settings') {
@@ -592,6 +690,14 @@
 
         if (messageInput) {
             log('[CHAT] Found message input, typing...');
+            try { reportReplyStatus(); } catch (e) { log('[REPLY] ' + e.message); }
+            try { reportAvatar(); } catch (e) { log('[AVATAR] ' + e.message); }
+            try { reportStreak(1); } catch (e) { log('[STREAK] ' + e.message); }
+            if (readOnly) {
+                log('[SYNC] Read only: nothing will be sent');
+                setTimeout(function () { StreakApp.onMessageSent(userName, true, ''); }, 2500);
+                return;
+            }
             typeMessage(messageInput, function () {
                 var pasted = normalizeComposerText(messageInput.textContent || '');
                 if (pasted.length === 0) {

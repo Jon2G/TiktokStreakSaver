@@ -218,6 +218,7 @@ public class SettingsService
         var friends = GetFriendsList();
         friends.RemoveAll(f => f.Id == friendId);
         SaveFriendsList(friends);
+        AvatarStore.Delete(friendId);
     }
 
     public void UpdateFriend(FriendConfig friend)
@@ -341,13 +342,16 @@ public class SettingsService
     private const string RandomizeNormalMessagesKey = "randomize_normal_messages";
 
     /// <summary>
-    /// Built-in streak messages matching the app language (Spanish, French, otherwise English).
+    /// Built-in streak messages matching the app language (Spanish, French, Portuguese, German, Italian, otherwise English).
     /// </summary>
     public static List<string> BuiltInStreakMessages =>
         System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName switch
         {
             "es" => SpanishStreakMessages,
             "fr" => FrenchStreakMessages,
+            "pt" => PortugueseStreakMessages,
+            "de" => GermanStreakMessages,
+            "it" => ItalianStreakMessages,
             _ => EnglishStreakMessages
         };
 
@@ -463,6 +467,177 @@ public class SettingsService
         "otro día de racha",
         "la del día",
         "rachaaa 🔥"
+    };
+
+    /// <summary>
+    /// 50 short streak messages popular in Portuguese.
+    /// </summary>
+    public static readonly List<string> PortugueseStreakMessages = new()
+    {
+        "foguinho",
+        "foguinhooo",
+        "sequência",
+        "sequênciaa",
+        "fogo",
+        "fogooo",
+        "chama",
+        "chaminha",
+        "oi",
+        "oii",
+        "oiii",
+        "oiê",
+        "e aí",
+        "eai",
+        "salve",
+        "fala",
+        "bom dia",
+        "boa tarde",
+        "boa noite",
+        "tudo bem?",
+        "suave?",
+        "de boa?",
+        "🔥",
+        "🔥🔥",
+        "🔥🔥🔥",
+        "✨",
+        "👋",
+        "😄",
+        "foguinho 🔥",
+        "sequência 🔥",
+        "oi 🔥",
+        "bora 🔥",
+        "mantendo 🔥",
+        "não deixa apagar",
+        "foguinho do dia",
+        "passando aqui",
+        "só o foguinho",
+        "pra não perder",
+        "olha o fogo",
+        "fogo aceso",
+        "f",
+        "ff",
+        "seq",
+        "fgnh",
+        "alô",
+        "aloha",
+        "beijo",
+        "até mais",
+        "presente",
+        "cheguei",
+    };
+
+    /// <summary>
+    /// 50 short streak messages popular in German.
+    /// </summary>
+    public static readonly List<string> GermanStreakMessages = new()
+    {
+        "Flamme",
+        "Flammeee",
+        "Flämmchen",
+        "Feuer",
+        "Feueeer",
+        "Streak",
+        "Streakkk",
+        "hi",
+        "hii",
+        "hiii",
+        "hey",
+        "heyy",
+        "heyyy",
+        "hallo",
+        "halloo",
+        "moin",
+        "servus",
+        "na?",
+        "naaa",
+        "na du",
+        "alles klar?",
+        "wie gehts?",
+        "guten Morgen",
+        "guten Abend",
+        "gute Nacht",
+        "🔥",
+        "🔥🔥",
+        "🔥🔥🔥",
+        "✨",
+        "👋",
+        "😄",
+        "Flamme 🔥",
+        "Streak 🔥",
+        "hi 🔥",
+        "Feuer frei 🔥",
+        "nicht ausgehen lassen",
+        "Tagesflamme",
+        "kurz da",
+        "nur die Flamme",
+        "damit sie bleibt",
+        "bin da",
+        "Flamme an",
+        "F",
+        "ff",
+        "strk",
+        "huhu",
+        "jo",
+        "yo",
+        "bis später",
+        "LG",
+    };
+
+    /// <summary>
+    /// 50 short streak messages popular in Italian.
+    /// </summary>
+    public static readonly List<string> ItalianStreakMessages = new()
+    {
+        "fiamma",
+        "fiammaaa",
+        "fiammella",
+        "fuoco",
+        "fuocooo",
+        "serie",
+        "seriee",
+        "ciao",
+        "ciaoo",
+        "ciaooo",
+        "hey",
+        "heyy",
+        "ehi",
+        "ehilà",
+        "we",
+        "bella",
+        "buongiorno",
+        "buonasera",
+        "buonanotte",
+        "come va?",
+        "tutto bene?",
+        "tutto ok?",
+        "che fai?",
+        "🔥",
+        "🔥🔥",
+        "🔥🔥🔥",
+        "✨",
+        "👋",
+        "😄",
+        "fiamma 🔥",
+        "serie 🔥",
+        "ciao 🔥",
+        "dai 🔥",
+        "teniamola accesa",
+        "non spegnerla",
+        "fiamma del giorno",
+        "passo di qui",
+        "solo la fiamma",
+        "per non perderla",
+        "ci sono",
+        "fuoco acceso",
+        "f",
+        "ff",
+        "srs",
+        "salve",
+        "yo",
+        "un saluto",
+        "a dopo",
+        "presente",
+        "eccomi",
     };
 
     /// <summary>

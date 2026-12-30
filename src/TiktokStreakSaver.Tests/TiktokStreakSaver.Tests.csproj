@@ -21,6 +21,12 @@
     <Compile Include="..\TiktokStreakSaver\Services\ScheduleTimeCalculator.cs" Link="ScheduleTimeCalculator.cs" />
     <Compile Include="..\TiktokStreakSaver\Services\UpdateChannelPolicy.cs" Link="UpdateChannelPolicy.cs" />
     <Compile Include="..\TiktokStreakSaver\Services\DirectMessagePolicy.cs" Link="DirectMessagePolicy.cs" />
+    <Compile Include="..\TiktokStreakSaver\Services\StreakInsights.cs" Link="StreakInsights.cs" />
+    <Compile Include="..\TiktokStreakSaver\Services\StreakFlame.cs" Link="StreakFlame.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\TiktokStreakSaver\Resources\Raw\tiktok_automation.js" Link="tiktok_automation.js" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

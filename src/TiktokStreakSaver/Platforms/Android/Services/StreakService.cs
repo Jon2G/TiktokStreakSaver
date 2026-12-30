@@ -63,7 +63,7 @@ public class StreakService : Service
     private const int ChatSpaSettleDelayMs = 3_000;
 
     private static readonly System.Text.RegularExpressions.Regex ScriptPlaceholderRegex =
-        new(@"\[(DirectMode|DirectPhase|IsGroup|UserName|Message)\]", System.Text.RegularExpressions.RegexOptions.Compiled);
+        new(@"\[(DirectMode|DirectPhase|IsGroup|UserName|Message|ReadOnly)\]", System.Text.RegularExpressions.RegexOptions.Compiled);
 
     // ── Run-level mutex: prevents concurrent automation sessions ──
     private static volatile bool _isRunning = false;
@@ -80,6 +80,8 @@ public class StreakService : Service
     private int _failureAttemptsForCurrentFriend;
     private const int MaxSendAttemptsPerFriend = 4;
     private bool _allowSendRetries = true;
+    private bool _readOnly;
+    private int _readOnlyFailures;
 
     private static readonly object LogLock = new();
     private static readonly List<string> _logs = new();
@@ -154,11 +156,14 @@ public class StreakService : Service
             : targetIds.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                 .ToHashSet(StringComparer.Ordinal);
         _isCancelRequested = false;
+        _readOnly = intent?.GetBooleanExtra(StreakScheduler.ExtraReadOnly, false) ?? false;
+        _readOnlyFailures = 0;
 
         // Start the WebView automation on main thread
         _mainHandler?.Post(StartWebViewAutomation);
 
-        return StartCommandResult.Sticky;
+        // A restarted service gets no intent and would send for real, so never restart a read-only run.
+        return _readOnly ? StartCommandResult.NotSticky : StartCommandResult.Sticky;
     }
 
     private void StartForegroundServiceImmediate()
@@ -378,7 +383,11 @@ public class StreakService : Service
     private bool ShouldUseDirectForFriend(FriendConfig friend) =>
         DirectMessagePolicy.CanUseDirectNavigation(directModeEnabled: true, friend.IsGroup, friend.Username);
 
-    private string GetNextMessageText()
+    private string _currentMessageText = string.Empty;
+
+    private string GetNextMessageText() => _currentMessageText = PickMessageText();
+
+    private string PickMessageText()
     {
         if (_shuffledNormalMessages != null && _shuffledNormalMessages.Count > 0)
         {
@@ -441,6 +450,7 @@ public class StreakService : Service
             _currentFriendIndex = 0;
             var isTargetedRetry = _targetFriendIds is { Count: > 0 };
             _runResult = new StreakRunResult { IsTargetedRetry = isTargetedRetry };
+            _noReplyIds.Clear();
             _cooldownSkippedCount = 0;
             ClearLogs();
 
@@ -455,9 +465,12 @@ public class StreakService : Service
             }
             var today = DateTime.Now.Date;
 
+            if (_readOnly)
+                allEnabled = allEnabled.Where(friend => !friend.IsGroup).ToList();
+
             foreach (var friend in allEnabled)
             {
-                if (!isTargetedRetry &&
+                if (!_readOnly && !isTargetedRetry &&
                     friend.LastMessageSent.HasValue &&
                     friend.LastMessageSent.Value.Date == today)
                 {
@@ -945,6 +958,7 @@ public class StreakService : Service
             "DirectMode" => directModeLiteral,
             "DirectPhase" => escapedPhase,
             "IsGroup" => isGroupLiteral,
+            "ReadOnly" => _readOnly ? "true" : "false",
             "UserName" => escapedTarget,
             "Message" => escapedMessage,
             _ => match.Value
@@ -955,6 +969,17 @@ public class StreakService : Service
     {
         if (_isCancelRequested) return;
         if (_friendsToProcess == null || _settingsService == null) return;
+
+        if (_readOnly)
+        {
+            // Nothing was sent, so no counters, retries or history: just move on.
+            AppLog("SYSTEM", $"@{username}", success ? "Streak data refreshed" : $"Could not refresh: {error}");
+            if (!success) _readOnlyFailures++;
+            _useDirectForCurrentTarget = false;
+            _currentFriendIndex++;
+            PostDelayedWithToken(AdvanceNavigationToken(), 1000, ProcessNextFriend);
+            return;
+        }
 
         // The JS callback reports the target it was given: a username for DMs, or the
         // display name for groups (groups have no @handle on TikTok).
@@ -1129,6 +1154,7 @@ public class StreakService : Service
 
         friend.SuccessCount++;
         friend.ConsecutiveFailures = 0;
+        friend.StreakDays = StreakInsights.NextStreakDays(friend.LastMessageSent, friend.StreakDays, DateTime.Now);
         friend.LastMessageSent = DateTime.Now;
         AppLog("SUCCESS", label, "Message sent");
 
@@ -1138,11 +1164,82 @@ public class StreakService : Service
         {
             FriendId = friend.Id,
             Username = friend.IsGroup ? username : friend.Username,
+            Message = _currentMessageText,
             Success = true,
             ErrorMessage = null
         });
 
         AdvanceToNextFriend(friend.IsGroup ? username : friend.Username);
+    }
+
+    private readonly HashSet<string> _noReplyIds = new();
+
+    internal void OnFriendAvatar(string username, string url)
+    {
+        var friend = _friendsToProcess?.FirstOrDefault(f =>
+            !f.IsGroup && f.Username.Equals(username, StringComparison.OrdinalIgnoreCase));
+        if (friend != null) _ = AvatarStore.SaveAsync(friend.Id, url);
+    }
+
+    internal void OnStreakNotices(string username, string noticesJson)
+    {
+        var friend = _friendsToProcess?.FirstOrDefault(f =>
+            !f.IsGroup && f.Username.Equals(username, StringComparison.OrdinalIgnoreCase));
+        var flame = friend == null ? null : StreakFlame.Parse(noticesJson);
+        if (friend == null || flame == null)
+        {
+            AppLog("WARN", $"@{username}", "Streak notices could not be used");
+            return;
+        }
+
+        friend.Flame = StreakFlame.Merge(friend.Flame, flame);
+        _settingsService?.UpdateFriend(friend);
+    }
+
+    internal void OnReplyStatus(string username, bool replied)
+    {
+        var friend = _friendsToProcess?.FirstOrDefault(f =>
+            !f.IsGroup && f.Username.Equals(username, StringComparison.OrdinalIgnoreCase));
+        if (friend == null) return;
+
+        friend.FriendRepliedSinceLast = replied;
+        if (replied) _noReplyIds.Remove(friend.Id);
+        else _noReplyIds.Add(friend.Id);
+        _settingsService?.UpdateFriend(friend);
+    }
+
+    private void NotifyStreakRisks(NotificationManager? manager, IReadOnlyList<FriendMessageResult> failed)
+    {
+        var failedIds = failed.Select(r => r.FriendId).ToHashSet();
+        var friends = _friendsToProcess?.Where(f => !f.IsGroup).ToList() ?? new List<FriendConfig>();
+        for (int i = 0; i < friends.Count; i++)
+        {
+            var friend = friends[i];
+            var name = string.IsNullOrWhiteSpace(friend.DisplayName) ? friend.Username : friend.DisplayName;
+            if (failedIds.Contains(friend.Id))
+                manager?.Notify(2000 + i, BuildChatReminder(2000 + i, friend.Username,
+                    L.F("Send_failed_0", name), L.T("Send_failed_body")));
+            else if (_noReplyIds.Contains(friend.Id))
+                manager?.Notify(3000 + i, BuildChatReminder(3000 + i, friend.Username,
+                    L.F("No_reply_0", name), L.T("No_reply_body")));
+        }
+    }
+
+    private Notification BuildChatReminder(int requestCode, string username, string title, string text)
+    {
+        var open = new Intent(Intent.ActionView, global::Android.Net.Uri.Parse(StreakInsights.ProfileUrl(username)));
+        open.AddFlags(ActivityFlags.NewTask);
+        var pending = PendingIntent.GetActivity(this, requestCode, open,
+            PendingIntentFlags.UpdateCurrent | PendingIntentFlags.Immutable);
+
+        return new NotificationCompat.Builder(this, StatusChannelId)
+            .SetContentTitle(title)
+            .SetContentText(text)
+            .SetStyle(new NotificationCompat.BigTextStyle().BigText(text))
+            .SetSmallIcon(Resource.Drawable.ic_notification)
+            .SetContentIntent(pending)
+            .SetAutoCancel(true)
+            .Build()!;
     }
 
     private void AdvanceToNextFriend(string username)
@@ -1185,6 +1282,12 @@ public class StreakService : Service
 
     private void CompleteSkippedNoNetwork()
     {
+        if (_readOnly)
+        {
+            CompleteService(false, "No network");
+            return;
+        }
+
         try
         {
             ResetDirectNavigationState();
@@ -1247,6 +1350,19 @@ public class StreakService : Service
         {
             ResetDirectNavigationState();
 
+            if (_readOnly)
+            {
+                // Nothing was sent: no history, last-run time, warnings or rescheduling.
+                NotificationManager.FromContext(this)?.Notify(1002, new NotificationCompat.Builder(this, StatusChannelId)
+                    .SetContentTitle("TikTok Streak Saver")
+                    .SetContentText(L.T(success && _readOnlyFailures == 0 ? "Flames_updated" : "Flames_not_updated"))
+                    .SetSmallIcon(Resource.Drawable.ic_notification)
+                    .SetContentIntent(CreateMainActivityPendingIntent())
+                    .SetAutoCancel(true)
+                    .Build());
+                return;
+            }
+
             // Update run result
             if (_runResult != null && _settingsService != null)
             {
@@ -1303,6 +1419,7 @@ public class StreakService : Service
 
             var notificationManager = (NotificationManager?)GetSystemService(NotificationService);
             notificationManager?.Notify(NotificationId + 1, finalNotification);
+            NotifyStreakRisks(notificationManager, failedResults);
 
             // Re-arm the scheduler if scheduling is enabled (skip for ad-hoc direct runs). Either:
             //   - everything succeeded → normal next-run slot, retry counter reset
@@ -1434,6 +1551,27 @@ public class StreakService : Service
         public void OnDirectStatus(string username, string status, string detail)
         {
             _service._mainHandler?.Post(() => _service.OnDirectStatus(username, status, detail));
+        }
+
+        [JavascriptInterface]
+        [Export("onReplyStatus")]
+        public void OnReplyStatus(string username, bool replied)
+        {
+            _service._mainHandler?.Post(() => _service.OnReplyStatus(username, replied));
+        }
+
+        [JavascriptInterface]
+        [Export("onStreakNotices")]
+        public void OnStreakNotices(string username, string noticesJson)
+        {
+            _service._mainHandler?.Post(() => _service.OnStreakNotices(username, noticesJson));
+        }
+
+        [JavascriptInterface]
+        [Export("onFriendAvatar")]
+        public void OnFriendAvatar(string username, string url)
+        {
+            _service._mainHandler?.Post(() => _service.OnFriendAvatar(username, url));
         }
 
         [JavascriptInterface]
