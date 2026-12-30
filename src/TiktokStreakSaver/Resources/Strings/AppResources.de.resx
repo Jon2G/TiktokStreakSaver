@@ -76,7 +76,7 @@
   <data name="Scheduling_preferences_interval_or_fixed" xml:space="preserve"><value>• Planung: Intervall oder feste Uhrzeit, Zähler der Tagesversuche, die Option 'Auch bei niedrigem Akku senden' und ähnliche Einstellungen.</value></data>
   <data name="Run_history_per_run_results" xml:space="preserve"><value>• Verlauf: Ergebnisse je Lauf (Erfolg/Fehler pro Freund), begrenzt auf die letzten 50 Läufe. Außerdem werden die an jeden Freund gesendete Nachricht und die Profilfotos deiner Freunde gespeichert.</value></data>
   <data name="Optional_display_name_and_profile" xml:space="preserve"><value>• Optionaler Anzeigename und Profilfoto aus der App. Das Foto wird gegebenenfalls als Datei im privaten App-Speicher abgelegt.</value></data>
-  <data name="You_can_erase_all_of" xml:space="preserve"><value>Du kannst alles jederzeit löschen: über 'Abmelden / Sitzung löschen' im Profil, über Android-Einstellungen → Apps → Streak Saver → Speicher → Daten löschen oder durch Deinstallieren.</value></data>
+  <data name="You_can_erase_all_of" xml:space="preserve"><value>„Abmelden / Sitzung löschen“ auf der Profilseite löscht deine TikTok-Cookies, den Sitzungsstatus, deinen gespeicherten TikTok-Benutzernamen und dein eigenes TikTok-Profilbild, entfernt aber NICHT deine Freundesliste, den Verlauf oder Freundes-Avatare. Um Freundes-Avatare zu entfernen, lösche einzelne Freunde oder tippe im Tab Freunde auf „Leeren“ (Freunde leeren). Um alle gespeicherten Daten jederzeit zu löschen, gehe zu Android-Einstellungen → Apps → Streak Saver → Speicher → Daten löschen oder deinstalliere die App.</value></data>
   <data name="Network_connections" xml:space="preserve"><value>Netzwerkverbindungen</value></data>
   <data name="The_app_communicates_directly_with" xml:space="preserve"><value>Die App kommuniziert direkt von deinem Gerät mit folgenden Diensten. Der Entwickler betreibt keinen Zwischenserver und sieht diesen Datenverkehr nicht:</value></data>
   <data name="S_1_TikTok_tiktok_com_and" xml:space="preserve"><value>1. TikTok (tiktok.com und die Bildserver tiktokcdn.com für Profilfotos)</value></data>
@@ -414,5 +414,29 @@ Geprüfte Pfade:
   </data>
   <data name="Flames_not_updated" xml:space="preserve">
     <value>Flammen konnten nicht aktualisiert werden</value>
+  </data>
+  <data name="Username_too_short" xml:space="preserve">
+    <value>Der Benutzername muss mindestens 2 Zeichen lang sein.</value>
+  </data>
+  <data name="Username_too_long" xml:space="preserve">
+    <value>Der Benutzername darf höchstens 24 Zeichen lang sein.</value>
+  </data>
+  <data name="Username_invalid_characters" xml:space="preserve">
+    <value>Verwende nur Buchstaben, Zahlen, Unterstriche und Punkte (keine Leerzeichen oder Links).</value>
+  </data>
+  <data name="Checking_username" xml:space="preserve">
+    <value>Benutzername wird geprüft...</value>
+  </data>
+  <data name="Username_not_found_on_tiktok" xml:space="preserve">
+    <value>Das Konto @{0} wurde auf TikTok nicht gefunden. Prüfe vor dem Speichern auf Tippfehler.</value>
+  </data>
+  <data name="Private_account_warning_title" xml:space="preserve">
+    <value>Privates Konto</value>
+  </data>
+  <data name="Private_account_warning_body" xml:space="preserve">
+    <value>@{0} ist ein privates Konto. TikTok blockiert Streak-Nachrichten möglicherweise, wenn ihr euch nicht gegenseitig folgt. Trotzdem speichern?</value>
+  </data>
+  <data name="Save_anyway" xml:space="preserve">
+    <value>Trotzdem speichern</value>
   </data>
 </root>

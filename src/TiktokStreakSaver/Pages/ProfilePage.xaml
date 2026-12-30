@@ -43,8 +43,10 @@
                                            Aspect="AspectFill"
                                            WidthRequest="56" HeightRequest="56"/>
                                     <Label x:Name="ProfileEmoji"
-                                           Text="🎵"
+                                           Text="👤"
                                            FontSize="24"
+                                           FontFamily="InterSemiBold"
+                                           TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"
                                            HorizontalOptions="Center"
                                            VerticalOptions="Center"/>
                                 </Grid>
@@ -64,6 +66,11 @@
                                            Completed="OnDisplayNameChanged"
                                            Unfocused="OnDisplayNameChanged"/>
                                 </Border>
+                                <Label x:Name="TikTokUsernameLabel"
+                                       IsVisible="False"
+                                       FontFamily="InterSemiBold"
+                                       FontSize="13"
+                                       TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"/>
                                 <Label x:Name="DisplayNameHint"
                                        Text="{l:Tr Photo_and_name_can_be}"
                                        Style="{StaticResource DataLabel}"/>

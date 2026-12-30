@@ -203,7 +203,8 @@
                                         <Entry x:Name="NewFriendUsernameEntry"
                                                Placeholder="{l:Tr TikTok_username_without}"
                                                Margin="12,4"
-                                               BackgroundColor="Transparent"/>
+                                               BackgroundColor="Transparent"
+                                               TextChanged="OnNewFriendInputChanged"/>
                                     </Border>
                                     <Border StrokeThickness="0"
                                             StrokeShape="RoundRectangle 16"
@@ -211,8 +212,15 @@
                                         <Entry x:Name="NewFriendDisplayNameEntry"
                                                Placeholder="{l:Tr Display_name_optional}"
                                                Margin="12,4"
-                                               BackgroundColor="Transparent"/>
+                                               BackgroundColor="Transparent"
+                                               TextChanged="OnNewFriendInputChanged"/>
                                     </Border>
+                                    <Label x:Name="NewFriendErrorLabel"
+                                           IsVisible="False"
+                                           FontSize="12"
+                                           LineBreakMode="WordWrap"
+                                           TextColor="{AppThemeBinding Light={StaticResource DeleteColor}, Dark={StaticResource DeleteColor}}"
+                                           Margin="4,0"/>
                                     <Grid ColumnDefinitions="*, *" ColumnSpacing="8">
                                         <Button Text="{l:Tr Cancel}"
                                                 Style="{StaticResource TextButton}"
@@ -220,7 +228,8 @@
                                                 TextColor="{AppThemeBinding Light={StaticResource Gray600}, Dark={StaticResource Gray300}}"
                                                 CornerRadius="14" HeightRequest="40"
                                                 Clicked="OnCancelAddFriend"/>
-                                        <Button Grid.Column="1"
+                                        <Button x:Name="SaveFriendButton"
+                                                Grid.Column="1"
                                                 Text="{l:Tr Save}"
                                                 BackgroundColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"
                                                 TextColor="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource PrimaryDarkText}}"
@@ -229,7 +238,8 @@
                                     </Grid>
                                 </VerticalStackLayout>
 
-                                <Button Text="{l:Tr Update_flames}"
+                                <Button x:Name="UpdateFlamesButton"
+                                        Text="{l:Tr Update_flames}"
                                         BackgroundColor="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray800}}"
                                         TextColor="{AppThemeBinding Light={StaticResource Gray900}, Dark={StaticResource White}}"
                                         FontFamily="InterSemiBold"
@@ -300,7 +310,8 @@
                                         <Entry x:Name="NewGroupNameEntry"
                                                Placeholder="{l:Tr Group_chat_name_as_it}"
                                                Margin="12,4"
-                                               BackgroundColor="Transparent"/>
+                                               BackgroundColor="Transparent"
+                                               TextChanged="OnNewGroupInputChanged"/>
                                     </Border>
                                     <Border StrokeThickness="0"
                                             StrokeShape="RoundRectangle 16"
@@ -308,8 +319,15 @@
                                         <Entry x:Name="NewGroupDisplayNameEntry"
                                                Placeholder="{l:Tr Display_name_optional}"
                                                Margin="12,4"
-                                               BackgroundColor="Transparent"/>
+                                               BackgroundColor="Transparent"
+                                               TextChanged="OnNewGroupInputChanged"/>
                                     </Border>
+                                    <Label x:Name="NewGroupErrorLabel"
+                                           IsVisible="False"
+                                           FontSize="12"
+                                           LineBreakMode="WordWrap"
+                                           TextColor="{AppThemeBinding Light={StaticResource DeleteColor}, Dark={StaticResource DeleteColor}}"
+                                           Margin="4,0"/>
                                     <Grid ColumnDefinitions="*, *" ColumnSpacing="8">
                                         <Button Text="{l:Tr Cancel}"
                                                 Style="{StaticResource TextButton}"

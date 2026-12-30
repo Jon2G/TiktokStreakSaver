@@ -36,9 +36,17 @@ public sealed class StreakFlame
             if (doc.RootElement.ValueKind != JsonValueKind.Array) return null;
             foreach (var item in doc.RootElement.EnumerateArray())
             {
-                var values = ReadValues(item.GetProperty("c").GetString());
-                if (values.ContainsKey("streak_badge_streak_level"))
-                    notices.Add((item.GetProperty("t").GetInt64(), values));
+                try
+                {
+                    if (item.ValueKind != JsonValueKind.Object) continue;
+                    var values = ReadValues(item.GetProperty("c").GetString());
+                    if (values.ContainsKey("streak_badge_streak_level"))
+                        notices.Add((item.GetProperty("t").GetInt64(), values));
+                }
+                catch (Exception ex) when (ex is JsonException or InvalidOperationException or KeyNotFoundException or FormatException)
+                {
+                    continue;
+                }
             }
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException or KeyNotFoundException or FormatException)
@@ -67,7 +75,7 @@ public sealed class StreakFlame
                 (next.Days, next.DaysAsOf) = (num, at);
             else if (flame is { Lost: true } && v.ContainsKey("streak_restores_remaining"))
                 (next.Days, next.DaysAsOf) = (flame.Days, at); // restored: it continues where it was
-            else if (flame is { Lost: false })
+            else if (flame is { Lost: false } && next.Level >= flame.Level)
                 (next.Days, next.DaysAsOf) = (flame.Days, flame.DaysAsOf);
 
             flame = next;

@@ -13,6 +13,7 @@ public partial class FriendsPage : ContentPage
     private bool _lastIsRunning = false;
     private IDispatcherTimer? _statusTimer;
     private bool _isGroupMode = false;
+    private string? _editingFriendId;
 
     public FriendsPage()
     {
@@ -165,6 +166,16 @@ public partial class FriendsPage : ContentPage
         foreach (var group in groupsToShow) GroupsListContainer.Children.Add(CreateEntryView(group));
 
         UpdateStatsCard(allItems);
+        UpdateUpdateFlamesButtonState(allItems);
+    }
+
+    private void UpdateUpdateFlamesButtonState(List<FriendConfig>? allItems = null)
+    {
+        var items = allItems ?? _settingsService.GetFriendsList();
+        bool hasEnabledDirectFriends = items.Any(f => !f.IsGroup && f.IsEnabled);
+        bool canUpdate = !_lastIsRunning && hasEnabledDirectFriends;
+        UpdateFlamesButton.IsEnabled = canUpdate;
+        UpdateFlamesButton.Opacity = canUpdate ? 1.0 : 0.6;
     }
 
     private void UpdateStatsCard(List<FriendConfig> allItems)
@@ -179,6 +190,36 @@ public partial class FriendsPage : ContentPage
     private async void OnUpdateFlamesClicked(object? sender, EventArgs e)
     {
 #if ANDROID
+        if (_lastIsRunning || TiktokStreakSaver.Platforms.Android.Services.StreakService.IsRunning)
+        {
+            await DisplayAlert(L.T("Already_Running"), L.T("A_process_is_already_running_2"), L.T("OK"));
+            return;
+        }
+
+        bool runReady = await SessionRefreshHelper.RefreshAndGetRunReadyAsync(_sessionService);
+        LoginRequiredBanner.IsVisible = !runReady;
+        if (!runReady)
+        {
+            await Navigation.PushAsync(new LoginPage());
+            return;
+        }
+
+        if (!_settingsService.GetEnabledFriends().Any(f => !f.IsGroup))
+        {
+            await DisplayAlert(L.T("No_Friends"), L.T("Please_add_at_least_one"), L.T("OK"));
+            return;
+        }
+
+        if (Android.OS.Build.VERSION.SdkInt >= Android.OS.BuildVersionCodes.Tiramisu)
+        {
+            var status = await Permissions.RequestAsync<Permissions.PostNotifications>();
+            if (status != PermissionStatus.Granted)
+            {
+                await DisplayAlert(L.T("Permission_Required"), L.T("Notification_permission_is_required_to"), L.T("OK"));
+                return;
+            }
+        }
+
         var context = Platform.CurrentActivity ?? Android.App.Application.Context;
         var started = TiktokStreakSaver.Platforms.Android.StreakScheduler.RunSync(context);
         await DisplayAlert(
@@ -292,7 +333,7 @@ public partial class FriendsPage : ContentPage
             },
             ColumnSpacing = 12
         };
-        identity.Children.Add(TiktokStreakSaver.Views.AvatarView.Create(friend.Id, displayName, 44));
+        identity.Children.Add(TiktokStreakSaver.Views.AvatarView.Create(friend.Id, displayName, 44, isGroup: friend.IsGroup));
         Grid.SetColumn(infoStack, 1);
         identity.Children.Add(infoStack);
         grid.Children.Add(identity);
@@ -310,12 +351,31 @@ public partial class FriendsPage : ContentPage
         editButton.SetAppThemeColor(Button.TextColorProperty, GetThemeColor("Gray400"), GetThemeColor("Gray400"));
         editButton.Clicked += async (s, e) =>
         {
-            var promptTitle = friend.IsGroup ? L.T("Edit_Group") : L.T("Edit_Friend");
-            var promptMessage = friend.IsGroup
-                ? L.T("Enter_the_group_name_must")
-                : L.T("Enter_new_display_name");
-            var newName = await DisplayPromptAsync(promptTitle, promptMessage, initialValue: friend.DisplayName ?? friend.Username);
-            if (newName != null) { friend.DisplayName = newName; _settingsService.UpdateFriend(friend); LoadLists(); }
+            if (!friend.IsGroup)
+            {
+                _editingFriendId = friend.Id;
+                NewFriendUsernameEntry.Text = friend.Username;
+                NewFriendDisplayNameEntry.Text = friend.DisplayName;
+                ClearFriendError();
+                AddFriendPanel.IsVisible = true;
+                NewFriendUsernameEntry.Focus();
+                return;
+            }
+
+            var newName = await DisplayPromptAsync(L.T("Edit_Group"), L.T("Enter_the_group_name_must"), initialValue: friend.DisplayName);
+            if (newName == null)
+                return;
+
+            var existing = _settingsService.GetFriendsList().Select(ToIdentity);
+            if (!FriendValidationPolicy.ValidateGroupName(newName, existing, friend.Id, out var normalizedGroup, out var groupError))
+            {
+                await DisplayAlert(L.T("Error"), L.T(FriendValidationPolicy.ToResourceKey(groupError, isGroup: true)), L.T("OK"));
+                return;
+            }
+
+            friend.DisplayName = normalizedGroup;
+            _settingsService.UpdateFriend(friend);
+            LoadLists();
         };
         actions.Children.Add(editButton);
 
@@ -332,7 +392,12 @@ public partial class FriendsPage : ContentPage
         var toggleSwitch = new Switch { IsToggled = friend.IsEnabled, VerticalOptions = LayoutOptions.Center, IsEnabled = !_lastIsRunning, Opacity = _lastIsRunning ? 0.6 : 1.0 };
         toggleSwitch.SetAppThemeColor(Switch.ThumbColorProperty, GetThemeColor("White"), GetThemeColor("White"));
         toggleSwitch.SetAppThemeColor(Switch.OnColorProperty, GetThemeColor("Primary", "#FE2C55"), GetThemeColor("Primary", "#FE2C55"));
-        toggleSwitch.Toggled += (s, e) => { friend.IsEnabled = e.Value; _settingsService.UpdateFriend(friend); };
+        toggleSwitch.Toggled += (s, e) =>
+        {
+            friend.IsEnabled = e.Value;
+            _settingsService.UpdateFriend(friend);
+            if (!friend.IsGroup) UpdateUpdateFlamesButtonState();
+        };
         Grid.SetColumn(toggleSwitch, 1); grid.Children.Add(toggleSwitch);
 
         border.Content = grid;
@@ -373,30 +438,129 @@ public partial class FriendsPage : ContentPage
 
     private void OnSearchFriendTextChanged(object? sender, TextChangedEventArgs e) => LoadLists();
 
+    private static SavedChatIdentity ToIdentity(FriendConfig f) =>
+        new(f.Id, f.Username ?? string.Empty, f.DisplayName ?? string.Empty, f.IsGroup);
+
+    private void ShowFriendError(string message)
+    {
+        NewFriendErrorLabel.Text = message;
+        NewFriendErrorLabel.IsVisible = true;
+    }
+
+    private void ClearFriendError()
+    {
+        NewFriendErrorLabel.Text = string.Empty;
+        NewFriendErrorLabel.IsVisible = false;
+    }
+
+    private void ShowGroupError(string message)
+    {
+        NewGroupErrorLabel.Text = message;
+        NewGroupErrorLabel.IsVisible = true;
+    }
+
+    private void ClearGroupError()
+    {
+        NewGroupErrorLabel.Text = string.Empty;
+        NewGroupErrorLabel.IsVisible = false;
+    }
+
+    private void OnNewFriendInputChanged(object? sender, TextChangedEventArgs e) => ClearFriendError();
+
+    private void OnNewGroupInputChanged(object? sender, TextChangedEventArgs e) => ClearGroupError();
+
     private void OnAddFriendClicked(object? sender, EventArgs e)
     {
+        _editingFriendId = null;
         AddFriendPanel.IsVisible = true;
         NewFriendUsernameEntry.Text = string.Empty;
         NewFriendDisplayNameEntry.Text = string.Empty;
+        ClearFriendError();
         NewFriendUsernameEntry.Focus();
     }
 
-    private void OnCancelAddFriend(object? sender, EventArgs e) => AddFriendPanel.IsVisible = false;
+    private void OnCancelAddFriend(object? sender, EventArgs e)
+    {
+        _editingFriendId = null;
+        ClearFriendError();
+        AddFriendPanel.IsVisible = false;
+    }
 
     private async void OnSaveFriend(object? sender, EventArgs e)
     {
-        var username = NewFriendUsernameEntry.Text?.Trim().TrimStart('@');
-        var displayName = NewFriendDisplayNameEntry.Text?.Trim();
-        if (string.IsNullOrEmpty(username)) { await DisplayAlert(L.T("Error"), L.T("Please_enter_a_username"), L.T("OK")); return; }
-        var existing = _settingsService.GetFriendsList();
-        if (existing.Any(f => !f.IsGroup && f.Username.Equals(username, StringComparison.OrdinalIgnoreCase)))
-        { await DisplayAlert(L.T("Error"), L.T("This_friend_is_already_in"), L.T("OK")); return; }
-        var friend = new FriendConfig { Username = username, DisplayName = displayName ?? string.Empty, IsEnabled = true, IsGroup = false };
-        if (!_settingsService.TryAddFriend(friend, out var error))
+        ClearFriendError();
+        var displayName = NewFriendDisplayNameEntry.Text?.Trim() ?? string.Empty;
+        var existingList = _settingsService.GetFriendsList();
+        var existing = existingList.Select(ToIdentity).ToList();
+
+        if (!FriendValidationPolicy.ValidateFriendUsername(
+                NewFriendUsernameEntry.Text, existing, _editingFriendId, out var username, out var validationError))
         {
-            await DisplayAlert(L.T("Could_Not_Save"), error ?? L.T("Friend_could_not_be_saved"), L.T("OK"));
+            ShowFriendError(L.T(FriendValidationPolicy.ToResourceKey(validationError)));
             return;
         }
+
+        // Normalize the input box immediately so the user sees the canonical handle.
+        NewFriendUsernameEntry.Text = username;
+
+        SaveFriendButton.IsEnabled = false;
+        var originalSaveText = SaveFriendButton.Text;
+        SaveFriendButton.Text = L.T("Checking_username");
+        FriendProfileStatus profileStatus;
+        try
+        {
+            profileStatus = await FriendUsernameResolver.CheckAsync(username);
+        }
+        finally
+        {
+            SaveFriendButton.Text = originalSaveText;
+            SaveFriendButton.IsEnabled = true;
+        }
+
+        if (profileStatus == FriendProfileStatus.NotFound)
+        {
+            ShowFriendError(L.F("Username_not_found_on_tiktok", username));
+            return;
+        }
+
+        if (profileStatus == FriendProfileStatus.Private)
+        {
+            var saveAnyway = await DisplayAlert(
+                L.T("Private_account_warning_title"),
+                L.F("Private_account_warning_body", username),
+                L.T("Save_anyway"),
+                L.T("Cancel"));
+            if (!saveAnyway)
+                return;
+        }
+
+        if (_editingFriendId != null)
+        {
+            var target = existingList.FirstOrDefault(f => f.Id == _editingFriendId && !f.IsGroup);
+            if (target != null)
+            {
+                if (!DirectMessagePolicy.IsSameTarget(target.Username, username))
+                {
+                    target.Flame = null;
+                    target.FriendRepliedSinceLast = null;
+                    AvatarStore.Delete(target.Id);
+                }
+                target.Username = username;
+                target.DisplayName = displayName;
+                _settingsService.UpdateFriend(target);
+            }
+            _editingFriendId = null;
+        }
+        else
+        {
+            var friend = new FriendConfig { Username = username, DisplayName = displayName, IsEnabled = true, IsGroup = false };
+            if (!_settingsService.TryAddFriend(friend, out var error))
+            {
+                ShowFriendError(error ?? L.T("Friend_could_not_be_saved"));
+                return;
+            }
+        }
+
         AddFriendPanel.IsVisible = false;
         LoadLists();
     }
@@ -423,6 +587,8 @@ public partial class FriendsPage : ContentPage
             L.T("Remove_all_direct_messages_Group"), L.T("Clear"), L.T("Cancel"));
         if (confirm)
         {
+            foreach (var removed in all.Where(f => !f.IsGroup))
+                AvatarStore.Delete(removed.Id);
             _settingsService.SaveFriendsList(groupsOnly);
             LoadLists();
         }
@@ -437,32 +603,38 @@ public partial class FriendsPage : ContentPage
         AddGroupPanel.IsVisible = true;
         NewGroupNameEntry.Text = string.Empty;
         NewGroupDisplayNameEntry.Text = string.Empty;
+        ClearGroupError();
         NewGroupNameEntry.Focus();
     }
 
-    private void OnCancelAddGroup(object? sender, EventArgs e) => AddGroupPanel.IsVisible = false;
-
-    private async void OnSaveGroup(object? sender, EventArgs e)
+    private void OnCancelAddGroup(object? sender, EventArgs e)
     {
-        var matchName = NewGroupNameEntry.Text?.Trim();
-        var displayName = NewGroupDisplayNameEntry.Text?.Trim();
-        if (string.IsNullOrEmpty(matchName)) { await DisplayAlert(L.T("Error"), L.T("Please_enter_a_group_chat"), L.T("OK")); return; }
+        ClearGroupError();
+        AddGroupPanel.IsVisible = false;
+    }
 
-        var existing = _settingsService.GetFriendsList();
-        if (existing.Any(f => f.IsGroup && f.DisplayName.Equals(matchName, StringComparison.OrdinalIgnoreCase)))
-        { await DisplayAlert(L.T("Error"), L.T("This_group_is_already_in"), L.T("OK")); return; }
+    private void OnSaveGroup(object? sender, EventArgs e)
+    {
+        ClearGroupError();
+        var existing = _settingsService.GetFriendsList().Select(ToIdentity);
+        if (!FriendValidationPolicy.ValidateGroupName(
+                NewGroupNameEntry.Text, existing, null, out var matchName, out var validationError))
+        {
+            ShowGroupError(L.T(FriendValidationPolicy.ToResourceKey(validationError, isGroup: true)));
+            return;
+        }
 
         // For groups, DisplayName doubles as the matching key against the TikTok chat header.
         var group = new FriendConfig
         {
             Username = string.Empty,
-            DisplayName = string.IsNullOrEmpty(displayName) ? matchName : matchName,
+            DisplayName = matchName,
             IsGroup = true,
             IsEnabled = true
         };
         if (!_settingsService.TryAddFriend(group, out var error))
         {
-            await DisplayAlert(L.T("Could_Not_Save"), error ?? L.T("Group_could_not_be_saved"), L.T("OK"));
+            ShowGroupError(error ?? L.T("Group_could_not_be_saved"));
             return;
         }
         AddGroupPanel.IsVisible = false;
@@ -538,11 +710,11 @@ public partial class FriendsPage : ContentPage
                 }
                 else
                 {
-                    if (string.IsNullOrWhiteSpace(entry.Username) || entry.Username.Trim().TrimStart('@').Length < 2) { skipped++; continue; }
-                    entry.Username = entry.Username.Trim().TrimStart('@');
+                    if (!DirectMessagePolicy.TryNormalizeUsername(entry.Username, out var normalizedUsername, out _)) { skipped++; continue; }
+                    entry.Username = normalizedUsername;
                     entry.DisplayName = entry.DisplayName?.Trim() ?? string.Empty;
                     if (!seenFriends.Add(entry.Username)) { skipped++; continue; }
-                    var match = existing.FirstOrDefault(f => !f.IsGroup && f.Username.Equals(entry.Username, StringComparison.OrdinalIgnoreCase));
+                    var match = existing.FirstOrDefault(f => !f.IsGroup && DirectMessagePolicy.IsSameTarget(f.Username, entry.Username));
                     if (match != null) { entry.Id = match.Id; existing[existing.IndexOf(match)] = entry; updated++; }
                     else { if (string.IsNullOrEmpty(entry.Id)) entry.Id = Guid.NewGuid().ToString(); existing.Add(entry); added++; }
                 }

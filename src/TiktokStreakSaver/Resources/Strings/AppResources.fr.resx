@@ -76,7 +76,7 @@
   <data name="Scheduling_preferences_interval_or_fixed" xml:space="preserve"><value>• Préférences de programmation : intervalle ou heure fixe, compteur de tentatives, l'option « Envoyer les séries si la batterie est faible » et réglages similaires.</value></data>
   <data name="Run_history_per_run_results" xml:space="preserve"><value>• Historique des exécutions : résultats par ami, limité aux 50 dernières. Le message envoyé à chaque ami et les photos de profil de vos amis sont aussi conservés.</value></data>
   <data name="Optional_display_name_and_profile" xml:space="preserve"><value>• Nom affiché et photo de profil facultatifs. La photo est stockée dans l'espace privé de l'application.</value></data>
-  <data name="You_can_erase_all_of" xml:space="preserve"><value>Vous pouvez tout effacer en touchant « Déconnexion / effacer la session » dans Profil, via Paramètres Android → Applications → Streak Saver → Stockage → Effacer les données, ou en désinstallant l'application.</value></data>
+  <data name="You_can_erase_all_of" xml:space="preserve"><value>Toucher « Déconnexion / effacer la session » dans la page Profil efface vos cookies TikTok, l’état de la session, votre identifiant TikTok enregistré et votre propre photo de profil TikTok, mais N’efface PAS votre liste d’amis, l’historique des exécutions ni les avatars de vos amis. Pour supprimer les avatars d’amis, supprimez des amis individuellement ou touchez « Effacer » (Effacer les amis) dans l’onglet Amis. Pour effacer toutes les données enregistrées à tout moment, allez dans Paramètres Android → Applications → Streak Saver → Stockage → Effacer les données, ou désinstallez l’application.</value></data>
   <data name="Network_connections" xml:space="preserve"><value>Connexions réseau</value></data>
   <data name="The_app_communicates_directly_with" xml:space="preserve"><value>L'application communique directement depuis votre appareil avec les services suivants. Le développeur n'exploite aucun serveur intermédiaire et ne voit pas ce trafic :</value></data>
   <data name="S_1_TikTok_tiktok_com_and" xml:space="preserve"><value>1. TikTok (tiktok.com et les serveurs d’images tiktokcdn.com pour les photos de profil)</value></data>
@@ -414,5 +414,29 @@ Chemins vérifiés :
   </data>
   <data name="Flames_not_updated" xml:space="preserve">
     <value>Impossible d’actualiser les flammes</value>
+  </data>
+  <data name="Username_too_short" xml:space="preserve">
+    <value>Le nom d’utilisateur doit contenir au moins 2 caractères.</value>
+  </data>
+  <data name="Username_too_long" xml:space="preserve">
+    <value>Le nom d’utilisateur doit contenir 24 caractères ou moins.</value>
+  </data>
+  <data name="Username_invalid_characters" xml:space="preserve">
+    <value>Utilisez uniquement des lettres, des chiffres, des tirets bas et des points (ni espaces ni liens).</value>
+  </data>
+  <data name="Checking_username" xml:space="preserve">
+    <value>Vérification du nom d’utilisateur...</value>
+  </data>
+  <data name="Username_not_found_on_tiktok" xml:space="preserve">
+    <value>Le compte @{0} est introuvable sur TikTok. Vérifiez les fautes de frappe avant d’enregistrer.</value>
+  </data>
+  <data name="Private_account_warning_title" xml:space="preserve">
+    <value>Compte privé</value>
+  </data>
+  <data name="Private_account_warning_body" xml:space="preserve">
+    <value>@{0} est un compte privé. TikTok peut bloquer les messages de flamme si vous ne vous suivez pas mutuellement. Enregistrer quand même ?</value>
+  </data>
+  <data name="Save_anyway" xml:space="preserve">
+    <value>Enregistrer quand même</value>
   </data>
 </root>

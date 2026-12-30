@@ -31,7 +31,9 @@
                                        WidthRequest="32" HeightRequest="32"/>
                             </Border>
                             <Label x:Name="ProfileAvatarEmoji"
-                                   Text="🎵" FontSize="14"
+                                   Text="👤" FontSize="15"
+                                   FontFamily="InterSemiBold"
+                                   TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"
                                    HorizontalOptions="Center" VerticalOptions="Center"
                                    IsVisible="False"/>
                         </Grid>
