@@ -15,6 +15,8 @@ public class SessionService
     private const string DisplayNameKey = "session_display_name";
     private const string LoginUserAgentKey = "session_login_ua";
     private const string ProfileImagePathKey = "session_profile_photo";
+    private const string TikTokUsernameKey = "session_tiktok_username";
+    private const string TikTokAvatarPathKey = "session_tiktok_avatar_path";
 
     /// <summary>
     /// Get whether the session was valid on last check
@@ -125,6 +127,40 @@ public class SessionService
     }
 
     /// <summary>
+    /// Get the currently logged-in TikTok account handle (without @), if known.
+    /// </summary>
+    public string? GetTikTokUsername()
+    {
+        var value = _storage.GetString(TikTokUsernameKey, string.Empty);
+        return string.IsNullOrWhiteSpace(value) ? null : value;
+    }
+
+    public void SetTikTokUsername(string? username)
+    {
+        if (DirectMessagePolicy.TryNormalizeUsername(username, out var normalized, out _))
+            _storage.SetString(TikTokUsernameKey, normalized);
+        else
+            _storage.Remove(TikTokUsernameKey);
+    }
+
+    /// <summary>
+    /// Get the local path to the logged-in TikTok account's own avatar (never a friend's avatar).
+    /// </summary>
+    public string? GetTikTokAvatarPath()
+    {
+        var path = _storage.GetString(TikTokAvatarPathKey, string.Empty);
+        return SelfProfilePolicy.IsSelfAvatarPathSafe(path) ? path : null;
+    }
+
+    public void SetTikTokAvatarPath(string? path)
+    {
+        if (SelfProfilePolicy.IsSelfAvatarPathSafe(path))
+            _storage.SetString(TikTokAvatarPathKey, path!);
+        else
+            _storage.Remove(TikTokAvatarPathKey);
+    }
+
+    /// <summary>
     /// Clear session data (logout). Also physically destroys WebView cookies
     /// to guarantee a clean logout.
     /// </summary>
@@ -132,6 +168,9 @@ public class SessionService
     {
         _storage.SetBool(SessionValidKey, false);
         _storage.Remove(SessionLastCheckKey);
+        _storage.Remove(TikTokUsernameKey);
+        _storage.Remove(TikTokAvatarPathKey);
+        AvatarStore.DeleteSelf();
 
         TikTokWebViewHelper.ClearAllCookies();
 #if IOS

@@ -1,6 +1,6 @@
 # Privacy Policy — Streak Saver
 
-**Effective date:** June 9, 2026
+**Effective date:** December 30, 2026
 
 Streak Saver ("the app") is an open-source Android application maintained by
 Jon2G and contributors. This policy explains what data the app handles and
@@ -19,26 +19,39 @@ The following information is saved on your device using Android's standard
 preferences and the system WebView cookie store. It never leaves your device
 unless you back it up or export it yourself:
 
-- TikTok session data: cookies and the browser user-agent string captured at
-  login, so background runs can send streak messages without re-logging in.
+- TikTok session data: cookies, the browser user-agent string captured at
+  login, your logged-in TikTok handle (`session_tiktok_username`), and your
+  own TikTok profile picture (`self_avatar.img` and
+  `session_tiktok_avatar_path`), so background runs can send streak messages
+  without re-logging in and the UI can display your account.
 - The friends/groups list you add: TikTok usernames, optional display names,
-  group names, enable/disable state, and counters (last-sent timestamp,
-  success/failure counts).
+  group names, enable/disable state, counters (last-sent timestamp,
+  success/failure counts), and per-friend streak insight fields (`StreakDays`,
+  `Flame`, and `FriendRepliedSinceLast`).
 - Your custom message text and the randomized-messages toggle.
 - Scheduling preferences: interval or fixed daily time, retry counter for
   the day, the "Send streaks if battery is running low" toggle, and similar
   app settings.
-- Run history: per-run results (success/failure and the message sent to each friend), friends' profile pictures, capped to the
-  most recent 50 runs.
+- Run history: per-run results (success/failure and the message sent to each
+  friend), capped to the most recent 50 runs.
+- Friends' profile pictures: cached locally in `AppDataDirectory/avatars/`.
+  Unlike run history, friend avatars are NOT capped to 50 runs; each avatar
+  stays on disk until that friend is removed or you use Clear Friends (or
+  clear app data / uninstall the app).
 - Optional display name and profile photo you set in the app. The photo,
   if any, is stored as a file in the app's private storage.
 
-You can erase all of this at any time by:
+Tapping "Logout / Clear Session" on the Profile page clears TikTok cookies,
+the session flag, `session_tiktok_username`, `session_tiktok_avatar_path`,
+and `self_avatar.img`. It does NOT erase your friends list, run history, or
+friend avatars. To remove stored data:
 
-- Tapping "Logout / Clear Session" on the Profile page (clears TikTok
-  cookies and session flag), and/or
-- Android Settings → Apps → Streak Saver → Storage → Clear data, or by
-  uninstalling the app.
+- Removing individual friends (or tapping "Clear" / Clear Friends on the
+  Friends tab) deletes the corresponding friend avatars from
+  `AppDataDirectory/avatars/`.
+- Android Settings → Apps → Streak Saver → Storage → Clear data, or
+  uninstalling the app, erases all stored data (including friends, run
+  history, and avatars).
 
 ## Network connections
 
@@ -46,11 +59,15 @@ The app communicates directly with the following services from your device.
 The developer does not operate any intermediary server and does not see
 this traffic:
 
-1. **TikTok** (`tiktok.com`, plus the `tiktokcdn.com` image servers for friend profile pictures) — when you log in and whenever a
-   scheduled run starts. The app loads TikTok in an Android WebView and uses
-   your own cookies to open chat threads and send the message you
-   configured. TikTok's own privacy policy applies to whatever happens
-   inside that WebView.
+1. **TikTok** (`tiktok.com`, plus the `tiktokcdn.com` and regional
+   `tiktokcdn-*.com` image servers for profile pictures) — when you log in,
+   whenever a scheduled or manual run starts (including read-only flame
+   updates), and as a best-effort public profile check against
+   `tiktok.com/@username` when saving a friend (single GET request with no
+   cookies, to catch typos before saving). During login and runs, the app
+   loads TikTok in an Android WebView and uses your own cookies to open chat
+   threads and, for send runs, send the message you configured. TikTok's own
+   privacy policy applies to whatever happens inside that WebView.
 2. **GitHub** (`api.github.com`, `github.com`, and release-asset download
    URLs) — for the in-app "Check for updates" feature. The app calls the
    public GitHub Releases API for repo `Jon2G/TiktokStreakSaver` and

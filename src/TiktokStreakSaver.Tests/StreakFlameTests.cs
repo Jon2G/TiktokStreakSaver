@@ -56,6 +56,26 @@ public class StreakFlameTests
         Assert.Equal(31, f.EstimatedDays(Day1.AddDays(2)));
     }
 
+    [Fact]
+    public void NewLowerLevelActiveNoticeDoesNotInheritOldCount()
+    {
+        var f = Parse(Notice(Day1, "200", "orange", num: "269"), Notice(Day1.AddDays(5), "3", "orange"))!;
+        Assert.Equal(3, f.Level);
+        Assert.Null(f.EstimatedDays(Day1.AddDays(6)));
+    }
+
+    [Fact]
+    public void SingleMalformedNoticeDoesNotDiscardValidNotices()
+    {
+        var valid = Notice(Day1, "30", "orange", num: "45");
+        var validJson = JsonSerializer.Serialize(valid);
+        var mixed = $"[{{\"t\":1,\"c\":\"{{bad json\"}},{validJson}]";
+        var f = StreakFlame.Parse(mixed);
+        Assert.NotNull(f);
+        Assert.Equal(30, f!.Level);
+        Assert.Equal(45, f.Days);
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("not json")]

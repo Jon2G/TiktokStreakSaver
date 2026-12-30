@@ -76,7 +76,7 @@
   <data name="Scheduling_preferences_interval_or_fixed" xml:space="preserve"><value>• Preferencias de programación: intervalo u hora fija diaria, contador de reintentos, la opción 'Enviar rachas si queda poca batería' y ajustes similares.</value></data>
   <data name="Run_history_per_run_results" xml:space="preserve"><value>• Historial de ejecuciones: resultados por amigo, limitado a las 50 ejecuciones más recientes. También se guardan el mensaje enviado a cada amigo y las fotos de perfil de tus amigos.</value></data>
   <data name="Optional_display_name_and_profile" xml:space="preserve"><value>• Nombre visible y foto de perfil opcionales. La foto, si existe, se guarda en el almacenamiento privado de la app.</value></data>
-  <data name="You_can_erase_all_of" xml:space="preserve"><value>Puedes borrar todo en cualquier momento tocando 'Cerrar sesión / borrar' en Perfil, en Ajustes de Android → Apps → Streak Saver → Almacenamiento → Borrar datos, o desinstalando la app.</value></data>
+  <data name="You_can_erase_all_of" xml:space="preserve"><value>Tocar «Cerrar sesión / borrar» en la página Perfil borra tus cookies de TikTok, el estado de la sesión, tu usuario de TikTok guardado y tu propia foto de perfil de TikTok, pero NO borra tu lista de amigos, el historial de ejecuciones ni los avatares de amigos. Para eliminar los avatares de amigos, elimina amigos individuales o toca «Borrar» (Borrar amigos) en la pestaña Amigos. Para borrar todos los datos guardados en cualquier momento, ve a Ajustes de Android → Apps → Streak Saver → Almacenamiento → Borrar datos, o desinstala la app.</value></data>
   <data name="Network_connections" xml:space="preserve"><value>Conexiones de red</value></data>
   <data name="The_app_communicates_directly_with" xml:space="preserve"><value>La app se comunica directamente desde tu dispositivo con los siguientes servicios. El desarrollador no opera ningún servidor intermedio ni ve este tráfico:</value></data>
   <data name="S_1_TikTok_tiktok_com_and" xml:space="preserve"><value>1. TikTok (tiktok.com y los servidores de imágenes tiktokcdn.com para las fotos de perfil)</value></data>
@@ -414,5 +414,29 @@ Rutas revisadas:
   </data>
   <data name="Flames_not_updated" xml:space="preserve">
     <value>No se pudieron actualizar las flamas</value>
+  </data>
+  <data name="Username_too_short" xml:space="preserve">
+    <value>El nombre de usuario debe tener al menos 2 caracteres.</value>
+  </data>
+  <data name="Username_too_long" xml:space="preserve">
+    <value>El nombre de usuario debe tener 24 caracteres o menos.</value>
+  </data>
+  <data name="Username_invalid_characters" xml:space="preserve">
+    <value>Usa solo letras, números, guiones bajos y puntos (sin espacios ni enlaces).</value>
+  </data>
+  <data name="Checking_username" xml:space="preserve">
+    <value>Comprobando nombre de usuario...</value>
+  </data>
+  <data name="Username_not_found_on_tiktok" xml:space="preserve">
+    <value>No se encontró la cuenta @{0} en TikTok. Revisa si hay errores tipográficos antes de guardar.</value>
+  </data>
+  <data name="Private_account_warning_title" xml:space="preserve">
+    <value>Cuenta privada</value>
+  </data>
+  <data name="Private_account_warning_body" xml:space="preserve">
+    <value>@{0} es una cuenta privada. TikTok puede bloquear los mensajes de racha si no se siguen mutuamente. ¿Guardar de todos modos?</value>
+  </data>
+  <data name="Save_anyway" xml:space="preserve">
+    <value>Guardar de todos modos</value>
   </data>
 </root>

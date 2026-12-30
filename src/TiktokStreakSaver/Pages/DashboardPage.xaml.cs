@@ -82,9 +82,8 @@ public partial class DashboardPage : ContentPage
             this.FadeTo(1, 280, Easing.SinInOut),
             this.TranslateTo(0, 0, 280, Easing.SinInOut));
 
-        GreetingLabel.Text = L.F("Hi_0", _sessionService.GetDisplayName());
-
-        LoadProfilePhoto();
+        var display = LoadProfilePhoto();
+        GreetingLabel.Text = L.F("Hi_0", display.GreetingName);
         await RefreshSessionUiAsync();
         LoadSettings();
         UpdateStatus();
@@ -120,26 +119,37 @@ public partial class DashboardPage : ContentPage
         }
     }
 
-    private void LoadProfilePhoto()
+    private SelfProfileDisplay LoadProfilePhoto()
     {
-        var photoPath = _sessionService.GetProfileImagePath();
-        if (!string.IsNullOrEmpty(photoPath) && System.IO.File.Exists(photoPath))
+        var display = SelfProfilePolicy.ResolveDisplay(
+            isLoggedIn: _sessionService.IsSessionValid(),
+            tiktokUsername: _sessionService.GetTikTokUsername(),
+            customDisplayName: _sessionService.GetDisplayName(),
+            selfAvatarPath: _sessionService.GetTikTokAvatarPath() ?? AvatarStore.FindSelf(),
+            customPhotoPath: _sessionService.GetProfileImagePath(),
+            fileExists: System.IO.File.Exists);
+
+        if (display.ImagePath != null)
         {
-            ProfileAvatarImage.Source = ImageSource.FromFile(photoPath);
+            ProfileAvatarImage.Source = ImageSource.FromFile(display.ImagePath);
             ProfileAvatarImage.IsVisible = true;
             ProfileAvatarEmoji.IsVisible = false;
             ProfileAvatarImage.Clip = new EllipseGeometry
             {
-                Center = new Point(22, 22),
-                RadiusX = 22,
-                RadiusY = 22
+                Center = new Point(16, 16),
+                RadiusX = 16,
+                RadiusY = 16
             };
         }
         else
         {
+            ProfileAvatarImage.Source = null;
             ProfileAvatarImage.IsVisible = false;
+            ProfileAvatarEmoji.Text = display.FallbackText;
             ProfileAvatarEmoji.IsVisible = true;
         }
+
+        return display;
     }
 
     private void UpdateSessionIndicator(bool runReady)
@@ -152,6 +162,8 @@ public partial class DashboardPage : ContentPage
     private async Task RefreshSessionUiAsync()
     {
         bool runReady = await SessionRefreshHelper.RefreshAndGetRunReadyAsync(_sessionService);
+        var display = LoadProfilePhoto();
+        GreetingLabel.Text = L.F("Hi_0", display.GreetingName);
         UpdateSessionIndicator(runReady);
     }
 
@@ -612,8 +624,8 @@ public partial class DashboardPage : ContentPage
 
     private async void OnRefreshing(object? sender, EventArgs e)
     {
-        GreetingLabel.Text = L.F("Hi_0", _sessionService.GetDisplayName());
-        LoadProfilePhoto();
+        var display = LoadProfilePhoto();
+        GreetingLabel.Text = L.F("Hi_0", display.GreetingName);
         await RefreshSessionUiAsync();
         LoadSettings();
         UpdateStatus();

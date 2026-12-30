@@ -126,10 +126,17 @@ public partial class ProfilePage : ContentPage
 
     private void LoadProfilePhoto()
     {
-        var photoPath = _sessionService.GetProfileImagePath();
-        if (!string.IsNullOrEmpty(photoPath) && System.IO.File.Exists(photoPath))
+        var display = SelfProfilePolicy.ResolveDisplay(
+            isLoggedIn: _sessionService.IsSessionValid(),
+            tiktokUsername: _sessionService.GetTikTokUsername(),
+            customDisplayName: _sessionService.GetDisplayName(),
+            selfAvatarPath: _sessionService.GetTikTokAvatarPath() ?? AvatarStore.FindSelf(),
+            customPhotoPath: _sessionService.GetProfileImagePath(),
+            fileExists: System.IO.File.Exists);
+
+        if (display.ImagePath != null)
         {
-            ProfilePhoto.Source = ImageSource.FromFile(photoPath);
+            ProfilePhoto.Source = ImageSource.FromFile(display.ImagePath);
             ProfilePhoto.IsVisible = true;
             ProfileEmoji.IsVisible = false;
             ProfilePhoto.Clip = new EllipseGeometry
@@ -141,9 +148,14 @@ public partial class ProfilePage : ContentPage
         }
         else
         {
+            ProfilePhoto.Source = null;
             ProfilePhoto.IsVisible = false;
+            ProfileEmoji.Text = display.FallbackText;
             ProfileEmoji.IsVisible = true;
         }
+
+        TikTokUsernameLabel.Text = display.HandleText ?? string.Empty;
+        TikTokUsernameLabel.IsVisible = !string.IsNullOrEmpty(display.HandleText);
     }
 
     private async void OnProfilePhotoTapped(object? sender, TappedEventArgs e)
@@ -191,6 +203,7 @@ public partial class ProfilePage : ContentPage
 
     private async Task ApplyLoginButtonStateAsync(bool isSessionValid)
     {
+        LoadProfilePhoto();
         await LoginButton.FadeTo(0.5, 100);
 
         if (isSessionValid)

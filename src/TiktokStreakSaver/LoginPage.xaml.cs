@@ -191,6 +191,8 @@ public partial class LoginPage : ContentPage
 
             AppStorageProvider.Current.SetBool(AppConstants.AuthRequiredKey, false);
 
+            await TryCaptureCurrentUserAsync();
+
             bool justEnabled = false;
             if (!_settingsService.IsScheduled())
             {
@@ -223,6 +225,49 @@ public partial class LoginPage : ContentPage
             await DisplayAlert(L.T("Not_Logged_In_2"),
                 L.T("Please_login_to_TikTok_first"), L.T("OK"));
             _completionInProgress = false;
+        }
+    }
+
+    private async Task TryCaptureCurrentUserAsync()
+    {
+        try
+        {
+            const string script =
+                "(function(){try{" +
+                "var d=window.__UNIVERSAL_DATA_FOR_REHYDRATION__;" +
+                "var u=d&&d.__DEFAULT_SCOPE__&&d.__DEFAULT_SCOPE__['webapp.app-context']&&d.__DEFAULT_SCOPE__['webapp.app-context'].user;" +
+                "if(u&&u.uniqueId){return JSON.stringify({username:String(u.uniqueId),avatarUrl:u.avatarThumb||u.avatarMedium||u.avatarLarger||''});}" +
+                "var nav=document.querySelector('[data-e2e=\"nav-profile\"]')||document.querySelector('nav a[href*=\"/@\"],header a[href*=\"/@\"]');" +
+                "var href=nav&&(nav.getAttribute('href')||(nav.querySelector('a[href*=\"/@\"]')&&nav.querySelector('a[href*=\"/@\"]').getAttribute('href')))||'';" +
+                "var m=href.match(/\\/@([^\\/?#]+)/);" +
+                "var iconBox=document.querySelector('[data-e2e=\"profile-icon\"]')||document.querySelector('[data-e2e=\"nav-profile\"]');" +
+                "var img=iconBox&&(iconBox.tagName==='IMG'?iconBox:iconBox.querySelector('img'));" +
+                "var src=img&&(img.currentSrc||img.src)||'';" +
+                "if(m&&m[1]){return JSON.stringify({username:m[1],avatarUrl:src});}" +
+                "return '';}catch(e){return '';}})()";
+
+            var raw = await TikTokWebView.EvaluateJavaScriptAsync(script);
+            if (string.IsNullOrWhiteSpace(raw) || raw == "null")
+                return;
+
+            var json = raw.StartsWith('"')
+                ? System.Text.Json.JsonSerializer.Deserialize<string>(raw)
+                : raw;
+            var parsed = SelfProfilePolicy.ParseCurrentUserPayload(json);
+            if (parsed == null)
+                return;
+
+            _sessionService.SetTikTokUsername(parsed.Username);
+            if (!string.IsNullOrWhiteSpace(parsed.AvatarUrl))
+            {
+                var savedPath = await AvatarStore.SaveSelfAsync(parsed.AvatarUrl);
+                if (savedPath != null)
+                    _sessionService.SetTikTokAvatarPath(savedPath);
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Could not capture current TikTok user: {ex.Message}");
         }
     }
 

@@ -220,7 +220,7 @@ public partial class HistoryPage : ContentPage
             ColumnSpacing = 10,
             Margin = new Thickness(0, 6, 0, 0)
         };
-        row.Children.Add(TiktokStreakSaver.Views.AvatarView.Create(result.FriendId, name, 28));
+        row.Children.Add(TiktokStreakSaver.Views.AvatarView.Create(result.FriendId, name, 28, isGroup: friend?.IsGroup == true));
         Grid.SetColumn(text, 1);
         row.Children.Add(text);
         return row;

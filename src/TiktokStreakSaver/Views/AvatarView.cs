@@ -3,12 +3,12 @@ using TiktokStreakSaver.Services;
 
 namespace TiktokStreakSaver.Views;
 
-/// <summary>Round profile picture, or the first letter of the name until one is saved.</summary>
+/// <summary>Round profile picture, or the first letter of the name until one is saved. Groups always show the initial.</summary>
 public static class AvatarView
 {
-    public static View Create(string friendId, string name, double size)
+    public static View Create(string friendId, string name, double size, bool isGroup = false)
     {
-        var path = AvatarStore.Find(friendId);
+        var path = isGroup ? null : AvatarStore.Find(friendId);
         View content = path != null
             ? new Image { Source = ImageSource.FromFile(path), Aspect = Aspect.AspectFill }
             : new Label

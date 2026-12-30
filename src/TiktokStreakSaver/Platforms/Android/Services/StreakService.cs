@@ -833,8 +833,24 @@ public class StreakService : Service
 
         if (!friend.IsGroup)
         {
-            AppLog("WARN", $"@{friend.Username}",
-                "Username failed validation for direct navigation — falling back to /messages");
+            // Never fall back to /messages inbox scanning for invalid DM usernames:
+            // that risks matching the wrong chat or triggering auto-disable on typos.
+            const string invalidUsernameError = "Invalid username";
+            friend.FailureCount++;
+            friend.ConsecutiveFailures++;
+            _settingsService?.UpdateFriend(friend);
+            _runResult?.FriendResults.Add(new FriendMessageResult
+            {
+                FriendId = friend.Id,
+                Username = friend.Username,
+                Success = false,
+                ErrorMessage = invalidUsernameError
+            });
+            AppLog("FAIL", $"@{friend.Username}", "Invalid username — skipping without inbox fallback or auto-disable");
+            _failureAttemptsForCurrentFriend = 0;
+            _currentFriendIndex++;
+            PostDelayedWithToken(AdvanceNavigationToken(), 1000, ProcessNextFriend);
+            return;
         }
 
         if (_wasOnDirectTarget || _useDirectForCurrentTarget)
@@ -1174,19 +1190,58 @@ public class StreakService : Service
 
     private readonly HashSet<string> _noReplyIds = new();
 
+    private bool IsMatchingDirectFriend(string username, out FriendConfig? friend)
+    {
+        var current = GetCurrentFriend();
+        if (current != null && current.IsGroup)
+        {
+            friend = null;
+            return false;
+        }
+
+        friend = _friendsToProcess?.FirstOrDefault(f =>
+            !f.IsGroup && DirectMessagePolicy.IsSameTarget(f.Username, username));
+        return friend != null;
+    }
+
+    internal void OnCurrentUser(string username, string avatarUrl)
+    {
+        if (!DirectMessagePolicy.TryNormalizeUsername(username, out var normalized, out _))
+            return;
+
+        var sessionService = new SessionService();
+        sessionService.SetTikTokUsername(normalized);
+        SessionState.NotifyChanged();
+        if (!string.IsNullOrWhiteSpace(avatarUrl) && StreakInsights.IsTikTokImageUrl(avatarUrl))
+        {
+            _ = Task.Run(async () =>
+            {
+                var savedPath = await AvatarStore.SaveSelfAsync(avatarUrl);
+                if (savedPath != null)
+                {
+                    sessionService.SetTikTokAvatarPath(savedPath);
+                    SessionState.NotifyChanged();
+                }
+            });
+        }
+    }
+
     internal void OnFriendAvatar(string username, string url)
     {
-        var friend = _friendsToProcess?.FirstOrDefault(f =>
-            !f.IsGroup && f.Username.Equals(username, StringComparison.OrdinalIgnoreCase));
-        if (friend != null) _ = AvatarStore.SaveAsync(friend.Id, url);
+        if (IsMatchingDirectFriend(username, out var friend) && friend != null)
+            _ = AvatarStore.SaveAsync(friend.Id, url);
     }
 
     internal void OnStreakNotices(string username, string noticesJson)
     {
-        var friend = _friendsToProcess?.FirstOrDefault(f =>
-            !f.IsGroup && f.Username.Equals(username, StringComparison.OrdinalIgnoreCase));
-        var flame = friend == null ? null : StreakFlame.Parse(noticesJson);
-        if (friend == null || flame == null)
+        if (!IsMatchingDirectFriend(username, out var friend) || friend == null)
+        {
+            AppLog("WARN", $"@{username}", "Streak notices ignored (not a matching direct friend)");
+            return;
+        }
+
+        var flame = StreakFlame.Parse(noticesJson);
+        if (flame == null)
         {
             AppLog("WARN", $"@{username}", "Streak notices could not be used");
             return;
@@ -1198,9 +1253,8 @@ public class StreakService : Service
 
     internal void OnReplyStatus(string username, bool replied)
     {
-        var friend = _friendsToProcess?.FirstOrDefault(f =>
-            !f.IsGroup && f.Username.Equals(username, StringComparison.OrdinalIgnoreCase));
-        if (friend == null) return;
+        if (!IsMatchingDirectFriend(username, out var friend) || friend == null)
+            return;
 
         friend.FriendRepliedSinceLast = replied;
         if (replied) _noReplyIds.Remove(friend.Id);
@@ -1572,6 +1626,13 @@ public class StreakService : Service
         public void OnFriendAvatar(string username, string url)
         {
             _service._mainHandler?.Post(() => _service.OnFriendAvatar(username, url));
+        }
+
+        [JavascriptInterface]
+        [Export("onCurrentUser")]
+        public void OnCurrentUser(string username, string avatarUrl)
+        {
+            _service._mainHandler?.Post(() => _service.OnCurrentUser(username, avatarUrl));
         }
 
         [JavascriptInterface]

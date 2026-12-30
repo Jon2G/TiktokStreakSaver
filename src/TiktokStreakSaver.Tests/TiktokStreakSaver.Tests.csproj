@@ -23,6 +23,8 @@
     <Compile Include="..\TiktokStreakSaver\Services\DirectMessagePolicy.cs" Link="DirectMessagePolicy.cs" />
     <Compile Include="..\TiktokStreakSaver\Services\StreakInsights.cs" Link="StreakInsights.cs" />
     <Compile Include="..\TiktokStreakSaver\Services\StreakFlame.cs" Link="StreakFlame.cs" />
+    <Compile Include="..\TiktokStreakSaver\Services\SelfProfilePolicy.cs" Link="SelfProfilePolicy.cs" />
+    <Compile Include="..\TiktokStreakSaver\Services\FriendValidationPolicy.cs" Link="FriendValidationPolicy.cs" />
   </ItemGroup>
 
   <ItemGroup>

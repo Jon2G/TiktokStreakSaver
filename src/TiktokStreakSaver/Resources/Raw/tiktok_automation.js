@@ -286,31 +286,35 @@
 
     // Get the header text for group matching (no profile link needed)
     var findCurrentChatName = function () {
-        var nickname = document.querySelector('[data-e2e="dm-new-chat-nickname"]');
-        if (nickname) {
-            return findCurrentChatUniqueId() ? '' : (nickname.textContent || '').trim();
-        }
-
         var header = document.querySelector('[data-e2e="chat-header"]') ||
             document.querySelector('[class*="ChatHeader"]') ||
             document.querySelector('[class*="chatHeader"]') ||
             document.querySelector('[class*="DivChatHeader"]');
+        var headerProfileLink = header && header.querySelector('a[href*="/@"]');
+        var nickname = document.querySelector('[data-e2e="dm-new-chat-nickname"]');
+        if (nickname) {
+            // Treat as a DM whenever either chat-uniqueid or a header profile link is present.
+            if (findCurrentChatUniqueId() || headerProfileLink) return '';
+            return (nickname.textContent || '').trim();
+        }
+
         if (!header) {
             log('[HEADER] No chat header found');
             return '';
         }
 
         var headerText = (header.textContent || '').trim();
-        var profileLink = header.querySelector('a[href*="/@"]');
-        
+        var profileLink = headerProfileLink;
+
         // Group-specific markers from detect_groups.js
         var hasGroupClass = !!header.querySelector('[class*="group"], [class*="Group"], [class*="member"], [class*="Member"]');
         var memberMatch = headerText.match(/(\d+)\s*member/i);
-        var avatars = header.querySelectorAll('img');
+        var avatarContainerImgs = header.querySelectorAll('[data-e2e*="avatar"] img, [class*="Avatar"] img, [class*="avatar"] img');
+        var avatars = avatarContainerImgs.length > 0 ? avatarContainerImgs : header.querySelectorAll('img');
 
         log('[HEADER] Detect: profileLink=' + !!profileLink + ', groupClass=' + hasGroupClass + ', memberMatch=' + !!memberMatch + ', avatars=' + avatars.length);
 
-        if (profileLink) {
+        if (profileLink && !hasGroupClass && !memberMatch) {
             log('[HEADER] Detected as DM (has profile link)');
             return '';
         }
@@ -583,8 +587,42 @@
 
     // ── Chat Processing ──────────────────────────────────────────────────────
 
+    // Read only the logged-in user's own account info from app context or nav self-profile.
+    // Never falls back to the open chat header or a friend's profile page.
+    var reportCurrentUser = function () {
+        if (typeof StreakApp === 'undefined' || typeof StreakApp.onCurrentUser !== 'function') return;
+        var username = '';
+        var avatarUrl = '';
+        try {
+            var data = window.__UNIVERSAL_DATA_FOR_REHYDRATION__;
+            var user = data && data.__DEFAULT_SCOPE__ && data.__DEFAULT_SCOPE__['webapp.app-context'] && data.__DEFAULT_SCOPE__['webapp.app-context'].user;
+            if (user && user.uniqueId) {
+                username = String(user.uniqueId).trim().replace(/^@+/, '');
+                avatarUrl = String(user.avatarThumb || user.avatarMedium || user.avatarLarger || '');
+            }
+        } catch (e) { }
+        if (!username) {
+            var nav = document.querySelector('[data-e2e="nav-profile"]') || document.querySelector('nav a[href*="/@"], header a[href*="/@"]');
+            var anchor = nav && (nav.tagName === 'A' ? nav : nav.querySelector('a[href*="/@"]'));
+            var href = anchor ? (anchor.getAttribute('href') || '') : '';
+            var match = href.match(/\/@([^\/?#]+)/);
+            if (match && match[1]) username = match[1];
+            var iconBox = document.querySelector('[data-e2e="profile-icon"]') || document.querySelector('[data-e2e="nav-profile"]');
+            var img = iconBox && (iconBox.tagName === 'IMG' ? iconBox : iconBox.querySelector('img'));
+            if (img) avatarUrl = String(img.currentSrc || img.src || '');
+        }
+        if (username) StreakApp.onCurrentUser(username, avatarUrl);
+    };
+
+    var isOpenChatForTargetFriend = function () {
+        if (isGroup) return false;
+        var openUser = findCurrentChatUsername();
+        if (!openUser) return false;
+        return openUser.toLowerCase().trim().replace(/^@+/, '') === userName.toLowerCase().trim().replace(/^@+/, '');
+    };
+
     var reportReplyStatus = function () {
-        if (isGroup || typeof StreakApp === 'undefined' || typeof StreakApp.onReplyStatus !== 'function') return;
+        if (isGroup || !isOpenChatForTargetFriend() || typeof StreakApp === 'undefined' || typeof StreakApp.onReplyStatus !== 'function') return;
         var items = document.querySelectorAll('[data-e2e="dm-new-chat-item"]');
         var friendName = userName.toLowerCase();
         var known = false;
@@ -602,7 +640,7 @@
     };
 
     var reportAvatar = function () {
-        if (isGroup || typeof StreakApp === 'undefined' || typeof StreakApp.onFriendAvatar !== 'function') return;
+        if (isGroup || !isOpenChatForTargetFriend() || typeof StreakApp === 'undefined' || typeof StreakApp.onFriendAvatar !== 'function') return;
         var box = document.querySelector('[data-e2e="top-chat-avatar"]');
         var img = box && (box.tagName === 'IMG' ? box : box.querySelector('img'));
         var src = img && (img.currentSrc || img.src);
@@ -670,7 +708,7 @@
 
     // The history can still be loading when the chat opens, so try a few times.
     var reportStreak = function (attempt) {
-        if (isGroup || typeof StreakApp === 'undefined' || typeof StreakApp.onStreakNotices !== 'function') return;
+        if (isGroup || !isOpenChatForTargetFriend() || typeof StreakApp === 'undefined' || typeof StreakApp.onStreakNotices !== 'function') return;
         var reason;
         try { reason = readStreak(); } catch (e) { reason = 'error: ' + e.message; }
         if (!reason) return;
@@ -690,12 +728,19 @@
 
         if (messageInput) {
             log('[CHAT] Found message input, typing...');
-            try { reportReplyStatus(); } catch (e) { log('[REPLY] ' + e.message); }
-            try { reportAvatar(); } catch (e) { log('[AVATAR] ' + e.message); }
-            try { reportStreak(1); } catch (e) { log('[STREAK] ' + e.message); }
+            try { reportCurrentUser(); } catch (e) { log('[SELF] ' + e.message); }
+            if (!isGroup) {
+                try { reportReplyStatus(); } catch (e) { log('[REPLY] ' + e.message); }
+                try { reportAvatar(); } catch (e) { log('[AVATAR] ' + e.message); }
+                try { reportStreak(1); } catch (e) { log('[STREAK] ' + e.message); }
+            }
             if (readOnly) {
                 log('[SYNC] Read only: nothing will be sent');
-                setTimeout(function () { StreakApp.onMessageSent(userName, true, ''); }, 2500);
+                setTimeout(function () {
+                    if (typeof StreakApp !== 'undefined' && typeof StreakApp.onMessageSent === 'function') {
+                        StreakApp.onMessageSent(userName, true, '');
+                    }
+                }, 2500);
                 return;
             }
             typeMessage(messageInput, function () {
