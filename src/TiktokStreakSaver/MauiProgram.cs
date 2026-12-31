@@ -7,6 +7,15 @@ public static class MauiProgram
 {
     public static MauiApp CreateMauiApp()
     {
+        try
+        {
+            TiktokStreakSaver.Localization.L.ApplyLanguage(
+                new TiktokStreakSaver.Services.SettingsService().GetAppLanguage());
+        }
+        catch
+        {
+        }
+
         var builder = MauiApp.CreateBuilder();
         builder
             .UseMauiApp<App>()

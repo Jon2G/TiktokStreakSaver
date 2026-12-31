@@ -188,6 +188,18 @@
                                         VerticalOptions="Center"
                                         SelectedIndexChanged="OnChatPriorityChanged"/>
                             </Grid>
+
+                            <Grid ColumnDefinitions="*, 150" ColumnSpacing="16">
+                                <VerticalStackLayout VerticalOptions="Center" Spacing="4">
+                                    <Label Text="{l:Tr Language}" Style="{StaticResource ControlTitleLabel}"/>
+                                    <Label Text="{l:Tr Language_follow_system_description}" Style="{StaticResource DataLabel}" LineBreakMode="WordWrap"/>
+                                </VerticalStackLayout>
+                                <Picker x:Name="LanguagePicker"
+                                        Grid.Column="1"
+                                        Title="{l:Tr Language}"
+                                        VerticalOptions="Center"
+                                        SelectedIndexChanged="OnLanguageChanged"/>
+                            </Grid>
                         </VerticalStackLayout>
 
                         <!-- Android: in-app background scheduling -->

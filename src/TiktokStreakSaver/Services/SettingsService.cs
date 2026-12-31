@@ -24,6 +24,7 @@ public class SettingsService
     private const string FixedTimeMinuteKey = "fixed_time_minute";
     private const string NextScheduledRunKey = "next_scheduled_run";
     private const string ChatPriorityKey = "chat_priority";
+    private const string AppLanguageKey = "app_language";
     private const string UpdateChannelKey = "update_channel";
 
     // ── Resilience: retry tracking + event-driven recovery flags ──
@@ -807,6 +808,12 @@ public class SettingsService
             : ChatPriorityMixed;
         _storage.SetString(ChatPriorityKey, normalized);
     }
+
+    public string GetAppLanguage() =>
+        AppLanguagePolicy.Normalize(_storage.GetString(AppLanguageKey, AppLanguagePolicy.SystemDefault));
+
+    public void SetAppLanguage(string? language) =>
+        _storage.SetString(AppLanguageKey, AppLanguagePolicy.Normalize(language));
 
     public UpdateChannel GetUpdateChannel() =>
         UpdateChannelPolicy.ParseChannel(

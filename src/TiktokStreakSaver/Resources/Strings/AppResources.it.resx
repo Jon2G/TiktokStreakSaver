@@ -441,4 +441,16 @@ Percorsi controllati:
   <data name="Save_anyway" xml:space="preserve">
     <value>Salva comunque</value>
   </data>
+  <data name="Language" xml:space="preserve">
+    <value>Lingua</value>
+  </data>
+  <data name="Language_follow_system_description" xml:space="preserve">
+    <value>Segue la lingua del dispositivo per impostazione predefinita.</value>
+  </data>
+  <data name="System_default" xml:space="preserve">
+    <value>Predefinita di sistema</value>
+  </data>
+  <data name="Language_changed_restart" xml:space="preserve">
+    <value>Riavvia l’app per applicare la nuova lingua ovunque.</value>
+  </data>
 </root>

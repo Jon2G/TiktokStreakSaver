@@ -441,4 +441,16 @@ Caminhos verificados:
   <data name="Save_anyway" xml:space="preserve">
     <value>Salvar mesmo assim</value>
   </data>
+  <data name="Language" xml:space="preserve">
+    <value>Idioma</value>
+  </data>
+  <data name="Language_follow_system_description" xml:space="preserve">
+    <value>Segue o idioma do dispositivo por padrão.</value>
+  </data>
+  <data name="System_default" xml:space="preserve">
+    <value>Padrão do sistema</value>
+  </data>
+  <data name="Language_changed_restart" xml:space="preserve">
+    <value>Reinicie o aplicativo para aplicar o novo idioma em tudo.</value>
+  </data>
 </root>

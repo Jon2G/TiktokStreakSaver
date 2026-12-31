@@ -441,4 +441,16 @@ Rutas revisadas:
   <data name="Save_anyway" xml:space="preserve">
     <value>Guardar de todos modos</value>
   </data>
+  <data name="Language" xml:space="preserve">
+    <value>Idioma</value>
+  </data>
+  <data name="Language_follow_system_description" xml:space="preserve">
+    <value>Sigue el idioma del dispositivo de forma predeterminada.</value>
+  </data>
+  <data name="System_default" xml:space="preserve">
+    <value>Predeterminado del sistema</value>
+  </data>
+  <data name="Language_changed_restart" xml:space="preserve">
+    <value>Reinicia la aplicación para aplicar el nuevo idioma en todas partes.</value>
+  </data>
 </root>

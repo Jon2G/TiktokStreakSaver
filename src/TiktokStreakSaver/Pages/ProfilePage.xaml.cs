@@ -11,6 +11,7 @@ public partial class ProfilePage : ContentPage
     private readonly SettingsService _settingsService;
     private bool _suppressRandomizeToggle = false;
     private bool _suppressChatPriorityChanged = false;
+    private bool _suppressLanguageChanged = false;
     private bool _suppressScheduleUi = false;
 #if ANDROID
     private readonly UpdateService _updateService;
@@ -78,6 +79,28 @@ public partial class ProfilePage : ContentPage
             _ => 0
         };
         _suppressChatPriorityChanged = false;
+
+        _suppressLanguageChanged = true;
+        try
+        {
+            LanguagePicker.ItemsSource = new[]
+            {
+                L.T("System_default"),
+                "English",
+                "Español",
+                "Français",
+                "Português",
+                "Deutsch",
+                "Italiano"
+            };
+            var currentLanguage = _settingsService.GetAppLanguage();
+            var languageIndex = Array.IndexOf(AppLanguagePolicy.Options, currentLanguage);
+            LanguagePicker.SelectedIndex = languageIndex >= 0 ? languageIndex : 0;
+        }
+        finally
+        {
+            _suppressLanguageChanged = false;
+        }
 
         _suppressScheduleUi = true;
         try
@@ -329,6 +352,27 @@ public partial class ProfilePage : ContentPage
             _ => SettingsService.ChatPriorityMixed
         };
         _settingsService.SetChatPriority(value);
+    }
+
+    private async void OnLanguageChanged(object? sender, EventArgs e)
+    {
+        if (_suppressLanguageChanged || LanguagePicker.SelectedIndex < 0)
+            return;
+
+        var index = LanguagePicker.SelectedIndex;
+        var selected = index < AppLanguagePolicy.Options.Length
+            ? AppLanguagePolicy.Options[index]
+            : AppLanguagePolicy.SystemDefault;
+
+        if (selected == _settingsService.GetAppLanguage())
+            return;
+
+        _settingsService.SetAppLanguage(selected);
+        L.ApplyLanguage(selected);
+        await DisplayAlert(
+            L.T("Language"),
+            L.T("Language_changed_restart"),
+            L.T("OK"));
     }
 
     private void OnSendOnBatteryLowToggled(object? sender, ToggledEventArgs e)

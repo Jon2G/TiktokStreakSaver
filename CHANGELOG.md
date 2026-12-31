@@ -16,6 +16,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Activity shows the message sent to each friend.
 - Reminder when a friend had not replied by the last send (direct messages only), and when a message could not be sent; tapping it opens their TikTok profile.
 - Each friend shows how many days in a row the app has sent, and an **Open** button to their TikTok profile.
+- Language setting in Profile (follows system language by default, with English, Spanish, French, Portuguese, German and Italian).
 
 ### Changed
 

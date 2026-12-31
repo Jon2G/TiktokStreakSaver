@@ -441,4 +441,16 @@ Chemins vérifiés :
   <data name="Save_anyway" xml:space="preserve">
     <value>Enregistrer quand même</value>
   </data>
+  <data name="Language" xml:space="preserve">
+    <value>Langue</value>
+  </data>
+  <data name="Language_follow_system_description" xml:space="preserve">
+    <value>Suit la langue de l’appareil par défaut.</value>
+  </data>
+  <data name="System_default" xml:space="preserve">
+    <value>Langue du système</value>
+  </data>
+  <data name="Language_changed_restart" xml:space="preserve">
+    <value>Redémarrez l’application pour appliquer la nouvelle langue partout.</value>
+  </data>
 </root>
