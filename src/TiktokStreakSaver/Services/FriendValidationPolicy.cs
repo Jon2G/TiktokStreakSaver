@@ -45,10 +45,11 @@ public static class FriendValidationPolicy
             return false;
         }
 
+        var candidate = normalized;
         var isDuplicate = existing.Any(entry =>
             !entry.IsGroup &&
             !string.Equals(entry.Id, editingFriendId, StringComparison.Ordinal) &&
-            DirectMessagePolicy.IsSameTarget(entry.Username, normalized));
+            DirectMessagePolicy.IsSameTarget(entry.Username, candidate));
 
         if (isDuplicate)
         {
@@ -74,10 +75,11 @@ public static class FriendValidationPolicy
             return false;
         }
 
+        var candidate = normalized;
         var isDuplicate = existing.Any(entry =>
             entry.IsGroup &&
             !string.Equals(entry.Id, editingGroupId, StringComparison.Ordinal) &&
-            (entry.DisplayName ?? string.Empty).Trim().Equals(normalized, StringComparison.OrdinalIgnoreCase));
+            (entry.DisplayName ?? string.Empty).Trim().Equals(candidate, StringComparison.OrdinalIgnoreCase));
 
         if (isDuplicate)
         {
