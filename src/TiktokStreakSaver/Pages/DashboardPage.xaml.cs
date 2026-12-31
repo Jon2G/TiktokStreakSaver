@@ -124,9 +124,7 @@ public partial class DashboardPage : ContentPage
         var display = SelfProfilePolicy.ResolveDisplay(
             isLoggedIn: _sessionService.IsSessionValid(),
             tiktokUsername: _sessionService.GetTikTokUsername(),
-            customDisplayName: _sessionService.GetDisplayName(),
             selfAvatarPath: _sessionService.GetTikTokAvatarPath() ?? AvatarStore.FindSelf(),
-            customPhotoPath: _sessionService.GetProfileImagePath(),
             fileExists: System.IO.File.Exists);
 
         if (display.ImagePath != null)

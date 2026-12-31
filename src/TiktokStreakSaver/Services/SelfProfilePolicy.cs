@@ -42,44 +42,24 @@ public static class SelfProfilePolicy
     public static SelfProfileDisplay ResolveDisplay(
         bool isLoggedIn,
         string? tiktokUsername,
-        string? customDisplayName,
         string? selfAvatarPath,
-        string? customPhotoPath,
         Func<string, bool> fileExists)
     {
         var normalizedHandle = isLoggedIn && DirectMessagePolicy.TryNormalizeUsername(tiktokUsername, out var u, out _)
             ? u
             : null;
 
-        var cleanCustomName = string.IsNullOrWhiteSpace(customDisplayName)
-            ? null
-            : customDisplayName.Trim();
-        var hasMeaningfulCustomName = cleanCustomName != null &&
-                                      !cleanCustomName.Equals(DefaultName, StringComparison.OrdinalIgnoreCase);
+        string greetingName = normalizedHandle != null
+            ? $"@{normalizedHandle}"
+            : DefaultName;
 
-        string greetingName = hasMeaningfulCustomName
-            ? cleanCustomName!
-            : normalizedHandle != null
-                ? $"@{normalizedHandle}"
-                : DefaultName;
+        string? imagePath = isLoggedIn && IsSelfAvatarPathSafe(selfAvatarPath) && fileExists(selfAvatarPath!)
+            ? selfAvatarPath
+            : null;
 
-        string? imagePath = null;
-        if (IsSelfAvatarPathSafe(customPhotoPath) && fileExists(customPhotoPath!))
-        {
-            imagePath = customPhotoPath;
-        }
-        else if (isLoggedIn && IsSelfAvatarPathSafe(selfAvatarPath) && fileExists(selfAvatarPath!))
-        {
-            imagePath = selfAvatarPath;
-        }
-
-        string fallbackText = DefaultGlyph;
-        if (imagePath == null)
-        {
-            var initialSource = normalizedHandle ?? (hasMeaningfulCustomName ? cleanCustomName : null);
-            if (!string.IsNullOrWhiteSpace(initialSource))
-                fallbackText = StringInfo.GetNextTextElement(initialSource.Trim().TrimStart('@')).ToUpperInvariant();
-        }
+        string fallbackText = imagePath == null && !string.IsNullOrWhiteSpace(normalizedHandle)
+            ? StringInfo.GetNextTextElement(normalizedHandle.Trim().TrimStart('@')).ToUpperInvariant()
+            : DefaultGlyph;
 
         return new SelfProfileDisplay(
             ImagePath: imagePath,

@@ -11,9 +11,7 @@ public class SelfProfilePolicyTests
         var result = SelfProfilePolicy.ResolveDisplay(
             isLoggedIn: false,
             tiktokUsername: "myhandle",
-            customDisplayName: "User",
             selfAvatarPath: "/app/data/self_avatar.img",
-            customPhotoPath: null,
             fileExists: _ => true);
 
         Assert.Null(result.ImagePath);
@@ -28,9 +26,7 @@ public class SelfProfilePolicyTests
         var result = SelfProfilePolicy.ResolveDisplay(
             isLoggedIn: true,
             tiktokUsername: "@MyHandle",
-            customDisplayName: "User",
             selfAvatarPath: "/app/data/self_avatar.img",
-            customPhotoPath: null,
             fileExists: p => p == "/app/data/self_avatar.img");
 
         Assert.Equal("/app/data/self_avatar.img", result.ImagePath);
@@ -44,15 +40,43 @@ public class SelfProfilePolicyTests
         var result = SelfProfilePolicy.ResolveDisplay(
             isLoggedIn: true,
             tiktokUsername: "alex.dev",
-            customDisplayName: "User",
             selfAvatarPath: "/app/data/self_avatar.img",
-            customPhotoPath: null,
             fileExists: _ => false);
 
         Assert.Null(result.ImagePath);
         Assert.Equal("A", result.FallbackText);
         Assert.Equal("@alex.dev", result.HandleText);
         Assert.Equal("@alex.dev", result.GreetingName);
+    }
+
+    [Fact]
+    public void LoggedIn_NoAvatarPath_FallsBackToUsernameInitial()
+    {
+        var result = SelfProfilePolicy.ResolveDisplay(
+            isLoggedIn: true,
+            tiktokUsername: "@zoe_k",
+            selfAvatarPath: null,
+            fileExists: _ => true);
+
+        Assert.Null(result.ImagePath);
+        Assert.Equal("Z", result.FallbackText);
+        Assert.Equal("@zoe_k", result.GreetingName);
+        Assert.Equal("@zoe_k", result.HandleText);
+    }
+
+    [Fact]
+    public void LoggedIn_MissingUsername_UsesDefaultNameAndGlyph()
+    {
+        var result = SelfProfilePolicy.ResolveDisplay(
+            isLoggedIn: true,
+            tiktokUsername: null,
+            selfAvatarPath: null,
+            fileExists: _ => true);
+
+        Assert.Null(result.ImagePath);
+        Assert.Equal(SelfProfilePolicy.DefaultGlyph, result.FallbackText);
+        Assert.Equal(SelfProfilePolicy.DefaultName, result.GreetingName);
+        Assert.Null(result.HandleText);
     }
 
     [Theory]
@@ -67,9 +91,7 @@ public class SelfProfilePolicyTests
         var result = SelfProfilePolicy.ResolveDisplay(
             isLoggedIn: true,
             tiktokUsername: "selfuser",
-            customDisplayName: "User",
             selfAvatarPath: friendAvatarPath,
-            customPhotoPath: friendAvatarPath,
             fileExists: _ => true);
 
         Assert.Null(result.ImagePath);

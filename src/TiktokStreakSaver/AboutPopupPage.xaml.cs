@@ -558,6 +558,15 @@ blockquote{{
         catch { }
     }
 
+    private async void OnCarlosCreditTapped(object? sender, TappedEventArgs e)
+    {
+        try
+        {
+            await Launcher.Default.OpenAsync("https://github.com/carlosgbd94-design");
+        }
+        catch { }
+    }
+
     private void TriggerApkInstall(string apkPath)
     {
 #if ANDROID

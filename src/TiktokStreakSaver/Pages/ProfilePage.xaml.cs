@@ -57,8 +57,6 @@ public partial class ProfilePage : ContentPage
 
         LoadProfilePhoto();
 
-        DisplayNameEntry.Text = _sessionService.GetDisplayName();
-
         SkipUnreachableSwitch.IsToggled = _settingsService.GetSkipUnreachableUsers();
         _suppressRandomizeToggle = true;
         try
@@ -129,9 +127,7 @@ public partial class ProfilePage : ContentPage
         var display = SelfProfilePolicy.ResolveDisplay(
             isLoggedIn: _sessionService.IsSessionValid(),
             tiktokUsername: _sessionService.GetTikTokUsername(),
-            customDisplayName: _sessionService.GetDisplayName(),
             selfAvatarPath: _sessionService.GetTikTokAvatarPath() ?? AvatarStore.FindSelf(),
-            customPhotoPath: _sessionService.GetProfileImagePath(),
             fileExists: System.IO.File.Exists);
 
         if (display.ImagePath != null)
@@ -154,45 +150,7 @@ public partial class ProfilePage : ContentPage
             ProfileEmoji.IsVisible = true;
         }
 
-        TikTokUsernameLabel.Text = display.HandleText ?? string.Empty;
-        TikTokUsernameLabel.IsVisible = !string.IsNullOrEmpty(display.HandleText);
-    }
-
-    private async void OnProfilePhotoTapped(object? sender, TappedEventArgs e)
-    {
-        try
-        {
-            var result = await MediaPicker.Default.PickPhotoAsync(new MediaPickerOptions
-            {
-                Title = L.T("Please_pick_a_photo")
-            });
-
-            if (result != null)
-            {
-                var newFile = System.IO.Path.Combine(FileSystem.AppDataDirectory, result.FileName);
-                var oldPath = _sessionService.GetProfileImagePath();
-                if (!string.IsNullOrEmpty(oldPath) && oldPath != newFile && System.IO.File.Exists(oldPath))
-                {
-                    try { System.IO.File.Delete(oldPath); } catch { }
-                }
-
-                using (var stream = await result.OpenReadAsync())
-                using (var newStream = System.IO.File.Create(newFile))
-                    await stream.CopyToAsync(newStream);
-
-                _sessionService.SetProfileImagePath(newFile);
-                LoadProfilePhoto();
-            }
-        }
-        catch (Exception ex)
-        {
-            await DisplayAlert(L.T("Photo"), L.F("Could_not_pick_photo_0", ex.Message), L.T("OK"));
-        }
-    }
-
-    private void OnDisplayNameChanged(object? sender, EventArgs e)
-    {
-        _sessionService.SetDisplayName(DisplayNameEntry.Text ?? "User");
+        DisplayNameLabel.Text = display.GreetingName;
     }
 
     private async Task UpdateLoginButtonStateAsync()

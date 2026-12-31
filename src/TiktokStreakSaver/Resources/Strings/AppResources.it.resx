@@ -182,6 +182,8 @@
   <data name="OnDestroy_mutex_reset_and_other" xml:space="preserve"><value>• Reset del mutex in OnDestroy e altre correzioni di stabilità</value></data>
   <data name="Login_and_inbox_fixes_for" xml:space="preserve"><value>Le correzioni di accesso e posta per i problemi di arresto e di “amico saltato” vengono da </value></data>
   <data name="commit_cca1651_custom_scheme_login" xml:space="preserve"><value> (commit cca1651): protezione del login con schema personalizzato, WebView dei messaggi scalato in base alla densità, selettori chat più precisi e disattivazione dopo 3 errori.</value></data>
+  <data name="Flames_pictures_reminders_and_One" xml:space="preserve"><value>Le fiamme di TikTok, le foto profilo degli amici, i promemoria della serie, il restyling One UI e le traduzioni in portoghese, tedesco e italiano vengono da </value></data>
+  <data name="contributed_by_Carlos_suffix" xml:space="preserve"><value> (insieme alla precedente correzione della pagina dei messaggi e alla localizzazione in spagnolo e francese).</value></data>
   <data name="Privacy_System_Permissions" xml:space="preserve"><value>Privacy e permessi di sistema</value></data>
   <data name="All_operations_execute_locally_on" xml:space="preserve"><value>Tutte le operazioni avvengono localmente sul dispositivo. Nessuna credenziale o chiave di sessione viene estratta o trasmessa. Le automazioni in background richiedono l'esenzione dalle restrizioni batteria e le sveglie esatte.</value></data>
   <data name="Later" xml:space="preserve"><value>Più tardi</value></data>

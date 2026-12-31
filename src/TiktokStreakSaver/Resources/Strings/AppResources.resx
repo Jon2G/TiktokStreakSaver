@@ -182,6 +182,8 @@
   <data name="OnDestroy_mutex_reset_and_other" xml:space="preserve"><value>• OnDestroy mutex reset and other run-stability fixes</value></data>
   <data name="Login_and_inbox_fixes_for" xml:space="preserve"><value>Login and inbox fixes for the open crash and “friend skipped” reports come from </value></data>
   <data name="commit_cca1651_custom_scheme_login" xml:space="preserve"><value> (commit cca1651): custom-scheme login guard, density-scaled messages WebView, tighter chat selectors, and a 3-miss auto-disable.</value></data>
+  <data name="Flames_pictures_reminders_and_One" xml:space="preserve"><value>TikTok flames, friend profile pictures, streak reminders, the One UI redesign, and Portuguese, German, and Italian translations come from </value></data>
+  <data name="contributed_by_Carlos_suffix" xml:space="preserve"><value> (along with the earlier messages-page fix and Spanish/French localization).</value></data>
   <data name="Privacy_System_Permissions" xml:space="preserve"><value>Privacy &amp; System Permissions</value></data>
   <data name="All_operations_execute_locally_on" xml:space="preserve"><value>All operations execute locally on your device. Zero credentials or messaging session keys are extracted or broadcasted remotely. Background automations require battery exemptions and exact-alarm scheduling to function reliably.</value></data>
   <data name="Later" xml:space="preserve"><value>Later</value></data>

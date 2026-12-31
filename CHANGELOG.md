@@ -20,6 +20,11 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 ### Changed
 
 - One UI style redesign: large centred headers, rounder cards and a new dashboard summary.
+- Profile picture and display name are now read-only and come directly from the logged-in TikTok session.
+
+### Acknowledgements
+
+- Huge thanks to @carlosgbd94-design for contributing TikTok flames, friend profile pictures, reminders, and the One UI redesign in canary.
 
 ## [2.4.0] - 2026-12-28
 

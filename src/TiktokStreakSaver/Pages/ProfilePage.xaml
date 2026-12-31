@@ -50,30 +50,11 @@
                                            HorizontalOptions="Center"
                                            VerticalOptions="Center"/>
                                 </Grid>
-                                <Border.GestureRecognizers>
-                                    <TapGestureRecognizer Tapped="OnProfilePhotoTapped"/>
-                                </Border.GestureRecognizers>
                             </Border>
 
-                            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="6">
-                                <Border StrokeThickness="0"
-                                        StrokeShape="RoundRectangle 16"
-                                        BackgroundColor="{AppThemeBinding Light={StaticResource Gray100}, Dark={StaticResource Gray900}}">
-                                    <Entry x:Name="DisplayNameEntry"
-                                           Placeholder="{l:Tr Your_display_name}"
-                                           Margin="12,4"
-                                           BackgroundColor="Transparent"
-                                           Completed="OnDisplayNameChanged"
-                                           Unfocused="OnDisplayNameChanged"/>
-                                </Border>
-                                <Label x:Name="TikTokUsernameLabel"
-                                       IsVisible="False"
-                                       FontFamily="InterSemiBold"
-                                       FontSize="13"
-                                       TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"/>
-                                <Label x:Name="DisplayNameHint"
-                                       Text="{l:Tr Photo_and_name_can_be}"
-                                       Style="{StaticResource DataLabel}"/>
+                            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="4">
+                                <Label x:Name="DisplayNameLabel"
+                                       Style="{StaticResource ValueLabel}"/>
                             </VerticalStackLayout>
                         </Grid>
 

@@ -182,6 +182,8 @@
   <data name="OnDestroy_mutex_reset_and_other" xml:space="preserve"><value>• Mutex-Reset in OnDestroy und weitere Stabilitätskorrekturen</value></data>
   <data name="Login_and_inbox_fixes_for" xml:space="preserve"><value>Die Korrekturen für Anmeldung und Posteingang zu den Absturz- und “Freund übersprungen”-Meldungen stammen von </value></data>
   <data name="commit_cca1651_custom_scheme_login" xml:space="preserve"><value> (Commit cca1651): Schutz bei Anmeldung mit eigenem Schema, dichteskaliertes Nachrichten-WebView, genauere Chat-Selektoren und Deaktivierung nach 3 Fehlern.</value></data>
+  <data name="Flames_pictures_reminders_and_One" xml:space="preserve"><value>TikTok-Flammen, Profilbilder von Freunden, Flammen-Erinnerungen, das One-UI-Redesign sowie die Übersetzungen ins Portugiesische, Deutsche und Italienische stammen von </value></data>
+  <data name="contributed_by_Carlos_suffix" xml:space="preserve"><value> (zusammen mit der früheren Korrektur für die Nachrichtenseite und der spanischen/französischen Lokalisierung).</value></data>
   <data name="Privacy_System_Permissions" xml:space="preserve"><value>Datenschutz und Systemberechtigungen</value></data>
   <data name="All_operations_execute_locally_on" xml:space="preserve"><value>Alles läuft lokal auf deinem Gerät. Es werden keine Zugangsdaten oder Sitzungsschlüssel ausgelesen oder übertragen. Für die Hintergrund-Automatik sind Akku-Ausnahme und exakte Wecker nötig.</value></data>
   <data name="Later" xml:space="preserve"><value>Später</value></data>
