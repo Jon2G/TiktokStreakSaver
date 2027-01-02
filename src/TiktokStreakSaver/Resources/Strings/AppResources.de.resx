@@ -15,7 +15,6 @@
   <data name="Not_scheduled" xml:space="preserve"><value>Nicht geplant</value></data>
   <data name="Last_Run" xml:space="preserve"><value>Letzter Lauf</value></data>
   <data name="Never" xml:space="preserve"><value>Nie</value></data>
-  <data name="Run_Configuration" xml:space="preserve"><value>Einstellungen für den Lauf</value></data>
   <data name="Randomized_messages_enabled_50_built" xml:space="preserve"><value>Zufällige Nachrichten aktiv — 50 Varianten</value></data>
   <data name="Message_sent_to_each_friend" xml:space="preserve"><value>Nachricht an jeden Freund bei einem Lauf</value></data>
   <data name="Enter_your_streak_message" xml:space="preserve"><value>Deine Nachricht für die Flammen...</value></data>
