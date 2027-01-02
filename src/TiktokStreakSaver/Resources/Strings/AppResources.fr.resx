@@ -15,7 +15,6 @@
   <data name="Not_scheduled" xml:space="preserve"><value>Non programmée</value></data>
   <data name="Last_Run" xml:space="preserve"><value>Dernière exécution</value></data>
   <data name="Never" xml:space="preserve"><value>Jamais</value></data>
-  <data name="Run_Configuration" xml:space="preserve"><value>Configuration</value></data>
   <data name="Randomized_messages_enabled_50_built" xml:space="preserve"><value>Messages aléatoires activés : phrases intégrées</value></data>
   <data name="Message_sent_to_each_friend" xml:space="preserve"><value>Message envoyé à chaque ami</value></data>
   <data name="Enter_your_streak_message" xml:space="preserve"><value>Saisissez votre message de série...</value></data>

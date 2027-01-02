@@ -23,9 +23,14 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - One UI style redesign: large centred headers, rounder cards and a new dashboard summary.
 - Profile picture and display name are now read-only and come directly from the logged-in TikTok session.
 
+### Fixed
+
+- Direct-chat timeout now covers the full header/composer wait plus send verification, so a slow chat cannot time out after Send and retry into a duplicate message.
+- Account picture falls back past empty `avatarUri` values, including after login.
+
 ### Acknowledgements
 
-- Huge thanks to @carlosgbd94-design for contributing TikTok flames, friend profile pictures, reminders, and the One UI redesign in canary.
+- Huge thanks to @carlosgbd94-design for contributing TikTok flames, friend profile pictures, reminders, the One UI redesign in canary, and the flames-update/account-picture/run-button fixes.
 
 ## [2.4.0] - 2026-12-28
 

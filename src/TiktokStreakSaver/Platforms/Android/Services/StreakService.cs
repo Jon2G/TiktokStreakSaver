@@ -59,7 +59,10 @@ public class StreakService : Service
     private const int ProfilePageLoadTimeoutMs = 20_000;
     private const int ProfileJsTimeoutMs = 15_000;
     private const int ChatPageLoadTimeoutMs = 20_000;
-    private const int ChatJsTimeoutMs = 15_000;
+    // Covers the whole direct-chat script: up to 10s waiting for the chat header,
+    // 8s for the composer/history, typing, and 3s of send verification. A shorter
+    // timeout could fire after Send was clicked and trigger a duplicate retry.
+    private const int ChatJsTimeoutMs = 30_000;
     private const int ChatSpaSettleDelayMs = 3_000;
 
     private static readonly System.Text.RegularExpressions.Regex ScriptPlaceholderRegex =

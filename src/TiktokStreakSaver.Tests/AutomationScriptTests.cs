@@ -19,4 +19,16 @@ public class AutomationScriptTests
 
         Assert.Empty(offending);
     }
+
+    // avatarUri can be an empty array, which is truthy in JS: the script must scan
+    // every picture candidate for the first non-empty string instead of using ||.
+    [Fact]
+    public void CurrentUserPictureScansAllCandidatesForNonEmptyString()
+    {
+        var script = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "tiktok_automation.js"));
+
+        Assert.Contains("pictureCandidates = [user.avatarUri, user.avatarThumb, user.avatarMedium, user.avatarLarger]", script);
+        Assert.Contains("typeof values[v] === 'string' && values[v].trim()", script);
+        Assert.DoesNotContain("user.avatarUri || user.avatarThumb", script);
+    }
 }

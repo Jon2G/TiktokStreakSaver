@@ -600,8 +600,14 @@
             var user = data && data.__DEFAULT_SCOPE__ && data.__DEFAULT_SCOPE__['webapp.app-context'] && data.__DEFAULT_SCOPE__['webapp.app-context'].user;
             if (user && user.uniqueId) {
                 username = String(user.uniqueId).trim().replace(/^@+/, '');
-                var picture = user.avatarUri || user.avatarThumb || user.avatarMedium || user.avatarLarger || '';
-                avatarUrl = String((Array.isArray(picture) ? picture[0] : picture) || '');
+                var pictureCandidates = [user.avatarUri, user.avatarThumb, user.avatarMedium, user.avatarLarger];
+                for (var p = 0; p < pictureCandidates.length && !avatarUrl; p++) {
+                    var candidate = pictureCandidates[p];
+                    var values = Array.isArray(candidate) ? candidate : [candidate];
+                    for (var v = 0; v < values.length; v++) {
+                        if (typeof values[v] === 'string' && values[v].trim()) { avatarUrl = values[v].trim(); break; }
+                    }
+                }
             }
         } catch (e) { }
         if (!username) {
@@ -770,8 +776,8 @@
                 verifyMessageSent(messageInput, preFailCount, preChatError);
             });
         } else {
-            log('[CHAT] Message input NOT found on page');
-            reportError('Message input not found');
+            log(readOnly ? '[CHAT] Chat history did not load in time' : '[CHAT] Message input NOT found on page');
+            reportError(readOnly ? 'Direct chat did not load in time' : 'Message input not found');
         }
     };
 
