@@ -594,11 +594,14 @@
         var username = '';
         var avatarUrl = '';
         try {
-            var data = window.__UNIVERSAL_DATA_FOR_REHYDRATION__;
+            // The window property of this name is the script element itself, so parse its JSON.
+            var node = document.getElementById('__UNIVERSAL_DATA_FOR_REHYDRATION__');
+            var data = node ? JSON.parse(node.textContent) : null;
             var user = data && data.__DEFAULT_SCOPE__ && data.__DEFAULT_SCOPE__['webapp.app-context'] && data.__DEFAULT_SCOPE__['webapp.app-context'].user;
             if (user && user.uniqueId) {
                 username = String(user.uniqueId).trim().replace(/^@+/, '');
-                avatarUrl = String(user.avatarThumb || user.avatarMedium || user.avatarLarger || '');
+                var picture = user.avatarUri || user.avatarThumb || user.avatarMedium || user.avatarLarger || '';
+                avatarUrl = String((Array.isArray(picture) ? picture[0] : picture) || '');
             }
         } catch (e) { }
         if (!username) {
