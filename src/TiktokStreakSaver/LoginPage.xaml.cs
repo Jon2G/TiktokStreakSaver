@@ -234,9 +234,13 @@ public partial class LoginPage : ContentPage
         {
             const string script =
                 "(function(){try{" +
-                "var d=window.__UNIVERSAL_DATA_FOR_REHYDRATION__;" +
+                "var node=document.getElementById('__UNIVERSAL_DATA_FOR_REHYDRATION__');" +
+                "var d=node?JSON.parse(node.textContent):null;" +
                 "var u=d&&d.__DEFAULT_SCOPE__&&d.__DEFAULT_SCOPE__['webapp.app-context']&&d.__DEFAULT_SCOPE__['webapp.app-context'].user;" +
-                "if(u&&u.uniqueId){return JSON.stringify({username:String(u.uniqueId),avatarUrl:u.avatarThumb||u.avatarMedium||u.avatarLarger||''});}" +
+                "if(u&&u.uniqueId){var cs=[u.avatarUri,u.avatarThumb,u.avatarMedium,u.avatarLarger];var pic='';" +
+                "for(var i=0;i<cs.length&&!pic;i++){var vs=Array.isArray(cs[i])?cs[i]:[cs[i]];" +
+                "for(var j=0;j<vs.length;j++){if(typeof vs[j]==='string'&&vs[j].trim()){pic=vs[j].trim();break;}}}" +
+                "return JSON.stringify({username:String(u.uniqueId),avatarUrl:pic});}" +
                 "var nav=document.querySelector('[data-e2e=\"nav-profile\"]')||document.querySelector('nav a[href*=\"/@\"],header a[href*=\"/@\"]');" +
                 "var href=nav&&(nav.getAttribute('href')||(nav.querySelector('a[href*=\"/@\"]')&&nav.querySelector('a[href*=\"/@\"]').getAttribute('href')))||'';" +
                 "var m=href.match(/\\/@([^\\/?#]+)/);" +
