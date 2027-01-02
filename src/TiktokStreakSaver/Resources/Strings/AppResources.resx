@@ -15,7 +15,6 @@
   <data name="Not_scheduled" xml:space="preserve"><value>Not scheduled</value></data>
   <data name="Last_Run" xml:space="preserve"><value>Last Run</value></data>
   <data name="Never" xml:space="preserve"><value>Never</value></data>
-  <data name="Run_Configuration" xml:space="preserve"><value>Run Configuration</value></data>
   <data name="Randomized_messages_enabled_50_built" xml:space="preserve"><value>Randomized messages enabled — 50 built-in variants</value></data>
   <data name="Message_sent_to_each_friend" xml:space="preserve"><value>Message sent to each friend during a streak run</value></data>
   <data name="Enter_your_streak_message" xml:space="preserve"><value>Enter your streak message...</value></data>
