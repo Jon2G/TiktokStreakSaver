@@ -25,6 +25,7 @@
     <Compile Include="..\TiktokStreakSaver\Services\StreakFlame.cs" Link="StreakFlame.cs" />
     <Compile Include="..\TiktokStreakSaver\Services\SelfProfilePolicy.cs" Link="SelfProfilePolicy.cs" />
     <Compile Include="..\TiktokStreakSaver\Services\FriendValidationPolicy.cs" Link="FriendValidationPolicy.cs" />
+    <Compile Include="..\TiktokStreakSaver\Services\AppLanguagePolicy.cs" Link="AppLanguagePolicy.cs" />
   </ItemGroup>
 
   <ItemGroup>
