@@ -10,11 +10,12 @@
              NavigationPage.HasNavigationBar="False"
              BackgroundColor="{AppThemeBinding Light={StaticResource PageBackgroundLight}, Dark={StaticResource OffBlack}}">
 
-    <Grid>
+    <!-- The run dock has its own row, so it never covers the scrolling content. -->
+    <Grid RowDefinitions="*,Auto">
 
         <RefreshView x:Name="MainRefreshView" Refreshing="OnRefreshing">
             <ScrollView x:Name="DashboardScrollView">
-            <VerticalStackLayout Padding="20,8,20,20" Spacing="12">
+            <VerticalStackLayout Padding="20,8,20,8" Spacing="8">
 
                 <!-- ─── Header ─── -->
                 <VerticalStackLayout Spacing="2">
@@ -60,11 +61,11 @@
                 </Border>
 
                 <!-- ═══ Run Overview ═══ -->
-                <VerticalStackLayout Spacing="12">
+                <VerticalStackLayout Spacing="8">
 
                     <!-- Daily Automation Progress -->
                     <Border Style="{StaticResource SectionCard}">
-                        <VerticalStackLayout Spacing="10">
+                        <VerticalStackLayout Spacing="6">
                             <Grid ColumnDefinitions="*, Auto">
                                 <Label Text="{l:Tr Daily_Automation_Progress}" Style="{StaticResource SectionLabel}"/>
                                 <Border Grid.Column="1"
@@ -107,8 +108,7 @@
 
                     <!-- Run Configuration Card -->
                     <Border Style="{StaticResource SectionCard}">
-                        <VerticalStackLayout Spacing="12">
-                            <Label Text="{l:Tr Run_Configuration}" Style="{StaticResource SectionLabel}"/>
+                        <VerticalStackLayout Spacing="8">
                             <Label x:Name="RandomizeModeHint"
                                    Text="{l:Tr Randomized_messages_enabled_50_built}"
                                    Style="{StaticResource DataLabel}"
@@ -160,19 +160,17 @@
                        HorizontalOptions="Center"
                        Margin="0,8,0,0"/>
 
-                <BoxView HeightRequest="200" BackgroundColor="Transparent"/>
-
             </VerticalStackLayout>
             </ScrollView>
         </RefreshView>
 
         <!-- ═══ Control Dock Overlay ═══ -->
         <Border x:Name="ControlDockBorder"
-                VerticalOptions="End"
+                Grid.Row="1"
                 StrokeThickness="0"
                 StrokeShape="RoundRectangle 24"
-                Padding="20,16"
-                Margin="24,0,24,100"
+                Padding="16,10"
+                Margin="24,4,24,100"
                 BackgroundColor="{AppThemeBinding Light=#E6FFFFFF, Dark=#E61A1B1E}">
             <Border.Shadow>
                 <Shadow Brush="{AppThemeBinding Light=#14000000, Dark=#00000000}" Offset="0,4" Radius="16" Opacity="1"/>
@@ -240,6 +238,6 @@
         </Border>
 
         <!-- ═══ Floating Nav Bar ═══ -->
-        <views:FloatingNavBar CurrentTab="Dashboard" VerticalOptions="End"/>
+        <views:FloatingNavBar CurrentTab="Dashboard" Grid.RowSpan="2" VerticalOptions="End"/>
     </Grid>
 </ContentPage>

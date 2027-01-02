@@ -594,11 +594,14 @@
         var username = '';
         var avatarUrl = '';
         try {
-            var data = window.__UNIVERSAL_DATA_FOR_REHYDRATION__;
+            // The window property of this name is the script element itself, so parse its JSON.
+            var node = document.getElementById('__UNIVERSAL_DATA_FOR_REHYDRATION__');
+            var data = node ? JSON.parse(node.textContent) : null;
             var user = data && data.__DEFAULT_SCOPE__ && data.__DEFAULT_SCOPE__['webapp.app-context'] && data.__DEFAULT_SCOPE__['webapp.app-context'].user;
             if (user && user.uniqueId) {
                 username = String(user.uniqueId).trim().replace(/^@+/, '');
-                avatarUrl = String(user.avatarThumb || user.avatarMedium || user.avatarLarger || '');
+                var picture = user.avatarUri || user.avatarThumb || user.avatarMedium || user.avatarLarger || '';
+                avatarUrl = String((Array.isArray(picture) ? picture[0] : picture) || '');
             }
         } catch (e) { }
         if (!username) {
@@ -716,7 +719,8 @@
         if (attempt < 4) setTimeout(function () { reportStreak(attempt + 1); }, 400);
     };
 
-    var sendMessageViaButton = function () {
+    var sendMessageViaButton = function (waitedMs) {
+        var waited = waitedMs || 0;
         var preChatError = matchChatSendError(getChatAreaText());
         if (preChatError === 'Message blocked by TikTok privacy settings') {
             log('[CHAT] Privacy block detected before send: ' + preChatError);
@@ -725,9 +729,15 @@
         }
 
         var messageInput = findMessageInput();
+        // The chat header renders before the history and the composer. Flame updates only need the history.
+        var ready = messageInput || (readOnly && document.querySelector('[data-e2e="dm-new-chat-item"]'));
+        if (!ready && waited < 8000) {
+            setTimeout(function () { sendMessageViaButton(waited + 500); }, 500);
+            return;
+        }
 
-        if (messageInput) {
-            log('[CHAT] Found message input, typing...');
+        if (ready) {
+            log('[CHAT] Chat ready after ' + waited + ' ms');
             try { reportCurrentUser(); } catch (e) { log('[SELF] ' + e.message); }
             if (!isGroup) {
                 try { reportReplyStatus(); } catch (e) { log('[REPLY] ' + e.message); }
